@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAN 架构实验室 · WAN Architecture Lab</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#141414;--good:#16a34a;--bad:#dc2626}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Roboto,sans-serif;line-height:1.55}
+  .wrap{max-width:1160px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--accent);text-decoration:none;font-weight:600}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+  .lang button{border:none;background:none;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+  .lang button.sel{background:var(--accent);color:#fff}
+  h1{font-size:26px;margin:4px 0 4px}
+  .sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-size:14.5px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .tab.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+  .controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:10px}
+  .ctl{display:flex;flex-direction:column;gap:3px;font-size:14px}
+  .ctl label{color:var(--muted)} .ctl b{color:var(--ink)}
+  input[type=range]{width:150px;accent-color:var(--accent)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+  .seg button{border:none;background:#fff;padding:7px 11px;font-size:13.5px;cursor:pointer;color:var(--ink);border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:none}
+  .seg button.sel{background:var(--accent);color:#fff}
+  button.b{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+  button.b:hover{background:#f3f4f6}
+  button.b.flow{border-color:#9A9A9A;background:#F2F2F0;color:#141414;font-weight:600}
+  button.b.flow.sel{background:#141414;color:#fff}
+  button.b.fault{border-color:#fca5a5;color:#991b1b}
+  button.b.fault.sel{background:var(--bad);color:#fff;border-color:var(--bad)}
+  .narr{font-size:15.5px;font-weight:600;padding:10px 14px;border-radius:10px;margin-bottom:10px;background:#F2F2F0;color:#141414;min-height:44px}
+  .narr.warn{background:#fef2f2;color:#991b1b} .narr.ok{background:#ecfdf5;color:#065f46} .narr.amber{background:#fffbeb;color:#92400e}
+  canvas{width:100%;display:block;border-radius:12px;background:#fbfcfe;border:1px solid var(--line);cursor:pointer}
+  .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:14px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .grid>*{min-width:0}
+  h3{margin:2px 0 8px;font-size:17px}
+  .info h4{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+  .info .role{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;background:#F2F2F0;color:#141414}
+  .info ul{margin:6px 0 0;padding-left:20px;font-size:14px}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .stats div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .stats small{display:block;color:var(--muted);font-size:12px}
+  .stats b{font-size:17px}
+  .path{margin-top:10px;font-size:14px;line-height:2}
+  .path span.hop{display:inline-block;border-radius:6px;padding:0 7px;margin:0 2px;font-weight:700;font-size:13px;color:#fff}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+  td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{background:#f9fafb}
+  table.cmp td.on,table.cmp th.on{background:#F2F2F0}
+  table.mx td{text-align:center;font-weight:700}
+  .learn{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:860px){.learn{grid-template-columns:1fr}}
+  .learn p,.learn li{font-size:14.5px} .learn ul{padding-left:20px;margin:6px 0}
+  details{margin-top:14px} summary{cursor:pointer;font-weight:700}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 2px 0;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{display:inline-block;width:24px;height:4px;border-radius:2px}
+  .hint{font-size:13px;color:var(--muted);margin-top:6px}
+  .spof{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .spof span{background:#fee2e2;color:#991b1b;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a>
+      <a href="wan-flow.html"><span class="zh">🌌 看数据包穿越 WAN（赛博朋克版）</span><span class="en">🌌 Follow a packet across the WAN (cyberpunk)</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">WAN 架构实验室：把相隔千里的办公室连起来</span><span class="en">WAN Architecture Lab: Connecting Offices Miles Apart</span></h1>
+  <p class="sub"><span class="zh">LAN 是自己家里的路，自己铺；WAN 是城市之间的路，你铺不了，只能<b>向运营商租</b>。租法有很多种：包一条专线、租一个"超大交换机"、租一张带标签的快递网，或者干脆走公共互联网再把包加密。点设备看介绍，按按钮看流量，打开故障模式弄坏东西。</span><span class="en">A LAN is the road inside your own property, so you build it. A WAN is the road between cities: you can't build it, you <b>rent it from a provider</b>. There are many ways to rent: a private leased line, a giant "virtual switch", a label-switched delivery network, or just the public internet with encryption on top. Click devices to learn, press buttons to see traffic, and break things in fault mode.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab" data-t="tech"><span class="zh">① WAN 连接方式</span><span class="en">① WAN connection types</span></button>
+    <button class="tab" data-t="shape"><span class="zh">② WAN 拓扑</span><span class="en">② WAN topologies</span></button>
+    <button class="tab" data-t="red"><span class="zh">③ 冗余接入</span><span class="en">③ Redundant access</span></button>
+    <button class="tab" data-t="metro"><span class="zh">④ Metro Ethernet 三兄弟</span><span class="en">④ Metro Ethernet services</span></button>
+  </div>
+
+  <div class="card">
+    <div class="controls" id="ctlArea"></div>
+    <div class="narr" id="narr"></div>
+    <canvas id="cv"></canvas>
+    <div class="legend" id="legend"></div>
+    <div class="hint"><span class="zh">提示：点击设备或连线查看说明；打开"🔧 故障模式"后，点击就会把它弄坏（再点一次修好）。虚线是"逻辑连接"（隧道 / 虚电路），实际的包走的是实线。</span><span class="en">Tip: click a device or link to learn about it. With "🔧 Fault mode" on, a click breaks it (click again to fix). Dashed lines are logical connections (tunnels / virtual circuits); real packets travel the solid lines.</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card info" id="info"></div>
+    <div class="card"><h3>📊 <span class="zh">这张图的数据</span><span class="en">By the numbers</span></h3><div class="stats" id="stats"></div><div class="path" id="path"></div><div id="extra"></div></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>⚖️ <span class="zh">五种 WAN 连接方式对比</span><span class="en">Five WAN connection types compared</span></h3>
+    <div id="cmpTable"></div>
+  </div>
+
+  <div class="learn">
+    <div class="card">
+      <h3>🏠 <span class="zh">上互联网的"最后一公里"</span><span class="en">Internet access: the last mile</span></h3>
+      <table class="zh">
+        <tr><th>方式</th><th>介质</th><th>要记住的</th></tr>
+        <tr><td>DSL</td><td>电话线（铜）</td><td>上下行不对称（ADSL），离局端越远越慢；需要 DSL 调制解调器</td></tr>
+        <tr><td>Cable</td><td>有线电视同轴线</td><td>同一片区用户共享带宽；Cable modem</td></tr>
+        <tr><td>光纤 FTTH</td><td>光纤到户</td><td>最快、最稳；ONT 光猫</td></tr>
+        <tr><td>4G / 5G</td><td>无线（手机网络）</td><td>没有线的地方也能用，常做<b>备份线路</b></td></tr>
+        <tr><td>卫星</td><td>卫星</td><td>偏远地区；传统卫星延迟高</td></tr>
+      </table>
+      <table class="en">
+        <tr><th>Type</th><th>Medium</th><th>Remember</th></tr>
+        <tr><td>DSL</td><td>Phone line (copper)</td><td>Asymmetric (ADSL); slower the farther from the exchange; needs a DSL modem</td></tr>
+        <tr><td>Cable</td><td>Cable-TV coax</td><td>Bandwidth shared within a neighborhood; cable modem</td></tr>
+        <tr><td>Fiber FTTH</td><td>Fiber to the home</td><td>Fastest and most stable; an ONT</td></tr>
+        <tr><td>4G / 5G</td><td>Wireless (cellular)</td><td>Works where there's no cable; a common <b>backup link</b></td></tr>
+        <tr><td>Satellite</td><td>Satellite</td><td>Remote areas; traditional satellite has high latency</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>🔐 <span class="zh">两种 VPN</span><span class="en">Two kinds of VPN</span></h3>
+      <div class="zh"><p><b>站点到站点（Site-to-site）</b>：两个办公室的路由器 / 防火墙之间建一条永久的 IPsec 隧道。员工的电脑<b>什么都不用装</b>，根本不知道有隧道。</p><p><b>远程访问（Remote access）</b>：一个人在家或在咖啡馆，用电脑上的 VPN 客户端（如 Cisco AnyConnect / Secure Client）连回公司，通常用 <b>TLS</b>（也可以 IPsec）。按需建立，用完就断。</p><p>IPsec 不能直接带组播（OSPF 需要），所以常用 <b>GRE over IPsec</b>：GRE 装路由协议，IPsec 负责加密。</p></div>
+      <div class="en"><p><b>Site-to-site</b>: a permanent IPsec tunnel between two offices' routers / firewalls. Employees' computers <b>need nothing installed</b> and don't even know the tunnel exists.</p><p><b>Remote access</b>: one person at home or in a café uses a VPN client on their computer (e.g. Cisco AnyConnect / Secure Client) to connect back to the office, usually over <b>TLS</b> (IPsec also works). Built on demand, torn down afterwards.</p><p>IPsec can't carry multicast on its own (OSPF needs it), so <b>GRE over IPsec</b> is common: GRE carries the routing protocol, IPsec encrypts.</p></div>
+    </div>
+    <div class="card">
+      <h3>🧠 <span class="zh">一句话分清</span><span class="en">Tell them apart in one line</span></h3>
+      <ul class="zh"><li><b>专线</b>：包一条只属于你的线，贵、慢开通、点对点。</li><li><b>Metro Ethernet</b>：运营商给你一个<b>二层</b>以太网服务，像一根超长网线或一台超大交换机。</li><li><b>MPLS VPN</b>：运营商的<b>三层</b>服务，你的路由器（CE）和运营商的路由器（PE）交换路由，任意站点互通。<b>不加密</b>，靠隔离保护隐私。</li><li><b>互联网 VPN</b>：走便宜的公共互联网，靠<b>加密</b>保护隐私。</li></ul>
+      <ul class="en"><li><b>Leased line</b>: a line that's yours alone. Expensive, slow to provision, point-to-point.</li><li><b>Metro Ethernet</b>: the provider gives you a <b>Layer 2</b> Ethernet service, like a giant cable or a giant switch.</li><li><b>MPLS VPN</b>: a <b>Layer 3</b> provider service. Your router (CE) exchanges routes with the provider's router (PE), and every site reaches every other. <b>Not encrypted</b>; privacy comes from separation.</li><li><b>Internet VPN</b>: rides the cheap public internet; privacy comes from <b>encryption</b>.</li></ul>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：考纲对照和常考陷阱</span><span class="en">📘 Teacher notes: exam objectives and common traps</span></summary>
+    <div class="zh">
+      <table>
+        <tr><th>考纲</th><th>要点</th></tr>
+        <tr><td>1.2.d WAN</td><td>拓扑：点对点、hub-and-spoke（星型）、全网状、部分网状；接入：single-homed / dual-homed / multihomed / dual multihomed；技术：专线（串口 HDLC/PPP，基本是历史内容）、Metro Ethernet（E-Line / E-LAN / E-Tree）、MPLS、互联网 VPN。</td></tr>
+        <tr><td>5.5 VPN</td><td>站点到站点 VPN（IPsec，对终端透明） vs 远程访问 VPN（客户端软件，TLS 或 IPsec）。IPsec 提供机密性（加密）、完整性（哈希）、认证、防重放。</td></tr>
+        <tr><td>MPLS 角色</td><td>CE = 客户边缘路由器（在你家）；PE = 运营商边缘路由器（压入 / 弹出标签）；P = 运营商核心路由器（只看标签交换，不看客户 IP）。MPLS L3VPN 里 CE 和 PE 之间跑路由协议（静态、OSPF、EIGRP、BGP 都可以）。</td></tr>
+        <tr><td>Metro Ethernet</td><td>UNI = 用户网络接口（客户连运营商的那个口）；EVC = 以太网虚电路。E-Line 点对点（像 E-Line 专线），E-LAN 多点到多点（全网状），E-Tree 根和叶（叶子之间不通，hub-and-spoke）。</td></tr>
+        <tr><td>SD-WAN</td><td>用控制器集中管理多条 WAN 线路（MPLS + 互联网 + 4G），按应用自动选路。属于考纲 6.x 控制器网络的概念。</td></tr>
+      </table>
+      <p><b>常考陷阱</b>：① "MPLS 加密吗？" → 不加密；② hub-and-spoke 里分支互访要绕总部；③ dual-homed = 两条线连<b>同一个</b> ISP，multihomed = 连<b>不同</b> ISP；④ 远程访问 VPN 需要客户端（或浏览器），站点到站点不需要；⑤ E-Tree 叶子之间不能直接通信；⑥ 全网状链路数 n(n−1)/2。</p>
+    </div>
+    <div class="en">
+      <table>
+        <tr><th>Objective</th><th>Key points</th></tr>
+        <tr><td>1.2.d WAN</td><td>Topologies: point-to-point, hub-and-spoke, full mesh, partial mesh. Access: single-homed / dual-homed / multihomed / dual multihomed. Technologies: leased lines (serial HDLC/PPP, mostly legacy), Metro Ethernet (E-Line / E-LAN / E-Tree), MPLS, internet VPN.</td></tr>
+        <tr><td>5.5 VPNs</td><td>Site-to-site VPN (IPsec, transparent to hosts) vs remote-access VPN (client software, TLS or IPsec). IPsec provides confidentiality (encryption), integrity (hashing), authentication and anti-replay.</td></tr>
+        <tr><td>MPLS roles</td><td>CE = customer edge router (at your site); PE = provider edge router (pushes / pops labels); P = provider core router (switches on labels, never looks at customer IPs). In MPLS L3VPN the CE and PE run a routing protocol (static, OSPF, EIGRP or BGP).</td></tr>
+        <tr><td>Metro Ethernet</td><td>UNI = user network interface (the customer's port into the provider); EVC = Ethernet virtual circuit. E-Line point-to-point, E-LAN multipoint-to-multipoint (full mesh), E-Tree root and leaves (leaves can't talk to each other, hub-and-spoke).</td></tr>
+        <tr><td>SD-WAN</td><td>A controller manages several WAN links centrally (MPLS + internet + 4G) and picks paths per application. Belongs to the controller-based networking concepts in domain 6.</td></tr>
+      </table>
+      <p><b>Common traps</b>: ① "Is MPLS encrypted?" → no. ② In hub-and-spoke, branch-to-branch traffic goes through the hub. ③ Dual-homed = two links to the <b>same</b> ISP; multihomed = links to <b>different</b> ISPs. ④ Remote-access VPN needs a client (or a browser); site-to-site doesn't. ⑤ E-Tree leaves can't talk to each other directly. ⑥ Full mesh needs n(n−1)/2 links.</p>
+    </div>
+  </details>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const W = 1100, H = 580, cv = $('cv'), ctx = cv.getContext('2d');
+
+const TYPE = {
+  hq:     { icon:'🏛️', color:'#141414', name:['总部路由器','HQ router'], role:['站点','Site'], pts:[['公司总部的出口路由器，通常也是数据中心所在地。','The headquarters edge router, usually where the data center lives.']] },
+  site:   { icon:'🏢', color:'#0f766e', name:['分支路由器','Branch router'], role:['站点','Site'], pts:[['分支机构的出口路由器，把本地 LAN 接到 WAN 上。','A branch office edge router linking the local LAN to the WAN.']] },
+  ce:     { icon:'🏢', color:'#0f766e', name:['CE 路由器','CE router'], role:['Customer Edge 客户边缘','Customer Edge'], pts:[['放在客户自己站点里的路由器，连到运营商的 PE。','The router at the customer\'s own site, connected to the provider\'s PE.'],['MPLS L3VPN 里，CE 和 PE 之间跑路由协议交换路由（静态 / OSPF / EIGRP / BGP）。','In MPLS L3VPN the CE and PE exchange routes with a routing protocol (static / OSPF / EIGRP / BGP).'],['CE 完全不知道 MPLS 标签的存在。','The CE knows nothing about MPLS labels.']] },
+  pe:     { icon:'🚪', color:'#c2410c', name:['PE 路由器','PE router'], role:['Provider Edge 运营商边缘','Provider Edge'], pts:[['运营商网络的入口 / 出口。','The entry / exit point of the provider network.'],['包进来时<b>压入</b> MPLS 标签，出去时<b>弹出</b>标签。','<b>Pushes</b> MPLS labels on the way in and <b>pops</b> them on the way out.'],['为每个客户维护单独的路由表（VRF），所以不同客户可以用相同的私网地址。','Keeps a separate routing table (VRF) per customer, so customers can reuse the same private addresses.']], kw:'push / pop label · VRF' },
+  p:      { icon:'⚙️', color:'#7c3aed', name:['P 路由器','P router'], role:['Provider core 运营商核心','Provider core'], pts:[['运营商网络内部的核心路由器。','A core router inside the provider network.'],['只看 MPLS 标签做<b>交换</b>（swap），不看客户的 IP 地址，所以很快。','Only looks at MPLS labels and <b>swaps</b> them, never at customer IPs, so it\'s fast.']], kw:'label swap' },
+  tdm:    { icon:'📞', color:'#64748b', name:['运营商电路设备','Carrier circuit equipment'], role:['专线','Leased line'], pts:[['专线在运营商内部是一条固定预留的电路（T1/E1 等），带宽只给你一个人用。','Inside the carrier, a leased line is a fixed reserved circuit (T1/E1 etc.); the bandwidth is yours alone.']] },
+  msw:    { icon:'🔀', color:'#2563eb', name:['运营商以太网交换机','Provider Ethernet switch'], role:['Metro Ethernet','Metro Ethernet'], pts:[['运营商用自己的交换机网络，在城市范围里给你提供以太网服务。','The provider uses its own switch network to deliver Ethernet across a metro area.'],['对你来说，它就像一根超长的网线（E-Line）或一台超大的交换机（E-LAN）。','To you it looks like one very long cable (E-Line) or one giant switch (E-LAN).']] },
+  isp:    { icon:'📡', color:'#0284c7', name:['ISP 路由器','ISP router'], role:['互联网服务商','Internet service provider'], pts:[['把你的站点接到公共互联网。','Connects your site to the public internet.'],['接入方式可以是光纤、DSL、Cable、4G/5G……','Access can be fiber, DSL, cable, 4G/5G…']] },
+  net:    { icon:'☁️', color:'#0284c7', name:['互联网','Internet'], role:['公共网络','Public network'], pts:[['便宜、到处都有，但<b>不保证质量</b>，也<b>不保密</b>。','Cheap and everywhere, but <b>no quality guarantees</b> and <b>no privacy</b>.'],['所以企业走互联网时要加 VPN 加密。','So enterprises add VPN encryption on top.']] },
+  fw:     { icon:'🛡️', color:'#b91c1c', name:['VPN 网关 / 防火墙','VPN headend / firewall'], role:['远程访问入口','Remote access entry'], pts:[['远程员工的 VPN 都连到这里（例如 Cisco ASA / Firepower）。','Remote workers\' VPNs terminate here (e.g. Cisco ASA / Firepower).'],['验证身份，给每个连进来的人分一个内网地址。','Authenticates users and gives each one an internal address.']] },
+  laptop: { icon:'💻', color:'#475569', name:['远程员工电脑','Remote worker laptop'], role:['VPN 客户端','VPN client'], pts:[['装着 VPN 客户端软件（如 Cisco Secure Client / AnyConnect）。','Runs VPN client software (e.g. Cisco Secure Client / AnyConnect).'],['用 TLS（或 IPsec）建立加密隧道回公司。','Builds an encrypted TLS (or IPsec) tunnel back to the office.']] },
+  home:   { icon:'🏠', color:'#a16207', name:['家用 / 咖啡馆路由器','Home / café router'], role:['互联网接入','Internet access'], pts:[['普通的 SOHO 路由器，会做 NAT。VPN 隧道直接穿过它。','An ordinary SOHO router doing NAT. The VPN tunnel passes straight through it.']] },
+  tower:  { icon:'🗼', color:'#9333ea', name:['4G / 5G 基站','4G / 5G tower'], role:['无线接入','Wireless access'], pts:[['手机网络也能接入互联网，常作备份线路。','Cellular access to the internet, often used as a backup link.']] },
+  lan:    { icon:'🖥️', color:'#475569', name:['局域网','LAN'], role:['站点内部','Inside the site'], pts:[['站点内部的用户和服务器。','Users and servers inside the site.']] },
+  sw:     { icon:'🔌', color:'#0d9488', name:['站点交换机','Site switch'], role:['站点内部','Inside the site'], pts:[['站点的 LAN 交换机，上联到出口路由器。','The site\'s LAN switch, uplinked to the edge router(s).']] },
+  core:   { icon:'🌐', color:'#0284c7', name:['ISP 核心网','ISP core'], role:['运营商内部','Inside the ISP'], pts:[['ISP 自己的骨干网，连到整个互联网。','The ISP\'s own backbone, connected to the rest of the internet.']] },
+};
+const LINK = {
+  serial: { color:'#64748b', w:3, name:['专线（串口 / T1 / E1）','Leased line (serial / T1 / E1)'], pts:[['一条只属于你的点对点电路。二层封装用 HDLC 或 PPP。','A point-to-point circuit that is yours alone. Layer 2 encapsulation: HDLC or PPP.'],['每多一个站点就要多租一条，很贵。','Every extra site means another expensive line.']] },
+  uni:    { color:'#2563eb', w:3, name:['UNI 以太网接入','UNI Ethernet access'], pts:[['客户接入运营商以太网服务的口（User Network Interface）。','Where the customer plugs into the provider\'s Ethernet service (User Network Interface).']] },
+  pcore:  { color:'#7c3aed', w:3, name:['运营商内部链路','Provider internal link'], pts:[['运营商自己的骨干，客户看不见。','The provider\'s own backbone; customers never see it.']] },
+  access: { color:'#c2410c', w:3, name:['CE–PE 接入链路','CE–PE access link'], pts:[['客户路由器到运营商路由器。这一段上走的是普通 IP 包。','Customer router to provider router. Plain IP packets travel here.']] },
+  inet:   { color:'#0284c7', w:3, name:['互联网接入链路','Internet access link'], pts:[['光纤 / DSL / Cable / 4G……接到 ISP。','Fiber / DSL / cable / 4G… to the ISP.']] },
+  tunnel: { color:'#16a34a', w:2.5, dash:[8,6], logical:true, name:['VPN 隧道（逻辑）','VPN tunnel (logical)'], pts:[['这条线不是真的线，是一条加密的"虚拟管道"。','Not a real cable: an encrypted "virtual pipe".'],['真正的包还是走实线经过互联网，只是外面套了一层加密的信封。','Real packets still travel the solid lines across the internet, wrapped in an encrypted envelope.']] },
+  evc:    { color:'#db2777', w:2.5, dash:[8,6], logical:true, name:['EVC 以太网虚电路（逻辑）','EVC Ethernet virtual circuit (logical)'], pts:[['运营商为你配置的逻辑连接，决定哪些站点之间能直接通信。','A logical connection the provider sets up, deciding which sites can talk directly.']] },
+  lan:    { color:'#94a3b8', w:1.8, name:['局域网链路','LAN link'], pts:[['站点内部。','Inside the site.']] },
+  wifi:   { color:'#9333ea', w:2, dash:[5,5], name:['无线','Wireless'], pts:[['Wi-Fi 或手机网络。','Wi-Fi or cellular.']] },
+  plain:  { color:'#64748b', w:2.5, name:['WAN 链路','WAN link'], pts:[['两个站点之间的一条 WAN 连接。','A WAN connection between two sites.']] },
+};
+
+let tab = 'tech', G, opt = { tech:'mpls', shape:'hub', n:5, isps:1, links:1, rtrs:1, metro:'elan' };
+let fault = false, broken = new Set(), selected = null, flow = null, flowPath = null;
+const edgeKey = (a,b) => a < b ? a+'~'+b : b+'~'+a;
+function mk(){ return { nodes:{}, edges:[], boxes:[], flows:[] }; }
+function N(g,id,type,x,y,label,size){ g.nodes[id] = { id, type, x, y, label: label || id, size: size || 1 }; }
+function E(g,a,b,kind){ g.edges.push({ a, b, kind, key: edgeKey(a,b) + (LINK[kind].logical ? '#v' : '') }); }
+
+// ---------- builders ----------
+const SITES = [['HQ','hq',550,95,['总部','HQ']],['B1','site',150,470,['分支 1','Branch 1']],['B2','site',550,500,['分支 2','Branch 2']],['B3','site',950,470,['分支 3','Branch 3']]];
+function buildTech(){
+  const g = mk(), t = opt.tech;
+  if (t === 'leased'){
+    SITES.forEach(([id,ty,x,y,l]) => N(g,id,ty,x,y,l));
+    [['B1',300,300],['B2',550,300],['B3',800,300]].forEach(([b,x,y],i) => { N(g,`C${i}`,'tdm',x,y,L('专线电路','Leased circuit'),.85); E(g,'HQ',`C${i}`,'serial'); E(g,`C${i}`,b,'serial'); });
+    g.boxes.push({ x:220, w:660, y:250, h:100, label:L('运营商：为每对站点预留一条电路','Carrier: one reserved circuit per site pair') });
+    g.flows = [{ id:'bh', label:['分支 1 → 总部','Branch 1 → HQ'], a:'B1', b:'HQ' }, { id:'bb', label:['分支 1 → 分支 3','Branch 1 → Branch 3'], a:'B1', b:'B3' }];
+  } else if (t === 'metro'){
+    SITES.forEach(([id,ty,x,y,l]) => N(g,id,ty,x,y,l));
+    N(g,'M1','msw',380,280,'PE-SW1'); N(g,'M2','msw',720,280,'PE-SW2'); N(g,'M3','msw',550,380,'PE-SW3');
+    E(g,'M1','M2','pcore'); E(g,'M1','M3','pcore'); E(g,'M2','M3','pcore');
+    E(g,'HQ','M1','uni'); E(g,'HQ','M2','uni'); E(g,'B1','M1','uni'); E(g,'B2','M3','uni'); E(g,'B3','M2','uni');
+    g.boxes.push({ x:280, w:540, y:220, h:220, label:L('Metro Ethernet 运营商网络（二层）','Metro Ethernet provider network (Layer 2)') });
+    g.flows = [{ id:'bh', label:['分支 1 → 总部','Branch 1 → HQ'], a:'B1', b:'HQ' }, { id:'bb', label:['分支 1 → 分支 3','Branch 1 → Branch 3'], a:'B1', b:'B3' }];
+  } else if (t === 'mpls'){
+    SITES.forEach(([id,ty,x,y,l]) => N(g,id,'ce',x,y,L(`CE-${TX(l)}`,`CE ${TX(l)}`)));
+    N(g,'PE0','pe',550,200,'PE-1'); N(g,'PE1','pe',290,390,'PE-2'); N(g,'PE2','pe',550,420,'PE-3'); N(g,'PE3','pe',810,390,'PE-4');
+    N(g,'P1','p',420,300,'P-1'); N(g,'P2','p',680,300,'P-2');
+    E(g,'HQ','PE0','access'); E(g,'B1','PE1','access'); E(g,'B2','PE2','access'); E(g,'B3','PE3','access');
+    E(g,'PE0','P1','pcore'); E(g,'PE0','P2','pcore'); E(g,'PE1','P1','pcore'); E(g,'PE2','P1','pcore'); E(g,'PE2','P2','pcore'); E(g,'PE3','P2','pcore'); E(g,'P1','P2','pcore');
+    g.boxes.push({ x:220, w:660, y:160, h:300, label:L('MPLS 运营商网络（三层 VPN）','MPLS provider network (Layer 3 VPN)') });
+    g.flows = [{ id:'bh', label:['分支 1 → 总部','Branch 1 → HQ'], a:'B1', b:'HQ' }, { id:'bb', label:['分支 1 → 分支 3','Branch 1 → Branch 3'], a:'B1', b:'B3' }];
+  } else if (t === 'vpn'){
+    SITES.forEach(([id,ty,x,y,l]) => N(g,id,ty,x,y,l));
+    N(g,'I0','isp',550,200,'ISP-A'); N(g,'I1','isp',260,380,'ISP-B'); N(g,'I2','isp',550,410,'ISP-C'); N(g,'I3','isp',840,380,'ISP-D'); N(g,'NET','net',550,305,L('互联网','Internet'),1.15);
+    ['HQ','B1','B2','B3'].forEach((s,i) => { E(g,s,`I${i}`,'inet'); E(g,`I${i}`,'NET','inet'); });
+    ['B1','B2','B3'].forEach(b => E(g,'HQ',b,'tunnel'));
+    g.flows = [{ id:'bh', label:['分支 1 → 总部','Branch 1 → HQ'], a:'B1', b:'HQ' }, { id:'bb', label:['分支 1 → 分支 3','Branch 1 → Branch 3'], a:'B1', b:'B3', viaHub:true }];
+  } else {
+    N(g,'HQ','fw',550,95,L('总部 VPN 网关','HQ VPN headend')); N(g,'I0','isp',550,200,'ISP'); N(g,'NET','net',550,310,L('互联网','Internet'),1.15);
+    E(g,'HQ','I0','inet'); E(g,'I0','NET','inet');
+    N(g,'H1','home',200,400,L('家里路由器','Home router')); N(g,'U1','laptop',200,510,L('在家办公','Working from home'));
+    N(g,'H2','home',550,420,L('咖啡馆 Wi-Fi','Café Wi-Fi')); N(g,'U2','laptop',550,520,L('咖啡馆','At a café'));
+    N(g,'H3','tower',900,400,L('5G 基站','5G tower')); N(g,'U3','laptop',900,510,L('出差路上','On the road'));
+    [['H1','U1','lan'],['H2','U2','wifi'],['H3','U3','wifi']].forEach(([h,u,k]) => { E(g,u,h,k); E(g,h,'NET','inet'); E(g,u,'HQ','tunnel'); });
+    g.flows = [{ id:'r1', label:['在家 → 公司','Home → office'], a:'U1', b:'HQ' }, { id:'r2', label:['咖啡馆 → 公司','Café → office'], a:'U2', b:'HQ' }];
+  }
+  return g;
+}
+function buildShape(){
+  const g = mk(), n = opt.shape === 'p2p' ? 2 : opt.n, cx = 550, cy = 300;
+  if (opt.shape === 'p2p'){ N(g,'S0','hq',300,300,L('总部','HQ')); N(g,'S1','site',800,300,L('分支 1','Branch 1')); E(g,'S0','S1','plain');
+    g.flows = [{ id:'a', label:['总部 → 分支 1','HQ → Branch 1'], a:'S0', b:'S1' }]; return g; }
+  const ids = [];
+  if (opt.shape === 'hub'){ N(g,'S0','hq',cx,cy,L('总部（Hub）','HQ (hub)'),1.15); ids.push('S0'); }
+  const ring = opt.shape === 'hub' ? n-1 : n;
+  for (let i=0;i<ring;i++){
+    const a = -Math.PI/2 + i*2*Math.PI/ring, id = opt.shape === 'hub' ? `S${i+1}` : `S${i}`;
+    const isHQ = opt.shape !== 'hub' && i === 0;
+    N(g,id,isHQ ? 'hq' : 'site',cx + 400*Math.cos(a), cy + 220*Math.sin(a), isHQ ? L('总部','HQ') : L(`分支 ${opt.shape==='hub'?i+1:i}`,`Branch ${opt.shape==='hub'?i+1:i}`));
+    if (opt.shape !== 'hub') ids.push(id);
+    if (opt.shape === 'hub') E(g,'S0',id,'plain');
+  }
+  if (opt.shape === 'full') for (let i=0;i<n;i++) for (let j=i+1;j<n;j++) E(g,ids[i],ids[j],'plain');
+  if (opt.shape === 'partial'){ for (let i=0;i<n;i++) E(g,ids[i],ids[(i+1)%n],'plain'); for (let i=1;i<n;i++) if (!g.edges.some(e => e.key === edgeKey('S0',ids[i]))) E(g,'S0',ids[i],'plain'); }
+  const b1 = opt.shape === 'hub' ? 'S1' : 'S1', far = opt.shape === 'hub' ? `S${Math.max(2, Math.ceil((n-1)/2)+1)}` : `S${Math.ceil(n/2)}`;
+  g.flows = [{ id:'bb', label:['分支 1 → 对面的分支','Branch 1 → opposite branch'], a:b1, b:far }, { id:'bh', label:['分支 1 → 总部','Branch 1 → HQ'], a:b1, b:'S0' }];
+  return g;
+}
+function buildRed(){
+  const g = mk(), I = opt.isps, Lk = opt.links, R = opt.rtrs;
+  N(g,'LAN','lan',120,300,L('站点 LAN','Site LAN')); N(g,'SW','sw',270,300,L('站点交换机','Site switch')); E(g,'LAN','SW','lan');
+  const rs = []; for (let r=0;r<R;r++){ const id = `R${r+1}`; N(g,id,'site',470, R === 1 ? 300 : 190 + r*220, `R${r+1}`); E(g,'SW',id,'lan'); rs.push(id); }
+  N(g,'NET','net',1000,300,L('互联网','Internet'),1.1);
+  let li = 0;
+  for (let i=0;i<I;i++){
+    const isp = 'AB'[i], cy = I === 1 ? 300 : 160 + i*280;
+    N(g,`${isp}c`,'core',860,cy,L(`ISP ${isp} 核心`,`ISP ${isp} core`)); E(g,`${isp}c`,'NET','inet');
+    for (let k=0;k<Lk;k++){
+      const id = `${isp}${k+1}`, y = Lk === 1 ? cy : cy - 60 + k*120;
+      N(g,id,'isp',690,y,`ISP ${isp} · PE${k+1}`,.9); E(g,id,`${isp}c`,'pcore');
+      E(g,rs[li % R],id,'inet'); li++;
+    }
+  }
+  g.flows = [{ id:'up', label:['站点 → 互联网','Site → internet'], a:'LAN', b:'NET' }];
+  return g;
+}
+function buildMetro(){
+  const g = mk(), cx = 550, cy = 300;
+  const pos = [['HQ','hq',550,80,['总部（Root）','HQ (root)']],['B1','site',150,300,['分支 1','Branch 1']],['B2','site',550,520,['分支 2','Branch 2']],['B3','site',950,300,['分支 3','Branch 3']]];
+  pos.forEach(([id,t,x,y,l]) => N(g,id,t,x,y,l));
+  N(g,'M','msw',cx,cy,L('运营商以太网','Provider Ethernet'),1.2);
+  pos.forEach(([id]) => E(g,id,'M','uni'));
+  g.boxes.push({ x:330, w:440, y:200, h:200, label:'Metro Ethernet' });
+  const s = opt.metro, ids = pos.map(p => p[0]);
+  if (s === 'eline'){ E(g,'HQ','B1','evc'); }
+  else if (s === 'elan'){ for (let i=0;i<4;i++) for (let j=i+1;j<4;j++) E(g,ids[i],ids[j],'evc'); }
+  else { ['B1','B2','B3'].forEach(b => E(g,'HQ',b,'evc')); }
+  g.flows = [];
+  return g;
+}
+function rebuild(){
+  G = tab === 'tech' ? buildTech() : tab === 'shape' ? buildShape() : tab === 'red' ? buildRed() : buildMetro();
+  broken = new Set([...broken].filter(k => G.nodes[k] || G.edges.some(e => e.key === k)));
+  if (flow){ flow = G.flows.find(f => f.id === flow.id) || null; }
+  if (selected && !(G.nodes[selected] || G.edges.some(e => e.key === selected))) selected = null;
+  computeFlow(); renderAll();
+}
+
+// ---------- graph ----------
+function neighbors(id){
+  if (broken.has(id)) return [];
+  const out = [];
+  G.edges.forEach(e => { if (LINK[e.kind].logical || broken.has(e.key)) return; const o = e.a === id ? e.b : e.b === id ? e.a : null; if (o && !broken.has(o)) out.push(o); });
+  return out;
+}
+function bfs(a, b, avoid = new Set()){
+  if (broken.has(a) || broken.has(b)) return null;
+  const prev = { [a]:null }, q = [a];
+  while (q.length){ const u = q.shift(); if (u === b) break; neighbors(u).forEach(v => { if (!(v in prev) && !avoid.has(v)){ prev[v] = u; q.push(v); } }); }
+  if (!(b in prev)) return null;
+  const p = []; for (let x = b; x !== null; x = prev[x]) p.unshift(x); return p;
+}
+function computeFlow(){
+  if (!flow){ flowPath = null; return; }
+  if (flow.viaHub){ const a = bfs(flow.a, 'HQ'), b = bfs('HQ', flow.b); flowPath = a && b ? [...a, ...b.slice(1)] : null; }
+  else if (tab === 'tech' && opt.tech === 'leased' && flow.id === 'bb'){ const a = bfs(flow.a, 'HQ'), b = bfs('HQ', flow.b); flowPath = a && b ? [...a, ...b.slice(1)] : null; }
+  else flowPath = bfs(flow.a, flow.b);
+}
+function isolated(){
+  if (!broken.size) return new Set();
+  const anchor = Object.keys(G.nodes).find(id => ['hq','fw','net'].includes(G.nodes[id].type) && !broken.has(id)) || Object.keys(G.nodes)[0];
+  const seen = new Set([anchor]), q = [anchor];
+  while (q.length){ const u = q.shift(); neighbors(u).forEach(v => { if (!seen.has(v)){ seen.add(v); q.push(v); } }); }
+  return new Set(Object.keys(G.nodes).filter(id => !seen.has(id) && !broken.has(id)));
+}
+function spofs(){
+  const out = [], saved = new Set(broken);
+  const test = k => { broken = new Set([...saved, k]); const ok = !!bfs('LAN','NET'); broken = saved; return !ok; };
+  Object.keys(G.nodes).filter(id => !['LAN','NET','SW'].includes(id)).forEach(id => { if (!saved.has(id) && test(id)) out.push(TX(G.nodes[id].label)); });
+  G.edges.filter(e => e.kind !== 'lan').forEach(e => { if (!saved.has(e.key) && test(e.key)) out.push(`${TX(G.nodes[e.a].label)} ↔ ${TX(G.nodes[e.b].label)}`); });
+  broken = saved; return out;
+}
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,w,h,r) : ctx.rect(x,y,w,h); }
+function text(s,x,y,size=13,color='#1f2937',align='center',weight='600'){
+  ctx.font = `${weight} ${size}px -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+const nodeBox = n => ({ w: 100*n.size, h: 48*n.size });
+function onPath(e){ if (!flowPath || LINK[e.kind].logical) return false; for (let i=0;i<flowPath.length-1;i++) if (edgeKey(flowPath[i],flowPath[i+1]) === e.key) return true; return false; }
+function tunnelActive(e){
+  if (!flow || !flowPath || !LINK[e.kind].logical) return false;
+  if (flow.viaHub) return (e.a === 'HQ' || e.b === 'HQ') && [flow.a, flow.b].some(x => x === e.a || x === e.b);
+  return [e.a,e.b].includes(flow.a) && [e.a,e.b].includes(flow.b);
+}
+function curveCtl(e){
+  if (!LINK[e.kind].logical) return null;
+  const A = G.nodes[e.a], B = G.nodes[e.b], mx = (A.x+B.x)/2, my = (A.y+B.y)/2, dx = B.x-A.x, dy = B.y-A.y, len = Math.hypot(dx,dy) || 1;
+  const k = tab === 'metro' ? 0.18 : 0.12; return { x: mx - dy/len*len*k, y: my + dx/len*len*k };
+}
+function draw(t){
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, sc = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0); ctx.clearRect(0,0,W,H);
+  G.boxes.forEach(b => {
+    ctx.save(); ctx.fillStyle = 'rgba(20,20,20,.04)'; rr(b.x,b.y,b.w,b.h,24); ctx.fill(); ctx.setLineDash([6,5]); ctx.strokeStyle = '#D6D6D2'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+    text(b.label, b.x + b.w/2, b.y + b.h - 13, 12, '#3A3A3A', 'center', '700');
+  });
+  const iso = isolated();
+  G.edges.forEach(e => {
+    const A = G.nodes[e.a], B = G.nodes[e.b], k = LINK[e.kind], br = broken.has(e.key), hot = onPath(e) || tunnelActive(e), c = curveCtl(e);
+    ctx.save(); if (k.dash) ctx.setLineDash(k.dash);
+    if (k.logical && hot){ ctx.lineDashOffset = -t*30; }
+    ctx.strokeStyle = br ? '#fca5a5' : hot ? (k.logical ? k.color : '#f97316') : k.color;
+    ctx.globalAlpha = br ? .9 : hot ? 1 : (flowPath ? .3 : (k.logical ? .75 : .7));
+    ctx.lineWidth = hot ? (k.logical ? 4 : 6) : k.w;
+    ctx.beginPath(); ctx.moveTo(A.x,A.y); c ? ctx.quadraticCurveTo(c.x,c.y,B.x,B.y) : ctx.lineTo(B.x,B.y); ctx.stroke(); ctx.restore();
+    if (br){ text('✖', (A.x+B.x)/2, (A.y+B.y)/2, 16, '#dc2626'); }
+  });
+  if (flowPath && flowPath.length > 1){
+    const pts = flowPath.map(id => G.nodes[id]), segs = []; let tot = 0;
+    for (let i=0;i<pts.length-1;i++){ const d = Math.hypot(pts[i+1].x-pts[i].x, pts[i+1].y-pts[i].y); segs.push(d); tot += d; }
+    for (let k=0;k<4;k++){
+      let d = (t*240 + k*tot/4) % tot, i = 0; while (i < segs.length-1 && d > segs[i]){ d -= segs[i]; i++; }
+      const f = segs[i] ? d/segs[i] : 0, x = pts[i].x + (pts[i+1].x-pts[i].x)*f, y = pts[i].y + (pts[i+1].y-pts[i].y)*f;
+      ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fillStyle = '#f97316'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+  Object.values(G.nodes).forEach(n => {
+    const T = TYPE[n.type], {w,h} = nodeBox(n), br = broken.has(n.id), is = iso.has(n.id), inP = flowPath && flowPath.includes(n.id);
+    ctx.save(); if (flowPath && !inP && !br) ctx.globalAlpha = .55;
+    rr(n.x-w/2, n.y-h/2, w, h, 10); ctx.fillStyle = br ? '#fee2e2' : is ? '#fff7ed' : '#fff'; ctx.fill();
+    ctx.lineWidth = selected === n.id ? 3.5 : inP ? 3 : 2; ctx.strokeStyle = br ? '#dc2626' : is ? '#f97316' : inP ? '#f97316' : T.color; ctx.stroke();
+    text(T.icon, n.x, n.y - h*0.17, 17*n.size);
+    text(TX(n.label), n.x, n.y + h*0.25, Math.max(10, 11.5*n.size), br ? '#991b1b' : '#1f2937', 'center', '700');
+    if (br) text('✖', n.x + w/2 - 7, n.y - h/2 + 7, 14, '#dc2626');
+    if (is) text(L('断网','offline'), n.x, n.y - h/2 - 9, 11, '#ea580c', 'center', '800');
+    ctx.restore();
+  });
+}
+
+// ---------- panels ----------
+const TECH = {
+  leased:{ zh:'专线', en:'Leased line' }, metro:{ zh:'Metro Ethernet', en:'Metro Ethernet' }, mpls:{ zh:'MPLS VPN', en:'MPLS VPN' },
+  vpn:{ zh:'站点到站点 VPN', en:'Site-to-site VPN' }, remote:{ zh:'远程访问 VPN', en:'Remote-access VPN' },
+};
+function cmpTable(){
+  const cols = ['leased','metro','mpls','vpn','remote'], cur = tab === 'tech' ? opt.tech : null;
+  const rows = [
+    [['工作在哪一层','Layer'], [['二层（HDLC/PPP）','L2 (HDLC/PPP)'],['二层（以太网）','L2 (Ethernet)'],['三层（IP 路由）','L3 (IP routing)'],['三层隧道走互联网','L3 tunnel over internet'],['三层隧道走互联网','L3 tunnel over internet']]],
+    [['怎么保护隐私','Privacy from'], [['线路独占','A dedicated line'],['运营商隔离','Provider separation'],['运营商隔离（VRF）','Provider separation (VRF)'],['IPsec 加密','IPsec encryption'],['TLS / IPsec 加密','TLS / IPsec encryption']]],
+    [['加密吗','Encrypted?'], [['否','No'],['否','No'],['<b>否</b>','<b>No</b>'],['是','Yes'],['是','Yes']]],
+    [['成本','Cost'], [['最贵','Highest'],['中','Medium'],['中高','Medium-high'],['低','Low'],['低','Low']]],
+    [['质量保证（SLA）','Quality guarantee (SLA)'], [['有','Yes'],['有','Yes'],['有（可做 QoS）','Yes (QoS possible)'],['没有（尽力而为）','No (best effort)'],['没有','No']]],
+    [['站点间连接','Site connectivity'], [['点对点，一对一条','Point-to-point, one per pair'],['E-Line / E-LAN / E-Tree','E-Line / E-LAN / E-Tree'],['任意到任意','Any-to-any'],['按隧道（常 hub-and-spoke）','Per tunnel (often hub-and-spoke)'],['个人 → 公司','One person → office']]],
+  ];
+  $('cmpTable').innerHTML = `<table class="cmp"><tr><th></th>${cols.map(c => `<th class="${c===cur?'on':''}">${L(TECH[c].zh, TECH[c].en)}</th>`).join('')}</tr>${rows.map(([h, vals]) => `<tr><td><b>${TX(h)}</b></td>${vals.map((v,i) => `<td class="${cols[i]===cur?'on':''}">${TX(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+function infoHTML(){
+  if (!selected) return `<h3>👆 ${L('点一台设备或一条线','Click a device or a link')}</h3><p style="font-size:14px;color:#6b7280">${L('这里会告诉你它在 WAN 里负责什么。','You\'ll see what it does in the WAN.')}</p>`;
+  const n = G.nodes[selected];
+  if (n){ const T = TYPE[n.type]; return `<h4>${T.icon} ${TX(T.name)}</h4><span class="role">${TX(T.role)}</span><ul>${T.pts.map(p => `<li>${TX(p)}</li>`).join('')}</ul>${T.kw ? `<p style="font-size:13px;color:#6b7280">${L('关键词','Keywords')}: <code>${T.kw}</code></p>` : ''}`; }
+  const e = G.edges.find(e => e.key === selected); if (!e) return '';
+  const K = LINK[e.kind]; return `<h4>〰️ ${TX(K.name)}</h4><span class="role">${TX(G.nodes[e.a].label)} ↔ ${TX(G.nodes[e.b].label)}</span><ul>${K.pts.map(p => `<li>${TX(p)}</li>`).join('')}</ul>`;
+}
+const stat = (k,v) => `<div><small>${k}</small><b>${v}</b></div>`;
+function redName(){ const { isps:I, links:Lk } = opt; return I === 1 ? (Lk === 1 ? 'Single-homed' : 'Dual-homed') : (Lk === 1 ? 'Multihomed' : 'Dual multihomed'); }
+function statsHTML(){
+  const phys = G.edges.filter(e => !LINK[e.kind].logical && e.kind !== 'lan').length, logi = G.edges.filter(e => LINK[e.kind].logical).length;
+  if (tab === 'tech'){
+    const t = opt.tech;
+    const lines = { leased:[L('专线','Leased lines'), 3], metro:[L('UNI 接入口','UNI ports'), 5], mpls:[L('CE–PE 接入','CE–PE links'), 4], vpn:[L('VPN 隧道','VPN tunnels'), logi], remote:[L('远程用户隧道','User tunnels'), logi] }[t];
+    return stat(L('连接方式','Connection type'), L(TECH[t].zh, TECH[t].en)) + stat(lines[0], lines[1]) + stat(L('站点','Sites'), t === 'remote' ? L('1 + 3 个远程用户','1 + 3 remote users') : 4) + stat(L('加密','Encrypted'), ['vpn','remote'].includes(t) ? L('是 🔒','Yes 🔒') : L('否','No'));
+  }
+  if (tab === 'shape'){
+    const n = opt.shape === 'p2p' ? 2 : opt.n, f = { p2p:'1', hub:'n − 1', full:'n(n−1)/2', partial: L('介于两者之间','in between') }[opt.shape];
+    return stat(L('站点 n','Sites n'), n) + stat(L('WAN 链路','WAN links'), phys) + stat(L('公式','Formula'), f) + stat(L('单点故障','Single point of failure'), opt.shape === 'hub' ? L('总部 Hub','The hub') : opt.shape === 'p2p' ? L('那条线','The one link') : L('没有','None'));
+  }
+  if (tab === 'red') return stat(L('名称','Name'), `<span style="color:#141414">${redName()}</span>`) + stat('ISP', opt.isps) + stat(L('每个 ISP 几条线','Links per ISP'), opt.links) + stat(L('出口路由器','Edge routers'), opt.rtrs);
+  const s = opt.metro;
+  return stat(L('服务','Service'), { eline:'E-Line', elan:'E-LAN', etree:'E-Tree' }[s]) + stat(L('EVC 类型','EVC type'), { eline:L('点对点','Point-to-point'), elan:L('多点到多点','Multipoint-to-multipoint'), etree:L('根到叶（rooted multipoint）','Rooted multipoint') }[s]) + stat(L('像什么','Like'), { eline:L('一根超长网线','One very long cable'), elan:L('一台超大交换机','One giant switch'), etree:'Hub-and-spoke' }[s]) + stat(L('逻辑连接','Logical links'), logi);
+}
+function pathHTML(){
+  if (tab === 'red'){
+    const sp = spofs();
+    return `<div style="margin-top:6px"><b>${L('单点故障（坏一个就断网）','Single points of failure (one failure = offline)')}:</b></div>` + (sp.length ? `<div class="spof">${sp.map(s => `<span>${s}</span>`).join('')}</div>` : `<div style="color:#16a34a;font-weight:700;margin-top:4px">${L('✅ 没有！坏掉任何一个设备或一条线，站点都还能上网。','✅ None! Any single device or link can fail and the site stays online.')}</div>`);
+  }
+  if (tab === 'metro'){
+    const ids = ['HQ','B1','B2','B3'], names = [L('总部','HQ'),L('分支1','B1'),L('分支2','B2'),L('分支3','B3')];
+    const ok = (a,b) => opt.metro === 'elan' ? true : opt.metro === 'eline' ? ([a,b].includes('HQ') && [a,b].includes('B1')) : (a === 'HQ' || b === 'HQ');
+    return `<b>${L('谁能直接和谁通信（二层）','Who can talk directly (Layer 2)')}</b><table class="mx"><tr><th></th>${names.map(n => `<th>${n}</th>`).join('')}</tr>${ids.map((a,i) => `<tr><th>${names[i]}</th>${ids.map(b => `<td style="color:${a===b?'#cbd5e1':ok(a,b)?'#16a34a':'#dc2626'}">${a===b?'—':ok(a,b)?'✔':'✖'}</td>`).join('')}</tr>`).join('')}</table>`;
+  }
+  if (!flow) return `<span style="color:#6b7280">${L('点上面的蓝色流量按钮，看数据怎么走。','Press a traffic button above to see the path.')}</span>`;
+  if (!flowPath) return `<b style="color:#dc2626">${L('❌ 不通！','❌ No path!')}</b>`;
+  const hops = flowPath.map(id => { const n = G.nodes[id]; return `<span class="hop" style="background:${TYPE[n.type].color}">${TX(n.label)}</span>`; }).join(' → ');
+  return `<div>${L(`实际经过 ${flowPath.length - 1} 段物理链路`,`${flowPath.length - 1} physical hops`)}</div>${hops}`;
+}
+function narr(){
+  const el = $('narr'), iso = isolated(); let m, c = '';
+  if (flow && !flowPath){ m = L('❌ 这条路走不通了。哪个环节没有备份？','❌ This path is dead. Which piece had no backup?'); c = 'warn'; }
+  else if (broken.size && iso.size){ m = L(`⚠️ 有 ${iso.size} 个设备 / 站点断网了（橙色）。`,`⚠️ ${iso.size} devices / sites are offline (orange).`); c = 'warn'; }
+  else if (tab === 'tech'){
+    const t = opt.tech;
+    m = { leased: L('专线：每个分支到总部各租一条点对点专线。分支 1 想找分支 3？只能先到总部再转过去——想直连就得再租一条，很贵。','Leased lines: each branch rents one point-to-point line to HQ. Branch 1 → Branch 3? It has to go via HQ; a direct path means renting another expensive line.'),
+          metro: L('Metro Ethernet：运营商在城市里给你一张以太网。这是 E-LAN，所有站点像插在同一台大交换机上，可以互相直达，甚至在同一个子网。','Metro Ethernet: the provider gives you Ethernet across the city. This is E-LAN: every site acts like it\'s plugged into one big switch, reaching each other directly, even on the same subnet.'),
+          mpls: L('MPLS VPN：你只管把包交给自己门口的 CE 路由器，运营商的 PE 给包贴上标签，P 路由器只看标签快速转发，到对面 PE 再撕掉。任意两个站点都能直达。注意：<b>MPLS 不加密</b>。','MPLS VPN: you just hand packets to your CE router. The provider\'s PE adds a label, P routers forward on the label alone, and the far PE removes it. Any site reaches any other directly. Note: <b>MPLS is not encrypted</b>.'),
+          vpn: L('站点到站点 VPN：每个站点就近接一家 ISP 上互联网，再在总部和分支之间建<b>加密隧道</b>（绿色虚线）。便宜，但互联网不保证质量。分支互访要先进隧道到总部，再从另一条隧道出去。','Site-to-site VPN: each site uses a local ISP for internet access, then builds <b>encrypted tunnels</b> (dashed green) between HQ and branches. Cheap, but the internet guarantees nothing. Branch-to-branch goes through one tunnel to HQ and out another.'),
+          remote: L('远程访问 VPN：员工在家、在咖啡馆、在路上，用电脑上的 VPN 客户端各自建一条加密隧道回公司 VPN 网关。家里的路由器、咖啡馆的 Wi-Fi 都只看到加密后的数据。','Remote-access VPN: employees at home, in a café or on the road each build an encrypted tunnel from their laptop\'s VPN client to the office VPN headend. The home router and café Wi-Fi only ever see encrypted data.') }[t];
+    if (['vpn','remote'].includes(t)) c = 'ok';
+  } else if (tab === 'shape'){
+    m = { p2p: L('点对点：最简单，两个站点一条线。','Point-to-point: the simplest, two sites and one link.'),
+          hub: L('Hub-and-spoke（星型）：所有分支只连总部，线最少、最省钱。但分支之间互访要绕总部，而且总部一挂全断。','Hub-and-spoke: every branch connects only to HQ. Fewest links, cheapest. But branch-to-branch goes via HQ, and if HQ fails everything is cut off.'),
+          full: L(`全网状：每个站点都直连其他所有站点，${opt.n} 个站点要 ${opt.n*(opt.n-1)/2} 条线。最可靠，最贵。`,`Full mesh: every site connects to every other. ${opt.n} sites need ${opt.n*(opt.n-1)/2} links. Most reliable, most expensive.`),
+          partial: L('部分网状：只在重要的站点之间多拉几条线，在成本和可靠性之间折中。','Partial mesh: extra links only between important sites, balancing cost and reliability.') }[opt.shape];
+  } else if (tab === 'red'){
+    m = L(`现在是 <b>${redName()}</b>：${opt.isps} 家 ISP，每家 ${opt.links} 条线，${opt.rtrs} 台出口路由器。打开故障模式，看看坏掉哪个会断网。`,`This is <b>${redName()}</b>: ${opt.isps} ISP(s), ${opt.links} link(s) each, ${opt.rtrs} edge router(s). Turn on fault mode and see what failure takes the site offline.`);
+  } else {
+    m = { eline: L('E-Line：点对点的以太网虚电路，就像总部和分支 1 之间拉了一根超长网线。其他站点要通，得再开一条 E-Line。','E-Line: a point-to-point Ethernet virtual circuit, like one very long cable between HQ and Branch 1. Other sites need their own E-Lines.'),
+          elan: L('E-LAN：多点到多点，所有站点像插在同一台交换机上，任意两点直达（全网状）。','E-LAN: multipoint-to-multipoint. Every site acts like it\'s on the same switch; any two reach each other directly (full mesh).'),
+          etree: L('E-Tree：总部是根（root），分支是叶（leaf）。叶子只能和根说话，<b>叶子之间不能直接通信</b>——就是 hub-and-spoke。','E-Tree: HQ is the root, branches are leaves. Leaves only talk to the root; <b>leaves cannot talk to each other</b>. In other words, hub-and-spoke.') }[opt.metro];
+  }
+  el.innerHTML = m; el.className = 'narr ' + c;
+}
+function legend(){
+  const kinds = [...new Set(G.edges.map(e => e.kind))];
+  $('legend').innerHTML = kinds.map(k => `<span><i style="background:${LINK[k].dash ? `repeating-linear-gradient(90deg,${LINK[k].color} 0 6px,transparent 6px 11px)` : LINK[k].color}"></i>${TX(LINK[k].name)}</span>`).join('') + (G.flows.length ? `<span><i style="background:#f97316"></i>${L('流量','Traffic')}</span>` : '');
+}
+function controls(){
+  let h = '';
+  if (tab === 'tech') h += `<div class="ctl"><label>${L('连接方式','Connection type')}</label><div class="seg">${Object.keys(TECH).map(k => `<button data-tech="${k}" class="${opt.tech===k?'sel':''}">${L(TECH[k].zh, TECH[k].en)}</button>`).join('')}</div></div>`;
+  if (tab === 'shape') h += `<div class="ctl"><label>${L('拓扑','Topology')}</label><div class="seg">${[['p2p',L('点对点','Point-to-point')],['hub','Hub-and-spoke'],['full',L('全网状','Full mesh')],['partial',L('部分网状','Partial mesh')]].map(([v,l]) => `<button data-shape="${v}" class="${opt.shape===v?'sel':''}">${l}</button>`).join('')}</div></div>`
+    + (opt.shape !== 'p2p' ? `<div class="ctl"><label>${L('站点数','Sites')}: <b>${opt.n}</b></label><input type="range" min="3" max="8" value="${opt.n}" data-o="n"></div>` : '');
+  if (tab === 'red') h += [['isps',L('ISP 数量','ISPs'),[1,2]],['links',L('每个 ISP 的线路数','Links per ISP'),[1,2]],['rtrs',L('出口路由器','Edge routers'),[1,2]]].map(([k,l,vs]) => `<div class="ctl"><label>${l}</label><div class="seg">${vs.map(v => `<button data-red="${k}" data-v="${v}" class="${opt[k]===v?'sel':''}">${v}</button>`).join('')}</div></div>`).join('');
+  if (tab === 'metro') h += `<div class="ctl"><label>${L('Metro Ethernet 服务','Metro Ethernet service')}</label><div class="seg">${[['eline','E-Line'],['elan','E-LAN'],['etree','E-Tree']].map(([v,l]) => `<button data-metro="${v}" class="${opt.metro===v?'sel':''}">${l}</button>`).join('')}</div></div>`;
+  if (G.flows.length) h += `<div class="ctl"><label>${L('看流量','Show traffic')}</label><div style="display:flex;gap:6px;flex-wrap:wrap">${G.flows.map(f => `<button class="b flow ${flow && flow.id===f.id?'sel':''}" data-flow="${f.id}">${TX(f.label)}</button>`).join('')}</div></div>`;
+  h += `<div class="ctl"><label>${L('故障','Faults')}</label><div style="display:flex;gap:6px"><button class="b fault ${fault?'sel':''}" id="faultBtn">🔧 ${L('故障模式','Fault mode')}${fault ? ' ON' : ''}</button><button class="b" id="fixAll">${L('全部修好','Fix all')}${broken.size ? ` (${broken.size})` : ''}</button></div></div>`;
+  $('ctlArea').innerHTML = h;
+  const q = s => $('ctlArea').querySelectorAll(s);
+  q('[data-tech]').forEach(b => b.onclick = () => { opt.tech = b.dataset.tech; flow = null; broken.clear(); selected = null; rebuild(); });
+  q('[data-shape]').forEach(b => b.onclick = () => { opt.shape = b.dataset.shape; flow = null; broken.clear(); rebuild(); });
+  q('input[data-o]').forEach(i => i.oninput = () => { opt[i.dataset.o] = +i.value; broken.clear(); rebuild(); });
+  q('[data-red]').forEach(b => b.onclick = () => { opt[b.dataset.red] = +b.dataset.v; broken.clear(); rebuild(); });
+  q('[data-metro]').forEach(b => b.onclick = () => { opt.metro = b.dataset.metro; rebuild(); });
+  q('[data-flow]').forEach(b => b.onclick = () => { const f = G.flows.find(x => x.id === b.dataset.flow); flow = flow && flow.id === f.id ? null : f; computeFlow(); renderAll(); });
+  $('faultBtn').onclick = () => { fault = !fault; renderAll(); };
+  $('fixAll').onclick = () => { broken.clear(); computeFlow(); renderAll(); };
+}
+function renderAll(){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('sel', t.dataset.t === tab));
+  controls(); narr(); legend(); cmpTable();
+  $('info').innerHTML = infoHTML(); $('stats').innerHTML = statsHTML(); $('path').innerHTML = pathHTML();
+  document.title = L('WAN 架构实验室 · CCNA 互动实验室','WAN Architecture Lab · CCNA Interactive Lab');
+}
+function hit(mx, my){
+  for (const n of Object.values(G.nodes)){ const {w,h} = nodeBox(n); if (Math.abs(mx-n.x) <= w/2 && Math.abs(my-n.y) <= h/2) return n.id; }
+  let best = null, bd = 9;
+  G.edges.forEach(e => { const A = G.nodes[e.a], B = G.nodes[e.b], c = curveCtl(e);
+    for (let k=0;k<=40;k++){ const t = k/40, u = 1-t; const x = c ? u*u*A.x + 2*u*t*c.x + t*t*B.x : A.x + (B.x-A.x)*t, y = c ? u*u*A.y + 2*u*t*c.y + t*t*B.y : A.y + (B.y-A.y)*t;
+      const d = Math.hypot(mx-x, my-y); if (d < bd){ bd = d; best = e.key; } } });
+  return best;
+}
+cv.addEventListener('click', ev => {
+  const r = cv.getBoundingClientRect(), mx = (ev.clientX - r.left) * W / r.width, my = (ev.clientY - r.top) * H / r.height;
+  const k = hit(mx, my); if (!k) return;
+  selected = k;
+  const isNet = G.nodes[k] && ['net','lan'].includes(G.nodes[k].type), logical = k.endsWith('#v');
+  if (fault && !isNet && !logical){ broken.has(k) ? broken.delete(k) : broken.add(k); computeFlow(); }
+  renderAll();
+});
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { tab = t.dataset.t; flow = null; selected = null; broken.clear(); rebuild(); });
+const t0 = performance.now();
+function loop(){ draw((performance.now()-t0)/1000); requestAnimationFrame(loop); }
+window.addEventListener('resize', () => draw((performance.now()-t0)/1000));
+initLang(() => rebuild());
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

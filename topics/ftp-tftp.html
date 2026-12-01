@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTP vs TFTP 传文件大比拼 · FTP vs TFTP File Transfer Race</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#141414;--ftp:#2563eb;--ftpd:#059669;--tftp:#ea580c;--good:#16a34a}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Roboto,sans-serif;line-height:1.55}
+  .wrap{max-width:1120px;margin:0 auto;padding:16px 16px 48px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:14px}
+  .topbar a{color:var(--accent);text-decoration:none;font-weight:600}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+  .lang button{border:none;background:none;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+  .lang button.sel{background:var(--accent);color:#fff}
+  h1{font-size:26px;margin:4px 0 4px}
+  .sub{color:var(--muted);margin:0 0 16px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;margin-bottom:12px}
+  .ctl{display:flex;flex-direction:column;gap:4px;font-size:14px}
+  .ctl label{color:var(--muted)} .ctl b{color:var(--ink)}
+  input[type=range]{width:160px;accent-color:var(--accent)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{border:none;background:#fff;padding:7px 11px;font-size:13.5px;cursor:pointer;color:var(--ink);border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:none}
+  .seg button.sel{background:var(--accent);color:#fff}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+  button.b{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+  button.b:hover{background:#f3f4f6}
+  button.b.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.go{background:var(--good);color:#fff;border:none;border-radius:9px;padding:9px 18px;font-size:15px;font-weight:700;cursor:pointer}
+  button.go:disabled{opacity:.45;cursor:default}
+  .narr{display:grid;gap:6px;margin-bottom:10px}
+  .narr div{font-size:15px;font-weight:600;padding:8px 12px;border-radius:10px;min-height:40px;display:flex;align-items:center;gap:8px}
+  .narr .n-ftp{background:#eff6ff;color:#1e3a8a}
+  .narr .n-tftp{background:#fff7ed;color:#9a3412}
+  .pill{font-size:12px;font-weight:800;color:#fff;border-radius:6px;padding:1px 7px;flex-shrink:0}
+  canvas{width:100%;display:block;border-radius:12px;background:#fbfcfe;border:1px solid var(--line)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media (max-width:820px){.grid{grid-template-columns:1fr}}
+  .res h3{display:flex;align-items:center;gap:8px}
+  .kv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+  .kv div{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+  .kv small{display:block;color:var(--muted);font-size:12px}
+  .kv b{font-size:20px;font-variant-numeric:tabular-nums}
+  .banner{margin-top:14px;padding:12px 14px;border-radius:12px;background:#ecfdf5;color:#065f46;font-weight:700;font-size:15.5px;display:none}
+  .steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .step{flex:1 1 150px;border:2px solid var(--line);border-radius:10px;padding:8px;font-size:13px;transition:.2s;background:#fff}
+  .step .n{font-weight:800;font-size:14.5px}
+  .step.lit.f{border-color:var(--ftp);background:#eff6ff;transform:translateY(-2px)}
+  .step.lit.t{border-color:var(--tftp);background:#fff7ed;transform:translateY(-2px)}
+  .step.done{opacity:.55}
+  h3{margin:2px 0 8px;font-size:17px}
+  .sniff{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#0f172a;color:#a7f3d0;border-radius:10px;padding:10px;min-height:92px;max-height:170px;overflow:auto;white-space:pre-wrap}
+  .sniff .w{color:#fca5a5}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+  td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{background:#f9fafb}
+  .learn{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:820px){.learn{grid-template-columns:1fr}}
+  .learn p,.learn li{font-size:14.5px} .learn ol{padding-left:20px;margin:6px 0}
+  details{margin-top:14px} summary{cursor:pointer;font-weight:700}
+  code{background:#f1f5f9;border-radius:4px;padding:1px 5px;font-size:13px}
+  pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-size:13px;overflow:auto}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div style="display:flex;gap:16px;flex-wrap:wrap"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="ftp-tftp-flow.html"><span class="zh">🔬 看每个包的慢镜头</span><span class="en">🔬 Packet-by-packet slow motion</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">FTP vs TFTP：传文件大比拼</span><span class="en">FTP vs TFTP: The File Transfer Race</span></h1>
+  <p class="sub">
+    <span class="zh">路由器要从服务器下载一个文件（比如新的 IOS 系统）。两种方法同时开跑：<b>FTP</b> 像去银行柜台办事，先验身份、再开专用窗口，一次递好几份；<b>TFTP</b> 像传纸条，不问你是谁，一张一张传，每张都要对方点头"收到"才传下一张。</span>
+    <span class="en">A router needs to download a file from a server (say, a new IOS image). Two methods race side by side: <b>FTP</b> is like a bank counter: show your ID, get a dedicated window, then they hand you several pages at a time. <b>TFTP</b> is like passing notes: nobody asks who you are, and each note must be answered with "got it" before the next one is passed.</span>
+  </p>
+
+  <div class="card controls">
+    <div class="ctl"><label><span class="zh">📄 要传的文件</span><span class="en">📄 File to transfer</span></label>
+      <div class="seg" id="fileSeg">
+        <button data-v="cfg"><span class="zh">配置文件（小）</span><span class="en">Config (small)</span></button>
+        <button data-v="ios" class="sel"><span class="zh">IOS 镜像（大）</span><span class="en">IOS image (big)</span></button>
+      </div></div>
+    <div class="ctl"><label><span class="zh">📏 距离（单程延迟）：</span><span class="en">📏 Distance (one-way delay): </span><b id="latVal"></b></label>
+      <input type="range" id="lat" min="0.15" max="0.8" step="0.05" value="0.4"></div>
+    <div class="ctl"><label><span class="zh">💥 丢包率：</span><span class="en">💥 Packet loss: </span><b id="lossVal">0%</b></label>
+      <input type="range" id="loss" min="0" max="30" step="5" value="0"></div>
+    <div class="ctl"><label><span class="zh">FTP 数据连接模式</span><span class="en">FTP data connection mode</span></label>
+      <div class="seg" id="modeSeg">
+        <button data-v="active" class="sel"><span class="zh">主动</span><span class="en">Active</span></button>
+        <button data-v="passive"><span class="zh">被动</span><span class="en">Passive</span></button>
+      </div></div>
+    <div class="ctl"><label>🕵️ <span class="zh">偷听者</span><span class="en">Eavesdropper</span></label>
+      <div class="seg" id="snSeg">
+        <button data-v="0" class="sel"><span class="zh">关</span><span class="en">Off</span></button>
+        <button data-v="1"><span class="zh">开</span><span class="en">On</span></button>
+      </div></div>
+    <div class="btns">
+      <button class="go" id="start"><span class="zh">▶ 开始比赛</span><span class="en">▶ Start race</span></button>
+      <button class="b" id="pause"></button>
+      <button class="b sp sel" data-s="1">1×</button>
+      <button class="b sp" data-s="2">2×</button>
+      <button class="b sp" data-s="4">4×</button>
+    </div>
+  </div>
+
+  <div class="narr">
+    <div class="n-ftp"><span class="pill" style="background:var(--ftp)">FTP</span><span id="nFtp"></span></div>
+    <div class="n-tftp"><span class="pill" style="background:var(--tftp)">TFTP</span><span id="nTftp"></span></div>
+  </div>
+
+  <div class="card" style="padding:8px"><canvas id="cv"></canvas></div>
+  <div class="banner" id="banner"></div>
+
+  <div class="grid">
+    <div class="card res">
+      <h3><span class="pill" style="background:var(--ftp)">FTP</span><span class="zh">成绩</span><span class="en">Results</span></h3>
+      <div class="kv" id="kvFtp"></div>
+      <div class="steps" id="stFtp"></div>
+    </div>
+    <div class="card res">
+      <h3><span class="pill" style="background:var(--tftp)">TFTP</span><span class="zh">成绩</span><span class="en">Results</span></h3>
+      <div class="kv" id="kvTftp"></div>
+      <div class="steps" id="stTftp"></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>🕵️ <span class="zh">偷听者抓到了什么？</span><span class="en">What did the eavesdropper capture?</span></h3>
+      <div class="sniff" id="sniff"></div>
+    </div>
+    <div class="card">
+      <h3>⚖️ <span class="zh">一张表看懂区别</span><span class="en">The difference in one table</span></h3>
+      <table class="zh">
+        <tr><th></th><th>FTP</th><th>TFTP</th></tr>
+        <tr><td>运输方式</td><td><b>TCP</b>（可靠，自带确认和重传）</td><td><b>UDP</b>（不可靠，所以 TFTP 自己一块一块确认）</td></tr>
+        <tr><td>端口</td><td><b>21</b> 控制 + <b>20</b> 数据（主动模式）</td><td><b>69</b></td></tr>
+        <tr><td>连接数</td><td>2 条：控制连接 + 数据连接</td><td>没有"连接"，一问一答</td></tr>
+        <tr><td>要登录吗</td><td>要（用户名 + 密码）</td><td>不要，谁都能传</td></tr>
+        <tr><td>能看目录吗</td><td>能（列文件、改名、删除…）</td><td>不能，只会"下载 / 上传"</td></tr>
+        <tr><td>加密吗</td><td>不加密，密码明文</td><td>不加密</td></tr>
+        <tr><td>常见用途</td><td>大文件、远距离传输</td><td>局域网里给网络设备传配置、IOS，开机网络启动</td></tr>
+      </table>
+      <table class="en">
+        <tr><th></th><th>FTP</th><th>TFTP</th></tr>
+        <tr><td>Carried by</td><td><b>TCP</b> (reliable, built-in ACKs and retransmits)</td><td><b>UDP</b> (unreliable, so TFTP ACKs every block itself)</td></tr>
+        <tr><td>Ports</td><td><b>21</b> control + <b>20</b> data (active mode)</td><td><b>69</b></td></tr>
+        <tr><td>Connections</td><td>Two: control + data</td><td>No connection, just request and reply</td></tr>
+        <tr><td>Login?</td><td>Yes (username + password)</td><td>No, anyone can transfer</td></tr>
+        <tr><td>Browse folders?</td><td>Yes (list, rename, delete…)</td><td>No, only "get" and "put"</td></tr>
+        <tr><td>Encrypted?</td><td>No, password sent in plain text</td><td>No</td></tr>
+        <tr><td>Typical use</td><td>Big files, long distances</td><td>Pushing configs and IOS images to network devices on a LAN, network boot</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="learn">
+    <div class="card">
+      <h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <div class="zh"><p><b>FTP 功能多、手续多</b>：先握手、再登录、再开数据连接，开头慢，但开始传以后一次能连发好几块，大文件更快。</p><p><b>TFTP 简单到极点</b>：没有登录、没有目录，每次只传 512 字节就停下来等"收到"。开头快，但每块都要等一个来回，距离一远就慢。</p></div>
+      <div class="en"><p><b>FTP has more features and more paperwork</b>: handshake, log in, open a data connection. It starts slowly, but once data flows it sends several blocks at a time, so big files go faster.</p><p><b>TFTP is as simple as it gets</b>: no login, no folders, and it stops after every 512 bytes to wait for "got it". It starts fast, but every block costs a full round trip, so distance makes it slow.</p></div>
+    </div>
+    <div class="card">
+      <h3>🤔 <span class="zh">TFTP 这么慢，为什么还有人用？</span><span class="en">If TFTP is slow, why use it?</span></h3>
+      <div class="zh"><p>因为它<b>小</b>。实现 TFTP 的程序非常短，能塞进路由器、交换机，甚至电脑开机时的网卡芯片（网络启动 PXE）里。</p><p>在同一个机房的局域网里，距离很近，"每块都等一下"也不怎么慢。</p><p>代价是<b>没有任何安全措施</b>，所以只适合在受信任的内部网络里用。</p></div>
+      <div class="en"><p>Because it's <b>tiny</b>. A TFTP program is so small it fits in routers, switches, even a network card's boot chip (PXE network boot).</p><p>Inside one server room the distance is short, so "wait after every block" isn't that slow.</p><p>The price: <b>zero security</b>, so it only belongs on a trusted internal network.</p></div>
+    </div>
+    <div class="card">
+      <h3>🧪 <span class="zh">动手做 4 个小实验</span><span class="en">Try these 4 experiments</span></h3>
+      <ol class="zh">
+        <li>选<b>配置文件（小）</b>，开始比赛：谁先传完？为什么？</li>
+        <li>换成 <b>IOS 镜像（大）</b>，把距离拉到最远：现在谁赢？差多少？</li>
+        <li>丢包调到 <b>20%</b>：两边被丢的包是怎么补回来的？</li>
+        <li>打开<b>偷听者</b>再跑一次：他看到 FTP 的密码了吗？偷 TFTP 的文件需要密码吗？</li>
+      </ol>
+      <ol class="en">
+        <li>Pick <b>Config (small)</b> and start: who finishes first? Why?</li>
+        <li>Switch to <b>IOS image (big)</b> and max out the distance: who wins now, and by how much?</li>
+        <li>Set packet loss to <b>20%</b>: how does each side recover lost packets?</li>
+        <li>Turn on the <b>eavesdropper</b> and run again: did they see the FTP password? Do they need a password to grab the TFTP file?</li>
+      </ol>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 4.9 Describe the capabilities and functions of TFTP/FTP）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 4.9, describe the capabilities and functions of TFTP/FTP)</span></summary>
+    <div class="zh">
+      <table>
+        <tr><th>知识点</th><th>要记住的</th></tr>
+        <tr><td>FTP 端口</td><td>TCP 21 = 控制连接（命令和回复，如 USER / PASS / RETR / 230 / 226）；TCP 20 = 主动模式下服务器发起数据连接的源端口。</td></tr>
+        <tr><td>主动 vs 被动</td><td><b>主动（Active）</b>：客户端用 PORT 告诉服务器自己的端口，<b>服务器</b>从 20 号口主动连回客户端。<b>被动（Passive）</b>：客户端发 PASV，服务器回一个随机高端口，<b>客户端</b>去连服务器。客户端在 NAT/防火墙后面时，外部主动连进来会被挡住，所以现在大多用被动模式（联系你学过的 NAT：外部主动发起的连接在 NAT 表里没有条目）。</td></tr>
+        <tr><td>TFTP 机制</td><td>UDP 69；数据分成 <b>512 字节</b>的块，每块编号，<b>发一块、等一个 ACK</b>（lock-step / stop-and-wait）；超时就重发；最后一块小于 512 字节 = 传输结束。服务器回复时会换用一个新的随机端口（TID），这是它很难穿过防火墙/NAT 的原因之一。</td></tr>
+        <tr><td>TFTP 没有的</td><td>没有认证、没有目录列表、没有加密；只有读（RRQ）和写（WRQ）。</td></tr>
+        <tr><td>安全替代</td><td>SFTP（基于 SSH，TCP 22）、SCP（基于 SSH）、FTPS（FTP + TLS）。FTP/TFTP 都是明文。</td></tr>
+        <tr><td>动画的简化</td><td>真实 TCP 段最大约 1460 字节，窗口会动态变大；这里为了公平，两边都用同样大小的"块"，FTP 窗口固定为 4。真实 IOS 镜像有几百 MB，按 512 字节算要几十万块。</td></tr>
+      </table>
+      <p><b>IOS 上的常用命令</b></p>
+<pre>! 用 TFTP 备份配置 / 下载 IOS
+R1# copy running-config tftp:
+R1# copy tftp: flash:
+
+! 用 FTP：先设好登录信息
+R1(config)# ip ftp username admin
+R1(config)# ip ftp password cisco123
+R1# copy ftp: flash:
+
+! 升级 IOS 的完整流程
+R1# show flash:                         ! 确认空间够
+R1# copy tftp: flash:                   ! 下载新镜像
+R1# verify /md5 flash:&lt;新镜像名&gt;        ! 校验文件没坏
+R1(config)# boot system flash:&lt;新镜像名&gt;
+R1# copy running-config startup-config
+R1# reload
+R1# show version                        ! 确认在跑新版本</pre>
+    </div>
+    <div class="en">
+      <table>
+        <tr><th>Topic</th><th>What to remember</th></tr>
+        <tr><td>FTP ports</td><td>TCP 21 = control connection (commands and replies such as USER / PASS / RETR / 230 / 226). TCP 20 = the server's source port for the data connection in active mode.</td></tr>
+        <tr><td>Active vs passive</td><td><b>Active</b>: the client sends PORT with its own port, and the <b>server</b> connects back from port 20. <b>Passive</b>: the client sends PASV, the server replies with a random high port, and the <b>client</b> connects to it. A client behind NAT or a firewall blocks inbound connections, so passive mode is the norm today (same reason as with NAT: an outside-initiated connection has no matching NAT entry).</td></tr>
+        <tr><td>How TFTP works</td><td>UDP 69. Data is split into numbered <b>512-byte</b> blocks; <b>send one block, wait for its ACK</b> (lock-step / stop-and-wait); retransmit on timeout; a block shorter than 512 bytes ends the transfer. The server replies from a new random port (TID), one reason TFTP struggles through firewalls and NAT.</td></tr>
+        <tr><td>What TFTP lacks</td><td>No authentication, no directory listing, no encryption; only read (RRQ) and write (WRQ).</td></tr>
+        <tr><td>Secure alternatives</td><td>SFTP (over SSH, TCP 22), SCP (over SSH), FTPS (FTP + TLS). FTP and TFTP are both plain text.</td></tr>
+        <tr><td>Simplifications here</td><td>Real TCP segments carry up to about 1460 bytes and the window grows over time. To keep the race fair, both sides use the same block size and FTP's window is fixed at 4. A real IOS image is hundreds of MB, which is hundreds of thousands of 512-byte blocks.</td></tr>
+      </table>
+      <p><b>Common IOS commands</b></p>
+<pre>! TFTP: back up the config / download an IOS image
+R1# copy running-config tftp:
+R1# copy tftp: flash:
+
+! FTP: set the login first
+R1(config)# ip ftp username admin
+R1(config)# ip ftp password cisco123
+R1# copy ftp: flash:
+
+! Full IOS upgrade procedure
+R1# show flash:                          ! enough free space?
+R1# copy tftp: flash:                    ! download the new image
+R1# verify /md5 flash:&lt;new-image&gt;        ! check the file isn't corrupted
+R1(config)# boot system flash:&lt;new-image&gt;
+R1# copy running-config startup-config
+R1# reload
+R1# show version                         ! confirm the new version is running</pre>
+    </div>
+  </details>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : v;
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG;
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => {
+    LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply();
+  });
+  apply();
+}
+
+(() => {
+const W = 1000, H = 520;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const CX = 150, SX = 850;                         // client / server wire ends
+const Y = { ctrl:118, data:190, tftp:405 };
+const C = { ftp:'#2563eb', ftpd:'#059669', tftp:'#ea580c', ack:'#64748b', bad:'#dc2626' };
+const FILES = { cfg:{n:4, name:'startup-config', zh:'配置文件', en:'config file'}, ios:{n:20, name:'c2900.bin', zh:'IOS 镜像', en:'IOS image'} };
+const WIN = 4, GAP = 0.13;
+
+let file = 'ios', LAT = 0.4, LOSS = 0, mode = 'active', sniffOn = false;
+let speed = 1, paused = false, running = false;
+let now = 0, msgs = [], timers = [], nextFree = {}, sniffLog = [];
+let F, T;
+
+const STEPS = {
+  ftp: [ ['① TCP 握手','① TCP handshake','和 21 号端口建立控制连接','Open the control connection to port 21'],
+         ['② 登录','② Log in','发用户名和密码（明文！）','Send username and password (plain text!)'],
+         ['③ 开数据连接','③ Open data connection','第二条 TCP 连接专门运货','A second TCP connection just for data'],
+         ['④ 连续发送','④ Stream data','一次发 4 块，边收确认边发','4 blocks in flight, more as ACKs return'],
+         ['⑤ 完成','⑤ Done','226 传输完成','226 Transfer complete'] ],
+  tftp:[ ['① 发请求','① Request','UDP 发到 69 号端口：我要这个文件','UDP to port 69: "send me this file"'],
+         ['② 发一块','② Send a block','每块 512 字节，带编号','512 bytes, numbered'],
+         ['③ 等确认','③ Wait for ACK','收到 ACK 才发下一块','Next block only after the ACK'],
+         ['④ 最后一块','④ Last block','不满 512 字节 = 传完了','Shorter than 512 bytes = finished'] ],
+};
+
+function newLane(){ return { phase:0, done:false, tEnd:null, sent:0, retx:0, recv:new Set(), msg:['点"开始比赛"','Press "Start race"'], maxPhase:0 }; }
+function resetAll(){
+  now = 0; msgs = []; timers = []; nextFree = {}; sniffLog = []; running = false;
+  F = newLane(); T = newLane();
+  $('banner').style.display = 'none'; $('start').disabled = false;
+  renderSniff(); refresh();
+}
+
+// ---------- engine ----------
+function timer(delay, fn){ const t = {t: now + delay, fn, dead:false}; timers.push(t); return t; }
+function setPhase(lane, p){ lane.phase = p; lane.maxPhase = Math.max(lane.maxPhase, p); }
+function say(lane, zh, en){ lane.msg = [zh, en]; }
+function send(lane, dir, label, pipe, color, o = {}){
+  const key = pipe + dir, start = Math.max(now, nextFree[key] || 0);
+  nextFree[key] = start + GAP;
+  const m = { lane, dir, label, pipe, color, t0:start, dur:LAT, onArrive:o.onArrive, sniff:o.sniff, warn:o.warn,
+              lostAt: (o.drop && Math.random() < LOSS) ? 0.35 + Math.random()*0.3 : null, lost:false, arrived:false, sniffed:false };
+  lane.sent++; msgs.push(m); return m;
+}
+function addSniff(proto, text, warn){
+  sniffLog.push({proto, text, warn, t:now}); if (sniffLog.length > 30) sniffLog.shift(); renderSniff();
+}
+function step(dt){
+  now += dt;
+  for (const t of timers) if (!t.dead && now >= t.t){ t.dead = true; t.fn(); }
+  timers = timers.filter(t => !t.dead);
+  for (const m of msgs){
+    if (m.arrived || m.lost) continue;
+    const prog = (now - m.t0) / m.dur;
+    if (m.lostAt !== null && prog >= m.lostAt){ m.lost = true; m.lostT = now; continue; }
+    if (sniffOn && m.sniff && !m.sniffed && prog >= 0.5){ m.sniffed = true; addSniff(m.lane === F ? 'FTP' : 'TFTP', TX(m.sniff), m.warn); }
+    if (prog >= 1){ m.arrived = true; m.onArrive && m.onArrive(); }
+  }
+  msgs = msgs.filter(m => !(m.arrived) && !(m.lost && now - m.lostT > 0.7));
+}
+function laneDone(lane){
+  if (lane.done) return;
+  lane.done = true; lane.tEnd = now;
+  if (F.done && T.done) finishRace();
+}
+
+// ---------- FTP script ----------
+function chain(lane, list, done){
+  let i = 0;
+  const next = () => {
+    if (i >= list.length) return done && done();
+    const s = list[i++]; s.pre && s.pre();
+    send(lane, s.d, s.t, s.p, s.c || C.ftp, { sniff:s.sniff, warn:s.warn, onArrive:next });
+  };
+  next();
+}
+function startFTP(){
+  setPhase(F,1); say(F,'TCP 三次握手：先和服务器 21 号端口建立"控制连接"','TCP three-way handshake: open the "control connection" to server port 21');
+  chain(F, [
+    {d:'c2s', t:'SYN →21', p:'ctrl'}, {d:'s2c', t:'SYN-ACK', p:'ctrl'}, {d:'c2s', t:'ACK', p:'ctrl'},
+    {d:'s2c', t:'220 Ready', p:'ctrl'},
+    {d:'c2s', t:'USER admin', p:'ctrl', sniff:['FTP 用户名: USER admin','FTP username: USER admin'], warn:true,
+      pre:()=>{ setPhase(F,2); say(F,'登录：先报用户名，再报密码。都是明文，没有加密！','Logging in: username, then password, both in plain text!'); }},
+    {d:'s2c', t:'331 Password?', p:'ctrl'},
+    {d:'c2s', t:'PASS cisco123', p:'ctrl', sniff:['🔓 FTP 密码: PASS cisco123（明文！）','🔓 FTP password: PASS cisco123 (plain text!)'], warn:true},
+    {d:'s2c', t:'230 Login OK', p:'ctrl'},
+  ], openData);
+}
+function openData(){
+  setPhase(F,3);
+  if (mode === 'active'){
+    say(F,'主动模式：客户端用 PORT 告诉服务器"打给我"，服务器从 20 号口主动连回来','Active mode: the client sends PORT ("call me back"), and the server connects back from port 20');
+    chain(F, [
+      {d:'c2s', t:'PORT', p:'ctrl'}, {d:'s2c', t:'200 OK', p:'ctrl'}, {d:'c2s', t:'RETR '+FILES[file].name, p:'ctrl'},
+      {d:'s2c', t:'SYN (20→)', p:'data', c:C.ftpd}, {d:'c2s', t:'SYN-ACK', p:'data', c:C.ftpd},
+    ], () => { send(F,'s2c','ACK','data',C.ftpd); ftpData(); });
+  } else {
+    say(F,'被动模式：客户端发 PASV，服务器给个随机端口，由客户端主动连过去','Passive mode: the client sends PASV, the server offers a random port, and the client connects to it');
+    chain(F, [
+      {d:'c2s', t:'PASV', p:'ctrl'}, {d:'s2c', t:'227 →50123', p:'ctrl'},
+      {d:'c2s', t:'SYN →50123', p:'data', c:C.ftpd}, {d:'s2c', t:'SYN-ACK', p:'data', c:C.ftpd},
+      {d:'c2s', t:'RETR '+FILES[file].name, p:'ctrl', pre:()=>send(F,'c2s','ACK','data',C.ftpd)},
+    ], ftpData);
+  }
+}
+function ftpData(){
+  setPhase(F,4);
+  say(F,'数据连接打开了：一次连发 4 块，每收到一个确认就再发一块','Data connection open: 4 blocks in flight, one more for every ACK that returns');
+  const N = FILES[file].n, acked = new Set(), tm = {};
+  let nextSeq = 1, closing = false;
+  const inflight = () => { let c = 0; for (let s = 1; s < nextSeq; s++) if (!acked.has(s)) c++; return c; };
+  const sendSeg = (n, re) => {
+    if (re){ F.retx++; say(F,`第 ${n} 块丢了！TCP 等不到确认，自动重发`,`Block ${n} was lost! TCP got no ACK, so it resends automatically`); }
+    send(F,'s2c',`DATA ${n}`,'data',C.ftpd,{drop:true, sniff: n===1 ? ['📄 FTP 文件内容（明文）','📄 FTP file content (plain text)'] : null,
+      onArrive:()=>{
+        F.recv.add(n); if (F.recv.size === N) laneDone(F);
+        send(F,'c2s',`ACK ${n}`,'data',C.ack,{onArrive:()=>{
+          if (acked.has(n)) return;
+          acked.add(n); if (tm[n]) tm[n].dead = true;
+          if (acked.size === N && !closing){ closing = true; ftpClose(); } else pump();
+        }});
+      }});
+    tm[n] = timer(2*LAT + GAP*WIN + 0.5, () => { if (!acked.has(n)) sendSeg(n, true); });
+  };
+  const pump = () => { while (nextSeq <= N && inflight() < WIN) sendSeg(nextSeq++, false); };
+  pump();
+}
+function ftpClose(){
+  setPhase(F,5); say(F,'全部收到：服务器在控制连接上回"226 传输完成"','Everything received: the server says "226 Transfer complete" on the control connection');
+  send(F,'s2c','FIN','data',C.ftpd);
+  chain(F, [{d:'s2c', t:'226 Complete', p:'ctrl'}, {d:'c2s', t:'QUIT', p:'ctrl'}], ()=>{});
+}
+
+// ---------- TFTP script ----------
+function startTFTP(){
+  setPhase(T,1); say(T,'直接用 UDP 向 69 号端口要文件，不握手、不登录','Straight to UDP port 69 to ask for the file: no handshake, no login');
+  send(T,'c2s',`RRQ ${FILES[file].name} →69`,'tftp',C.tftp,{sniff:['📄 TFTP 请求文件，不需要任何密码','📄 TFTP file request, no password needed at all'], warn:true, onArrive:()=>tSend(1,false)});
+}
+function tSend(n, re){
+  const N = FILES[file].n, last = n === N;
+  setPhase(T, last ? 4 : 2);
+  if (re){ T.retx++; say(T,`第 ${n} 块丢了！TFTP 等不到确认，超时后重发`,`Block ${n} was lost! No ACK arrived, so TFTP resends after a timeout`); }
+  else say(T, last ? `发第 ${n} 块（最后一块，不满 512 字节）`:`发第 ${n} 块（512 字节），然后停下来等确认`,
+              last ? `Sending block ${n} (the last one, shorter than 512 bytes)` : `Sending block ${n} (512 bytes), then stopping to wait for the ACK`);
+  let ackd = false;
+  send(T,'s2c',`DATA #${n}`,'tftp',C.tftp,{drop:true, sniff: n===1 ? ['📄 TFTP 文件内容（明文）','📄 TFTP file content (plain text)'] : null, onArrive:()=>{
+    T.recv.add(n); if (T.recv.size === N) laneDone(T);
+    if (!last){ setPhase(T,3); say(T,`客户端回"ACK #${n}"，服务器收到之前什么都不能做`,`The client replies "ACK #${n}". Until it arrives, the server just waits`); }
+    send(T,'c2s',`ACK #${n}`,'tftp',C.ack,{onArrive:()=>{
+      if (ackd) return; ackd = true; tm.dead = true;
+      if (!last) tSend(n+1,false); else say(T,'最后一块的 ACK 也到了，传输结束','The last ACK is in: transfer finished');
+    }});
+  }});
+  const tm = timer(2*LAT + 0.4, () => { if (!ackd) tSend(n, true); });
+}
+
+function startRace(){
+  resetAll(); running = true; $('start').disabled = true;
+  if (sniffOn) addSniff('—', L('偷听者已接入线路，开始抓包…','Eavesdropper tapped the wire, capturing…'));
+  startFTP(); startTFTP();
+}
+function finishRace(){
+  running = false; $('start').disabled = false; renderSniff();
+  const f = F.tEnd, t = T.tEnd, w = f < t ? 'FTP' : 'TFTP', diff = Math.abs(f - t);
+  const big = file === 'ios';
+  $('banner').style.display = 'block';
+  $('banner').innerHTML = L(
+    `🏁 ${w} 先传完！FTP ${f.toFixed(1)} 秒，TFTP ${t.toFixed(1)} 秒（差 ${diff.toFixed(1)} 秒）。` + (w === 'TFTP'
+      ? '文件小，FTP 握手 + 登录 + 开数据连接这些"手续"花的时间比传文件本身还多。'
+      : (big ? 'TFTP 每块都要等一个来回；FTP 一次飞 4 块，文件越大、距离越远，差距越大。' : 'FTP 一次能连发好几块，追回了开头"办手续"的时间。')),
+    `🏁 ${w} finished first! FTP ${f.toFixed(1)} s, TFTP ${t.toFixed(1)} s (${diff.toFixed(1)} s apart). ` + (w === 'TFTP'
+      ? 'The file is small, so FTP\'s paperwork (handshake + login + data connection) takes longer than the transfer itself.'
+      : (big ? 'TFTP waits a full round trip for every block, while FTP keeps 4 in flight. Bigger files and longer distances widen the gap.' : 'FTP sends several blocks at once, which made up for its slow start.')));
+}
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,w,h,r) : ctx.rect(x,y,w,h); }
+function text(s,x,y,size=13,color='#1f2937',align='center',weight='600'){
+  ctx.font = `${weight} ${size}px -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function line(x1,y1,x2,y2,w,c,dash){
+  ctx.save(); ctx.strokeStyle=c; ctx.lineWidth=w; ctx.lineCap='round'; if(dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.restore();
+}
+function router(x,y,label){
+  ctx.beginPath(); ctx.ellipse(x,y,42,22,0,0,Math.PI*2); ctx.fillStyle='#0f766e'; ctx.fill();
+  text('⇄', x, y, 20, '#fff','center','800');
+  text(label, x, y+38, 12.5, '#334155','center','700');
+}
+function server(x,y,label){
+  rr(x-24,y-34,48,68,6); ctx.fillStyle='#334155'; ctx.fill();
+  for (let i=0;i<3;i++){ rr(x-17,y-26+i*20,34,12,3); ctx.fillStyle='#64748b'; ctx.fill(); ctx.fillStyle='#4ade80'; ctx.fillRect(x+9,y-22+i*20,4,4); }
+  text(label, x, y+50, 12.5, '#334155','center','700');
+}
+function pipe(y, color, label, portLabel, active){
+  line(CX, y, SX, y, active ? 9 : 5, active ? color+'33' : '#e5e7eb');
+  line(CX, y, SX, y, 1.5, active ? color : '#cbd5e1', [6,5]);
+  text(label, CX+6, y-31, 12, active ? color : '#94a3b8', 'left','700');
+  text(portLabel, SX-6, y-31, 12, active ? color : '#94a3b8', 'right','800');
+}
+function progress(lane, x, y, color){
+  const N = FILES[file].n, sz = Math.min(18, 300/N - 3);
+  text(L(`已收到 ${lane.recv.size}/${N} 块`,`Received ${lane.recv.size}/${N}`), x, y, 12.5, '#334155','left','700');
+  for (let i=1;i<=N;i++){ rr(x+105+(i-1)*(sz+3), y-sz/2, sz, sz, 3); ctx.fillStyle = lane.recv.has(i) ? color : '#e5e7eb'; ctx.fill(); }
+}
+function drawMsg(m){
+  const prog = Math.min(1, (now - m.t0) / m.dur);
+  if (prog < 0) return;
+  const p = m.lost ? m.lostAt : prog;
+  const x = m.dir === 'c2s' ? CX + (SX-CX)*p : SX - (SX-CX)*p;
+  const y = Y[m.pipe] + (m.dir === 'c2s' ? -11 : 11);
+  const label = TX(m.label);
+  ctx.font = '700 11px -apple-system,"Segoe UI",sans-serif';
+  const w = ctx.measureText(label).width + 12;
+  ctx.save();
+  if (m.lost) ctx.globalAlpha = Math.max(0, 1 - (now - m.lostT)/0.7);
+  rr(x - w/2, y - 9, w, 18, 6); ctx.fillStyle = m.lost ? '#fecaca' : m.color; ctx.fill();
+  text(label + (m.dir === 'c2s' ? ' ›' : ''), x, y, 11, m.lost ? '#7f1d1d' : '#fff','center','700');
+  if (m.dir === 's2c'){ text('‹', x - w/2 + 1, y, 11, '#fff', 'left', '800'); }
+  if (m.lost){ line(x-9,y-9,x+9,y+9,3,C.bad); line(x+9,y-9,x-9,y+9,3,C.bad); }
+  ctx.restore();
+}
+function spy(y, show){
+  if (!show) return;
+  const x = 500;
+  line(x, y+4, x, y+28, 2, '#7c3aed', [3,3]);
+  ctx.beginPath(); ctx.arc(x, y+42, 15, 0, Math.PI*2); ctx.fillStyle='#ede9fe'; ctx.fill();
+  text('🕵️', x, y+42, 17);
+}
+function draw(){
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, s = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(s*dpr,0,0,s*dpr,0,0); ctx.clearRect(0,0,W,H);
+
+  // FTP lane
+  rr(10,10,W-20,248,12); ctx.fillStyle='#f8fbff'; ctx.fill();
+  text('FTP', 28, 34, 20, C.ftp, 'left', '900');
+  text(L('（TCP · 要登录 · 两条连接）','(TCP · login · two connections)'), 78, 35, 12.5, '#64748b','left','600');
+  progress(F, 560, 34, C.ftpd);
+  pipe(Y.ctrl, C.ftp, L('控制连接：命令和回复','Control connection: commands & replies'), 'TCP 21', F.phase >= 1);
+  pipe(Y.data, C.ftpd, L('数据连接：真正运文件','Data connection: carries the file'),
+       mode === 'active' ? L('TCP 20（服务器主动连回）','TCP 20 (server calls back)') : L('TCP 50123（客户端连过去）','TCP 50123 (client connects)'), F.phase >= 3);
+  router(CX-55, (Y.ctrl+Y.data)/2, L('R1（客户端）','R1 (client)'));
+  server(SX+55, (Y.ctrl+Y.data)/2, L('FTP 服务器','FTP server'));
+  spy(Y.data, sniffOn);
+
+  // TFTP lane
+  rr(10,272,W-20,238,12); ctx.fillStyle='#fffaf5'; ctx.fill();
+  text('TFTP', 28, 296, 20, C.tftp, 'left', '900');
+  text(L('（UDP · 不登录 · 一问一答）','(UDP · no login · one at a time)'), 92, 297, 12.5, '#64748b','left','600');
+  progress(T, 560, 296, C.tftp);
+  pipe(Y.tftp, C.tftp, L('一条通道，发一块等一下','One path: send a block, then wait'), 'UDP 69', T.phase >= 1);
+  router(CX-55, Y.tftp, L('R1（客户端）','R1 (client)'));
+  server(SX+55, Y.tftp, L('TFTP 服务器','TFTP server'));
+  spy(Y.tftp, sniffOn);
+
+  // timers
+  const tf = F.tEnd ?? (running ? now : null), tt = T.tEnd ?? (running ? now : null);
+  if (tf !== null) text(`⏱ ${tf.toFixed(1)} ${L('秒','s')}${F.done?' ✅':''}`, W-28, 34, 14, C.ftp, 'right', '800');
+  if (tt !== null) text(`⏱ ${tt.toFixed(1)} ${L('秒','s')}${T.done?' ✅':''}`, W-28, 296, 14, C.tftp, 'right', '800');
+
+  msgs.forEach(drawMsg);
+  if (paused){ ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(0,0,W,H); text(L('⏸ 已暂停：读一读线上的每个包在说什么','⏸ Paused: read what each packet on the wire is saying'), W/2, H/2, 21, '#111827','center','800'); }
+}
+
+// ---------- panels ----------
+function kv(lane){
+  const N = FILES[file].n, t = lane.tEnd ?? (running ? now : 0);
+  return [[L('用时','Time'), `${t.toFixed(1)}${L('秒','s')}`],[L('收到','Received'), `${lane.recv.size}/${N}`],
+          [L('发出的包','Packets sent'), lane.sent],[L('重传','Resent'), lane.retx]]
+    .map(([k,v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
+}
+function steps(lane, list, cls){
+  return list.map((s,i) => {
+    const p = i+1, litNow = lane.phase === p && !(lane.done && p < list.length && lane.maxPhase > p);
+    const done = lane.maxPhase > p || (lane.done && p <= lane.maxPhase && !litNow);
+    return `<div class="step ${cls} ${litNow?'lit':''} ${done?'done':''}"><div class="n">${L(s[0],s[1])}</div>${L(s[2],s[3])}</div>`;
+  }).join('');
+}
+function renderSniff(){
+  const el = $('sniff');
+  if (!sniffOn && !sniffLog.length){ el.innerHTML = L('（偷听者没开。把上面的"偷听者"打开再跑一次比赛。）','(Eavesdropper is off. Turn it on above and run the race again.)'); return; }
+  if (!sniffLog.length){ el.innerHTML = L('等待抓包…','Waiting to capture…'); return; }
+  el.innerHTML = sniffLog.map(s => `<span class="${s.warn?'w':''}">[${s.t.toFixed(1)}s] ${s.proto}: ${s.text}</span>`).join('\n')
+    + (F.done && T.done && sniffOn ? '\n\n' + L('结论：FTP 和 TFTP 都不加密。要安全传文件，用 SFTP 或 SCP（基于 SSH，TCP 22）。','Takeaway: neither FTP nor TFTP encrypts anything. For secure transfers use SFTP or SCP (over SSH, TCP 22).') : '');
+  el.scrollTop = el.scrollHeight;
+}
+function refresh(){
+  $('nFtp').textContent = L(F.msg[0], F.msg[1]);
+  $('nTftp').textContent = L(T.msg[0], T.msg[1]);
+  $('kvFtp').innerHTML = kv(F); $('kvTftp').innerHTML = kv(T);
+  $('stFtp').innerHTML = steps(F, STEPS.ftp, 'f'); $('stTftp').innerHTML = steps(T, STEPS.tftp, 't');
+  $('latVal').textContent = `${LAT.toFixed(2)} ${L('秒','s')}`;
+  $('pause').textContent = paused ? L('▶ 继续','▶ Resume') : L('⏸ 暂停','⏸ Pause');
+  document.title = L('FTP vs TFTP 传文件大比拼 · CCNA 互动实验室','FTP vs TFTP File Transfer Race · CCNA Interactive Lab');
+}
+function onLang(){ refresh(); renderSniff(); if (F && F.done && T.done) finishRace(); }
+
+// ---------- loop & controls ----------
+let last = performance.now(), uiT = 0;
+function loop(t){
+  const dt = Math.min(0.05, (t-last)/1000); last = t;
+  if (!paused && running){ const total = dt*speed, n = Math.ceil(total/0.02); for (let i=0;i<n && running;i++) step(total/n); }
+  if (!paused && !running && msgs.length){ step(dt*speed); }   // let closing packets finish flying
+  draw();
+  uiT += dt; if (uiT > 0.12){ uiT = 0; refresh(); }
+  requestAnimationFrame(loop);
+}
+function segInit(id, cb){
+  const seg = $(id);
+  seg.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (running) return;
+    seg.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); cb(b.dataset.v);
+  });
+}
+segInit('fileSeg', v => { file = v; resetAll(); });
+segInit('modeSeg', v => { mode = v; resetAll(); });
+$('snSeg').querySelectorAll('button').forEach(b => b.onclick = () => {
+  $('snSeg').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); sniffOn = b.dataset.v === '1'; renderSniff();
+});
+$('lat').oninput = e => { LAT = +e.target.value; refresh(); };
+$('loss').oninput = e => { LOSS = +e.target.value/100; $('lossVal').textContent = e.target.value + '%'; };
+$('start').onclick = startRace;
+$('pause').onclick = () => { paused = !paused; refresh(); };
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('sel', x === b)); });
+window.addEventListener('resize', draw);
+resetAll();
+initLang(onLang);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

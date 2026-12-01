@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSPF 实验室 · OSPF Lab</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#141414;--good:#16a34a;--bad:#dc2626;--warn:#d97706}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Roboto,sans-serif;line-height:1.55}
+  .wrap{max-width:1160px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--accent);text-decoration:none;font-weight:600}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+  .lang button{border:none;background:none;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+  .lang button.sel{background:var(--accent);color:#fff}
+  h1{font-size:26px;margin:4px 0 4px}
+  .sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-size:14.5px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .tab.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pane{display:none} .pane.on{display:block}
+  .controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}
+  .ctl{display:flex;flex-direction:column;gap:3px;font-size:14px}
+  .ctl label{color:var(--muted)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+  .seg button{border:none;background:#fff;padding:7px 11px;font-size:13.5px;cursor:pointer;color:var(--ink);border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:none}
+  .seg button.sel{background:var(--accent);color:#fff}
+  button.b{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+  button.b:hover{background:#f3f4f6}
+  button.b.pri{background:var(--good);border-color:var(--good);color:#fff;font-weight:700}
+  button.b.pri:hover{background:#15803d}
+  button.b.quiz{border-color:#fcd34d;background:#fffbeb;color:#92400e;font-weight:600}
+  .narr{font-size:15.5px;font-weight:600;padding:10px 14px;border-radius:10px;margin-bottom:10px;background:#F2F2F0;color:#141414;min-height:44px}
+  .narr.warn{background:#fef2f2;color:#991b1b} .narr.ok{background:#ecfdf5;color:#065f46} .narr.amber{background:#fffbeb;color:#92400e}
+  canvas{width:100%;display:block;border-radius:12px;background:#fbfcfe;border:1px solid var(--line)}
+  canvas.click{cursor:pointer}
+  .cfg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+  @media (max-width:820px){.cfg{grid-template-columns:1fr}}
+  .cfg .card h3{margin:0 0 8px;font-size:16px}
+  .fields{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px}
+  .fields label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+  .fields input,.fields select{font:14px ui-monospace,Menlo,Consolas,monospace;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+  .fields label.hl input,.fields label.hl select{border-color:var(--bad);background:#fef2f2;box-shadow:0 0 0 2px rgba(220,38,38,.15)}
+  .rid{margin-top:8px;font-size:13.5px;background:#f8fafc;border:1px dashed var(--line);border-radius:8px;padding:6px 9px}
+  .rid b{font-family:ui-monospace,Menlo,Consolas,monospace}
+  pre.cli{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-size:12.5px;overflow:auto;margin:0;min-height:120px;white-space:pre}
+  pre.cli .p{color:#93c5fd} pre.cli .w{color:#fca5a5} pre.cli .g{color:#86efac} pre.cli .y{color:#fde68a}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+  @media (max-width:820px){.grid2{grid-template-columns:1fr}}
+  .grid2>*,.cfg>*{min-width:0}
+  h3{margin:2px 0 8px;font-size:17px}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px}
+  td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{background:#f9fafb}
+  table.rt td{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  tr.hit td{background:#F2F2F0;font-weight:700}
+  .drrow{display:grid;grid-template-columns:54px 92px 1fr 100px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .drrow input{width:64px;font:14px ui-monospace,Menlo,monospace;padding:4px 6px;border:1px solid var(--line);border-radius:7px}
+  .pw{border:none;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+  .pw.on{background:#dcfce7;color:#166534} .pw.off{background:#f1f5f9;color:#64748b}
+  .role{font-weight:800;font-size:13px;border-radius:6px;padding:2px 8px;text-align:center}
+  .role.DR{background:#141414;color:#fff} .role.BDR{background:#0ea5e9;color:#fff} .role.DROTHER{background:#e5e7eb;color:#374151} .role.OFF{background:#f8fafc;color:#94a3b8}
+  .learn{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:860px){.learn{grid-template-columns:1fr}}
+  .learn p,.learn li{font-size:14.5px} .learn ol,.learn ul{padding-left:20px;margin:6px 0}
+  details{margin-top:14px} summary{cursor:pointer;font-weight:700}
+  pre.code{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-size:13px;overflow:auto}
+  .hint{font-size:13px;color:var(--muted);margin-top:6px}
+  .ladder{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+  .ladder span{font:700 12px ui-monospace,Menlo,monospace;padding:3px 7px;border-radius:6px;background:#f1f5f9;color:#94a3b8}
+  .ladder span.on{background:#141414;color:#fff}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a>
+      <a href="ospf-flow.html"><span class="zh">🌃 看 OSPF 邻居建立的每一个包（赛博朋克版）</span><span class="en">🌃 Every packet of an OSPF adjacency (cyberpunk)</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">OSPF 实验室：路由器怎么交朋友、画地图、找最短路</span><span class="en">OSPF Lab: How Routers Make Friends, Draw Maps and Find the Shortest Path</span></h1>
+  <p class="sub"><span class="zh">OSPF 的路由器像一群探险家：先互相打招呼确认是"自己人"（邻居），再把各自手上的地图碎片交换给对方，直到每个人手里都是<b>一模一样的完整地图</b>（LSDB），最后各自在地图上算出到每个地方的最短路（SPF）。</span><span class="en">OSPF routers are like a team of explorers: first they greet each other to confirm they're on the same team (neighbors), then swap their map fragments until everyone holds <b>exactly the same complete map</b> (the LSDB), and finally each one works out the shortest path to everywhere (SPF).</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab" data-t="adj"><span class="zh">① 邻居建立与排障</span><span class="en">① Adjacency & troubleshooting</span></button>
+    <button class="tab" data-t="dr"><span class="zh">② DR / BDR 选举</span><span class="en">② DR / BDR election</span></button>
+    <button class="tab" data-t="spf"><span class="zh">③ Cost 与最短路径</span><span class="en">③ Cost & shortest path</span></button>
+  </div>
+
+  <!-- ================= TAB 1 ================= -->
+  <div class="pane" id="p-adj">
+    <div class="card">
+      <div class="controls">
+        <button class="b pri" id="aRun"><span class="zh">▶ 建立邻居</span><span class="en">▶ Bring up OSPF</span></button>
+        <button class="b quiz" id="aQuiz"><span class="zh">🎲 随机故障（考考你）</span><span class="en">🎲 Random fault (quiz me)</span></button>
+        <button class="b" id="aReveal"><span class="zh">💡 揭晓答案</span><span class="en">💡 Reveal</span></button>
+        <button class="b" id="aReset"><span class="zh">↺ 恢复默认配置</span><span class="en">↺ Reset config</span></button>
+      </div>
+      <div class="narr" id="aNarr"></div>
+      <canvas id="aCv"></canvas>
+      <div class="hint"><span class="zh">改下面任意一项配置，再点"建立邻居"，看两台路由器能走到第几步。</span><span class="en">Change any setting below, press "Bring up OSPF", and see how far the two routers get.</span></div>
+    </div>
+    <div class="cfg" id="aCfg"></div>
+    <div class="grid2">
+      <div class="card"><h3>🖥️ R1 CLI</h3><pre class="cli" id="aCli1"></pre></div>
+      <div class="card"><h3>🖥️ R2 CLI</h3><pre class="cli" id="aCli2"></pre></div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 2 ================= -->
+  <div class="pane" id="p-dr">
+    <div class="card">
+      <div class="controls">
+        <button class="b pri" id="dAll"><span class="zh">⚡ 全部同时开机</span><span class="en">⚡ Power on all at once</span></button>
+        <button class="b" id="dOff"><span class="zh">⏻ 全部关机</span><span class="en">⏻ Power off all</span></button>
+        <button class="b" id="dClear"><span class="zh">♻ clear ip ospf process（重新选举）</span><span class="en">♻ clear ip ospf process (re-elect)</span></button>
+      </div>
+      <div class="narr" id="dNarr"></div>
+      <canvas id="dCv" class="click"></canvas>
+      <div class="hint"><span class="zh">点图上的路由器可以开机 / 关机。实线 = FULL 邻接（交换完整地图），虚线 = 2-WAY（只打招呼）。</span><span class="en">Click a router in the picture to power it on/off. Solid line = FULL adjacency (full map exchange); dashed = 2-WAY (just saying hello).</span></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>🎛️ <span class="zh">路由器面板</span><span class="en">Router panel</span></h3><div id="dRows"></div></div>
+      <div class="card"><h3>📊 <span class="zh">邻接数量</span><span class="en">Adjacency count</span></h3><div id="dStats"></div><pre class="cli" id="dCli" style="margin-top:10px"></pre></div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 3 ================= -->
+  <div class="pane" id="p-spf">
+    <div class="card">
+      <div class="controls">
+        <div class="ctl"><label><span class="zh">参考带宽 auto-cost reference-bandwidth</span><span class="en">Reference bandwidth (auto-cost reference-bandwidth)</span></label><div class="seg" id="sRef"></div></div>
+        <div class="ctl"><label><span class="zh">点击连线时</span><span class="en">Clicking a link will</span></label><div class="seg" id="sMode"></div></div>
+        <button class="b" id="sReset"><span class="zh">↺ 恢复拓扑</span><span class="en">↺ Reset topology</span></button>
+      </div>
+      <div class="narr" id="sNarr"></div>
+      <canvas id="sCv" class="click"></canvas>
+      <div class="hint"><span class="zh">每条线上的数字 = 该链路的 OSPF cost。紫色粗线 = R1 到 R6 局域网的最佳路径；两条一样好时会同时亮（等价负载均衡）。</span><span class="en">The number on each link = its OSPF cost. Thick purple = R1's best path to R6's LAN; when two paths tie, both light up (equal-cost load balancing).</span></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>🧮 <span class="zh">R1 的路由表</span><span class="en">R1's routing table</span></h3><pre class="cli" id="sRt"></pre></div>
+      <div class="card"><h3>🔍 <span class="zh">路径对比：OSPF 看 cost，不看跳数</span><span class="en">Path comparison: OSPF counts cost, not hops</span></h3><div id="sCmp"></div></div>
+    </div>
+  </div>
+
+  <div class="learn">
+    <div class="card">
+      <h3>🪜 <span class="zh">邻居状态 7 级台阶</span><span class="en">The 7 neighbor states</span></h3>
+      <table class="zh">
+        <tr><td><b>Down</b></td><td>还没收到对方的 Hello</td></tr>
+        <tr><td><b>Init</b></td><td>收到了，但对方 Hello 里还没有我</td></tr>
+        <tr><td><b>2-Way</b></td><td>互相在对方 Hello 里看到自己；在这里选 DR/BDR</td></tr>
+        <tr><td><b>ExStart</b></td><td>比 Router ID 定主从（大的当 master）</td></tr>
+        <tr><td><b>Exchange</b></td><td>交换 DBD：地图"目录"</td></tr>
+        <tr><td><b>Loading</b></td><td>用 LSR 要缺的，用 LSU 给</td></tr>
+        <tr><td><b>Full</b></td><td>地图完全一样了 ✅</td></tr>
+      </table>
+      <table class="en">
+        <tr><td><b>Down</b></td><td>No Hello received yet</td></tr>
+        <tr><td><b>Init</b></td><td>Got a Hello, but I'm not listed in it</td></tr>
+        <tr><td><b>2-Way</b></td><td>Each sees itself in the other's Hello; DR/BDR elected here</td></tr>
+        <tr><td><b>ExStart</b></td><td>Compare Router IDs to pick master (higher wins)</td></tr>
+        <tr><td><b>Exchange</b></td><td>Swap DBDs: the map's "table of contents"</td></tr>
+        <tr><td><b>Loading</b></td><td>Ask for missing pieces (LSR), receive them (LSU)</td></tr>
+        <tr><td><b>Full</b></td><td>Maps are identical ✅</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>🤝 <span class="zh">成为邻居的"必须一样"清单</span><span class="en">The "must match" checklist</span></h3>
+      <ul class="zh"><li>同一个子网（包括子网掩码）</li><li>同一个 Area ID</li><li>Hello / Dead 计时器</li><li>认证类型和密码</li><li>MTU（不一致会卡在 ExStart / Exchange）</li><li>网络类型（不一致可能显示 FULL 却学不到路由）</li><li>Router ID <b>不能</b>重复</li><li>接口不能是 passive</li></ul>
+      <ul class="en"><li>Same subnet (including the mask)</li><li>Same area ID</li><li>Hello / dead timers</li><li>Authentication type and key</li><li>MTU (mismatch → stuck in ExStart / Exchange)</li><li>Network type (mismatch may show FULL but routes go missing)</li><li>Router IDs must be <b>unique</b></li><li>The interface can't be passive</li></ul>
+      <p class="zh" style="font-size:14px">⚠️ <b>Process ID 不需要一样</b>，它只在本机有效。经典陷阱！</p>
+      <p class="en" style="font-size:14px">⚠️ <b>Process IDs don't need to match</b>; they're only locally significant. Classic trap!</p>
+    </div>
+    <div class="card">
+      <h3>⚙️ <span class="zh">配置和验证</span><span class="en">Configure and verify</span></h3>
+<pre class="code">router ospf 1
+ router-id 1.1.1.1
+ network 10.0.12.0 0.0.0.255 area 0
+ network 192.168.1.0 0.0.0.255 area 0
+ passive-interface g0/1
+ auto-cost reference-bandwidth 10000
+!
+interface g0/0
+ ip ospf 1 area 0        ! interface method
+ ip ospf priority 100
+ ip ospf cost 5
+
+show ip ospf neighbor
+show ip ospf interface brief
+show ip protocols
+show ip route ospf</pre>
+      <p class="zh" style="font-size:13.5px">network 命令用<b>通配符掩码</b>（0.0.0.255），不是子网掩码。</p>
+      <p class="en" style="font-size:13.5px">The network command takes a <b>wildcard mask</b> (0.0.0.255), not a subnet mask.</p>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：考纲 3.4 和高频陷阱</span><span class="en">📘 Teacher notes: objective 3.4 and high-frequency traps</span></summary>
+    <div class="zh">
+      <p>考纲 3.4：配置和验证单区域 OSPFv2，包括邻接关系、点对点、广播网络（DR/BDR 选举）、Router ID。</p>
+      <ol>
+        <li><b>Router ID 选择顺序</b>：① 手动 router-id → ② 最高的 Loopback IP → ③ 最高的活动物理接口 IP。改了以后要 <code>clear ip ospf process</code> 才生效。</li>
+        <li><b>DR/BDR</b>：只在广播 / 多路访问网络（以太网）选；点对点不选。比 priority（默认 1，0 = 永不参选），平局比 Router ID。<b>不抢占</b>。DROTHER 之间停在 2-WAY。DROTHER 发给 224.0.0.6（DR/BDR），DR 用 224.0.0.5 洪泛给所有人。</li>
+        <li><b>Cost</b> = 参考带宽 ÷ 接口带宽，默认参考带宽 100 Mbps，所以 FastEthernet 和 GigabitEthernet 都是 1。所有路由器要统一改 <code>auto-cost reference-bandwidth</code>。也可以用 <code>ip ospf cost</code> 直接指定。</li>
+        <li><b>AD = 110</b>；只做<b>等价</b>负载均衡（默认最多 4 条）。</li>
+        <li>OSPF 报文：IP 协议号 <b>89</b>；Hello、DBD、LSR、LSU、LSAck 五种。</li>
+        <li><code>default-information originate</code> 把默认路由发布进 OSPF。</li>
+        <li>两台路由器卡在 2-WAY 不一定是故障：两台都是 DROTHER 时本来就该停在 2-WAY。</li>
+      </ol>
+    </div>
+    <div class="en">
+      <p>Objective 3.4: configure and verify single-area OSPFv2, including neighbor adjacencies, point-to-point, broadcast (DR/BDR selection) and router ID.</p>
+      <ol>
+        <li><b>Router ID order</b>: ① manual router-id → ② highest loopback IP → ③ highest active physical interface IP. Changes need <code>clear ip ospf process</code> to take effect.</li>
+        <li><b>DR/BDR</b>: elected only on broadcast / multi-access networks (Ethernet), never on point-to-point. Highest priority wins (default 1, 0 = never), ties broken by router ID. <b>Non-preemptive</b>. DROTHERs stay 2-WAY with each other. DROTHERs send to 224.0.0.6 (DR/BDR); the DR floods to everyone on 224.0.0.5.</li>
+        <li><b>Cost</b> = reference bandwidth ÷ interface bandwidth. The default reference is 100 Mbps, so FastEthernet and GigabitEthernet both cost 1. Change <code>auto-cost reference-bandwidth</code> on every router, or set <code>ip ospf cost</code> directly.</li>
+        <li><b>AD = 110</b>; <b>equal-cost</b> load balancing only (4 paths by default).</li>
+        <li>OSPF packets: IP protocol <b>89</b>; five types: Hello, DBD, LSR, LSU, LSAck.</li>
+        <li><code>default-information originate</code> advertises a default route into OSPF.</li>
+        <li>Two routers stuck in 2-WAY isn't always a fault: two DROTHERs are supposed to stay 2-WAY.</li>
+      </ol>
+    </div>
+  </details>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+let tab = 'adj';
+
+// ================= shared canvas helpers =================
+function fit(cv, W, H){
+  const ctx = cv.getContext('2d'), cw = cv.clientWidth || 800, dpr = window.devicePixelRatio || 1, sc = cw / W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W) + 'px'; }
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0); ctx.clearRect(0,0,W,H); return ctx;
+}
+function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,w,h,r) : ctx.rect(x,y,w,h); }
+function text(ctx,s,x,y,size=13,color='#1f2937',align='center',weight='600',mono){
+  ctx.font = `${weight} ${size}px ${mono ? 'ui-monospace,Menlo,Consolas,monospace' : '-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif'}`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function line(ctx,x1,y1,x2,y2,w,c,dash){ ctx.save(); ctx.strokeStyle=c; ctx.lineWidth=w; ctx.lineCap='round'; if(dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.restore(); }
+function routerIcon(ctx,x,y,label,color='#0f766e',sub,dim){
+  ctx.save(); if (dim) ctx.globalAlpha = .35;
+  ctx.beginPath(); ctx.ellipse(x,y,40,22,0,0,Math.PI*2); ctx.fillStyle=color; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,.15)'; ctx.stroke();
+  text(ctx,label,x,y,14,'#fff','center','800');
+  if (sub) text(ctx,sub,x,y+36,12,'#334155','center','700',true);
+  ctx.restore();
+}
+const ip2n = s => s.split('.').reduce((a,o) => a*256 + (+o), 0);
+const n2ip = n => [24,16,8,0].map(b => Math.floor(n / 2**b) % 256).join('.');
+const validIP = s => /^\d{1,3}(\.\d{1,3}){3}$/.test(s) && s.split('.').every(o => +o <= 255);
+const netOf = (ip, p) => n2ip(Math.floor(ip2n(ip) / 2**(32-p)) * 2**(32-p));
+
+// =====================================================================
+// TAB 1: adjacency
+// =====================================================================
+const DEF = [
+  { pid:1, rid:'', lo:'1.1.1.1', ip:'10.0.12.1', pfx:24, lan:'192.168.1.1', area:0, hello:10, dead:40, pri:1, auth:'none', key:'cisco', mtu:1500, nt:'broadcast', passive:false },
+  { pid:1, rid:'', lo:'2.2.2.2', ip:'10.0.12.2', pfx:24, lan:'192.168.2.1', area:0, hello:10, dead:40, pri:1, auth:'none', key:'cisco', mtu:1500, nt:'broadcast', passive:false },
+];
+let A = JSON.parse(JSON.stringify(DEF)), aRes = null, aAnim = null, quiz = null, revealed = false, hl = {};
+const STATES = ['DOWN','INIT','2WAY','EXSTART','EXCHANGE','LOADING','FULL'];
+const FIELDS = [
+  ['pid',['进程 ID（process-id）','Process ID'],'num'],['rid',['手动 router-id（可空）','Manual router-id (optional)'],'text'],
+  ['lo',['Loopback0 IP（可空）','Loopback0 IP (optional)'],'text'],['ip',['G0/0 IP（连对方）','G0/0 IP (to the peer)'],'text'],
+  ['pfx',['G0/0 前缀长度','G0/0 prefix length'],[24,25,30]],['lan',['G0/1 IP（局域网）','G0/1 IP (LAN)'],'text'],
+  ['area',['Area','Area'],[0,1]],['pri',['Priority（0–255）','Priority (0–255)'],'num'],
+  ['hello',['Hello 间隔（秒）','Hello interval (s)'],[5,10,30]],['dead',['Dead 间隔（秒）','Dead interval (s)'],[20,40,120]],
+  ['auth',['认证','Authentication'],['none','md5']],['key',['MD5 密码','MD5 key'],'text'],
+  ['mtu',['G0/0 MTU','G0/0 MTU'],[1500,1400]],['nt',['网络类型','Network type'],['broadcast','point-to-point']],
+  ['passive',['G0/0 passive-interface','G0/0 passive-interface'],[false,true]],
+];
+function rid(c){
+  if (validIP(c.rid)) return { id:c.rid, src:['手动 router-id 命令','manual router-id command'] };
+  if (validIP(c.lo)) return { id:c.lo, src:['Loopback 接口 IP（没有手动配置时，环回口优先）','loopback IP (preferred when nothing is set manually)'] };
+  const best = [c.ip, c.lan].filter(validIP).sort((a,b) => ip2n(b) - ip2n(a))[0] || '0.0.0.0';
+  return { id:best, src:['最高的活动物理接口 IP','highest active physical interface IP'] };
+}
+function evaluate(){
+  const [a,b] = A, ra = rid(a), rb = rid(b);
+  const R = (state, zh, en, log, field, extra = {}) => ({ state, msg:[zh,en], log, field, ...extra });
+  if (a.passive || b.passive) return R('DOWN', 'G0/0 是 passive 接口：它不发也不收 Hello，邻居永远不会出现。passive 适合接电脑的局域网口，不能用在路由器之间。','G0/0 is passive: it neither sends nor processes Hellos, so the neighbor never appears. Passive is for LAN ports facing PCs, never for router-to-router links.', '(no log, the interface is silent)', 'passive');
+  if (!validIP(a.ip) || !validIP(b.ip) || netOf(a.ip,a.pfx) !== netOf(b.ip,b.pfx) || a.pfx !== b.pfx)
+    return R('DOWN', `不在同一个子网（${netOf(a.ip,a.pfx)}/${a.pfx} vs ${validIP(b.ip)?netOf(b.ip,b.pfx):'?'}/${b.pfx}）：Hello 里带着子网掩码，对不上就直接丢弃。`,`Not on the same subnet (${netOf(a.ip,a.pfx)}/${a.pfx} vs ${validIP(b.ip)?netOf(b.ip,b.pfx):'?'}/${b.pfx}): the Hello carries the mask, and a mismatch means it's discarded.`, '%OSPF-4-ERRRCV: Received invalid packet: mismatched network mask', a.pfx !== b.pfx ? 'pfx' : 'ip');
+  if (a.area !== b.area) return R('DOWN', `Area 不一样（${a.area} vs ${b.area}）：Hello 被拒收，邻居停在 DOWN。`,`Area mismatch (${a.area} vs ${b.area}): the Hello is rejected and the neighbor stays DOWN.`, `%OSPF-4-ERRRCV: Received invalid packet: mismatched area ID from backbone area`, 'area');
+  if (a.auth !== b.auth || (a.auth === 'md5' && a.key !== b.key)) return R('DOWN', '认证对不上（类型或密码不同）：Hello 被丢弃。','Authentication mismatch (type or key): Hellos are dropped.', '%OSPF-4-ERRRCV: Received invalid packet: Mismatched Authentication Key - Message Digest Key', a.auth !== b.auth ? 'auth' : 'key');
+  if (a.hello !== b.hello || a.dead !== b.dead) return R('DOWN', `计时器不一样（Hello ${a.hello}/${b.hello}，Dead ${a.dead}/${b.dead}）：OSPF 不会协商，只会拒收。`,`Timer mismatch (Hello ${a.hello}/${b.hello}, Dead ${a.dead}/${b.dead}): OSPF never negotiates, it just rejects.`, '%OSPF-4-ERRRCV: Received invalid packet: Mismatched hello parameters from 10.0.12.2', a.hello !== b.hello ? 'hello' : 'dead');
+  if (ra.id === rb.id) return R('DOWN', `两台路由器的 Router ID 都是 ${ra.id}：每台路由器在 OSPF 里的"身份证号"必须唯一。`,`Both routers have router ID ${ra.id}: every router's OSPF "ID card number" must be unique.`, `%OSPF-4-DUP_RTRID_NBR: OSPF detected duplicate router-id ${ra.id} from 10.0.12.2 on interface GigabitEthernet0/0`, 'rid');
+  if (a.nt !== b.nt) return R('FULL', '网络类型不一致（broadcast vs point-to-point）：计时器碰巧一样，所以邻居能到 FULL，但一边认为有 DR、一边不认，SPF 算不出路由——<b>FULL 了却学不到路由</b>，很隐蔽。','Network type mismatch (broadcast vs point-to-point): the timers happen to match so the neighbors reach FULL, but one side expects a DR and the other doesn\'t, so SPF can\'t build routes. <b>FULL but no routes</b>: a sneaky one.', '(no error message: check "show ip ospf interface" on both sides)', 'nt', { warn:true });
+  if (a.nt === 'broadcast' && a.pri === 0 && b.pri === 0) return R('2WAY', '两台的 priority 都是 0：没人有资格当 DR，在广播网络上没有 DR 就不交换地图，两边永远停在 2-WAY。','Both priorities are 0: nobody can be DR, and on a broadcast network no DR means no map exchange, so they sit in 2-WAY forever.', '(no error: the neighbor list shows 2WAY/DROTHER)', 'pri');
+  if (a.mtu !== b.mtu) return R('EXSTART', `MTU 不一样（${a.mtu} vs ${b.mtu}）：Hello 不检查 MTU，所以能到 2-WAY；但 DBD 里带着 MTU，MTU 小的一边拒收，卡在 EXSTART / EXCHANGE，反复重传。`,`MTU mismatch (${a.mtu} vs ${b.mtu}): Hellos don't check MTU, so they reach 2-WAY. But DBDs carry the MTU and the smaller side rejects them, so they're stuck in EXSTART / EXCHANGE, retransmitting.`, '%OSPF-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from EXSTART to DOWN, Neighbor Down: Too many retransmissions', 'mtu');
+  let roles = ['—','—'];
+  if (a.nt === 'broadcast'){
+    const cand = [[a.pri, ip2n(ra.id), 0],[b.pri, ip2n(rb.id), 1]].filter(c => c[0] > 0).sort((x,y) => y[0]-x[0] || y[1]-x[1]);
+    roles = ['DROTHER','DROTHER']; if (cand[0]) roles[cand[0][2]] = 'DR'; if (cand[1]) roles[cand[1][2]] = 'BDR';
+  }
+  const extra = a.pid !== b.pid ? L(` 进程 ID 不同（${a.pid} vs ${b.pid}）也没关系，它只在本机有效。`,` Different process IDs (${a.pid} vs ${b.pid}) don't matter; they're only locally significant.`) : '';
+  return R('FULL', `✅ 邻居建立成功！地图同步完成，两边都学到了对方的局域网。${a.nt==='broadcast' ? `这是广播网络，选出 ${roles[0]==='DR'?'R1':'R2'} 当 DR（先比 priority，再比 Router ID）。` : '点对点网络不选 DR/BDR。'}`+extra,
+           `✅ Adjacency up! The maps are synchronized and each side learned the other's LAN. ${a.nt==='broadcast' ? `On this broadcast network ${roles[0]==='DR'?'R1':'R2'} was elected DR (priority first, then router ID).` : 'Point-to-point links don\'t elect a DR/BDR.'}`+extra,
+           '%OSPF-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from LOADING to FULL, Loading Done', null, { roles, ok:true });
+}
+function cfgHTML(){
+  return [0,1].map(i => `<div class="card"><h3>R${i+1} <span style="font-weight:500;color:#6b7280;font-size:13px">${L('配置','config')}</span></h3><div class="fields">${
+    FIELDS.map(([k,lab,t]) => {
+      const v = A[i][k], h = hl[`${i}.${k}`] ? 'hl' : '';
+      if (Array.isArray(t)) return `<label class="${h}">${TX(lab)}<select data-i="${i}" data-k="${k}">${t.map(o => `<option value="${o}" ${String(o)===String(v)?'selected':''}>${o}</option>`).join('')}</select></label>`;
+      return `<label class="${h}">${TX(lab)}<input data-i="${i}" data-k="${k}" type="${t==='num'?'number':'text'}" value="${v}"></label>`;
+    }).join('')}</div><div class="rid" id="rid${i}"></div></div>`).join('');
+}
+function bindCfg(){
+  $('aCfg').querySelectorAll('[data-k]').forEach(el => el.onchange = el.oninput = () => {
+    const i = +el.dataset.i, k = el.dataset.k, def = DEF[i][k];
+    let v = el.value;
+    if (typeof def === 'number') v = +v; else if (typeof def === 'boolean') v = v === 'true';
+    A[i][k] = v; aRes = null; aAnim = null; renderRid(); renderCli(); renderANarr();
+  });
+}
+function renderRid(){ [0,1].forEach(i => { const r = rid(A[i]); const el = $('rid'+i); if (el) el.innerHTML = `Router ID = <b>${r.id}</b> <span style="color:#6b7280">← ${TX(r.src)}</span>`; }); }
+function renderAll1(){ $('aCfg').innerHTML = cfgHTML(); bindCfg(); renderRid(); renderCli(); renderANarr(); }
+function renderANarr(){
+  const el = $('aNarr');
+  if (quiz && !aRes){ el.innerHTML = L('🎲 我偷偷改坏了一项配置。点"建立邻居"，然后像工程师一样看下面的 CLI 输出，找出问题在哪。','🎲 I secretly broke one setting. Press "Bring up OSPF", then read the CLI output below like an engineer and find the problem.'); el.className = 'narr amber'; return; }
+  if (!aRes){ el.innerHTML = L('两台路由器通过 G0/0 相连。点"▶ 建立邻居"开始。','Two routers are connected via G0/0. Press "▶ Bring up OSPF" to start.'); el.className = 'narr'; return; }
+  if (aAnim && aAnim.done === false){ el.innerHTML = L('正在尝试建立邻居…','Trying to form the adjacency…'); el.className = 'narr'; return; }
+  if (quiz && !revealed){ el.innerHTML = L(`结果：卡在 <b>${aRes.state}</b>${aRes.warn ? '（但有隐藏问题）' : ''}。根据这个状态和下面的 CLI 输出，你觉得是哪一项配置错了？想好了点"💡 揭晓答案"。`,`Result: stuck at <b>${aRes.state}</b>${aRes.warn ? ' (with a hidden problem)' : ''}. From this state and the CLI output, which setting is wrong? Decide, then press "💡 Reveal".`); el.className = 'narr amber'; return; }
+  el.innerHTML = TX(aRes.msg); el.className = 'narr ' + (aRes.ok ? 'ok' : aRes.warn ? 'amber' : 'warn');
+}
+function stateCol(st){ return st === 'FULL' ? '#16a34a' : st === '2WAY' ? '#d97706' : st === 'DOWN' ? '#dc2626' : '#ea580c'; }
+function renderCli(){
+  const res = aRes && (!aAnim || aAnim.done) ? aRes : null;
+  [0,1].forEach(i => {
+    const c = A[i], r = rid(c), me = `R${i+1}`, peer = A[1-i], pr = rid(peer);
+    let role = '';
+    if (res && res.state === 'FULL' && res.roles) role = res.roles[i];
+    if (res && res.state === '2WAY') role = 'DROTHER';
+    const ntLabel = c.nt === 'broadcast' ? 'BROADCAST' : 'POINT_TO_POINT';
+    let o = `<span class="p">${me}#</span> show ip ospf interface g0/0\nGigabitEthernet0/0 is up, line protocol is up\n  Internet Address ${c.ip}/${c.pfx}, Area ${c.area}\n  Process ID ${c.pid}, Router ID ${r.id}, Network Type ${ntLabel}, Cost: 1\n`;
+    if (c.nt === 'broadcast') o += `  Transmit Delay is 1 sec, State ${role || 'WAITING'}, Priority ${c.pri}\n`;
+    o += `  Timer intervals configured, Hello ${c.hello}, Dead ${c.dead}, Wait ${c.dead}, Retransmit 5\n`;
+    if (c.passive) o += `  <span class="y">No Hellos (Passive interface)</span>\n`;
+    if (c.auth === 'md5') o += `  Message digest authentication enabled\n    Youngest key id is 1\n`;
+    o += `\n<span class="p">${me}#</span> show interfaces g0/0 | include MTU\n  MTU ${c.mtu} bytes, BW 1000000 Kbit/sec\n`;
+    o += `\n<span class="p">${me}#</span> show ip ospf neighbor\n`;
+    if (res && res.state !== 'DOWN'){
+      const prole = res.state === 'FULL' && res.roles ? res.roles[1-i] : res.state === '2WAY' ? 'DROTHER' : '';
+      const st = res.state === 'EXSTART' ? 'EXSTART' : res.state === '2WAY' ? '2WAY' : 'FULL';
+      o += `Neighbor ID     Pri   State           Dead Time   Address         Interface\n${pr.id.padEnd(16)}${String(peer.pri).padEnd(6)}${(st + '/' + (peer.nt === 'broadcast' && c.nt === 'broadcast' ? (prole || '-') : ' -')).padEnd(16)}00:00:3${i+2}    ${peer.ip.padEnd(16)}Gi0/0\n`;
+    } else o += res ? '<span class="w">(empty: no neighbors)</span>\n' : '(OSPF not started)\n';
+    if (res && res.log && i === 0) o += `\n<span class="${res.ok ? 'g' : 'w'}">${res.log}</span>\n`;
+    if (res && res.state === 'FULL'){
+      o += `\n<span class="p">${me}#</span> show ip route ospf\n`;
+      o += res.warn ? '<span class="w">(nothing! FULL but no OSPF routes)</span>\n' : `O     ${(i ? '192.168.1.0/24' : '192.168.2.0/24').padEnd(18)}[110/2] via ${peer.ip}, 00:00:05, GigabitEthernet0/0\n`;
+    }
+    $(i ? 'aCli2' : 'aCli1').innerHTML = o;
+  });
+}
+function runAdj(){
+  aRes = evaluate(); const target = STATES.indexOf(aRes.state);
+  aAnim = { t:0, target, done:false }; revealed = false; renderCli(); renderANarr();
+}
+function drawAdj(){
+  const W = 1000, H = 300, ctx = fit($('aCv'), W, H), t = performance.now()/1000;
+  const x1 = 300, x2 = 700, y = 140;
+  line(ctx, x1+40, y, x2-40, y, 6, '#cbd5e1');
+  text(ctx, `G0/0 ${A[0].ip}/${A[0].pfx}`, x1+50, y-22, 12, '#475569', 'left', '700', true);
+  text(ctx, `${A[1].ip}/${A[1].pfx} G0/0`, x2-50, y-22, 12, '#475569', 'right', '700', true);
+  routerIcon(ctx, x1, y, 'R1', '#0f766e', `RID ${rid(A[0]).id}`);
+  routerIcon(ctx, x2, y, 'R2', '#0f766e', `RID ${rid(A[1]).id}`);
+  // LANs
+  [[x1, A[0].lan, -1],[x2, A[1].lan, 1]].forEach(([x, ip, s]) => { line(ctx, x + s*40, y, x + s*120, y, 3, '#94a3b8'); text(ctx, '💻', x + s*140, y, 22); text(ctx, `${ip}/24`, x + s*140, y+26, 11.5, '#64748b', 'center', '600', true); });
+  // ladder
+  let cur = -1;
+  if (aAnim){ aAnim.t += 1/60; cur = Math.min(aAnim.target, Math.floor(aAnim.t / 0.55)); if (cur >= aAnim.target && !aAnim.done && aAnim.t > (aAnim.target+1)*0.55){ aAnim.done = true; renderCli(); renderANarr(); } }
+  const lw = 112, gap = 8, total = STATES.length*lw + (STATES.length-1)*gap, sx = (W-total)/2, ly = 238;
+  STATES.forEach((s,i) => {
+    const x = sx + i*(lw+gap), on = i <= cur, stuck = aAnim && aAnim.done && i === aAnim.target;
+    rr(ctx, x, ly, lw, 38, 8);
+    ctx.fillStyle = stuck ? stateCol(s) : on ? '#141414' : '#f1f5f9'; ctx.fill();
+    text(ctx, s, x+lw/2, ly+19, 13.5, on || stuck ? '#fff' : '#94a3b8', 'center', '800', true);
+    if (i < STATES.length-1) text(ctx, '›', x+lw+gap/2, ly+19, 16, '#cbd5e1');
+  });
+  // packets flying while climbing
+  if (aAnim && !aAnim.done){
+    const stage = STATES[Math.max(0,cur)], lbl = cur < 3 ? 'Hello' : cur < 4 ? 'DBD' : cur < 5 ? 'DBD' : 'LSR/LSU';
+    const p = (t*1.4) % 1, dir = Math.floor(t*1.4) % 2;
+    const x = dir ? x2-40 - (x2-x1-80)*p : x1+40 + (x2-x1-80)*p;
+    rr(ctx, x-30, y-11, 60, 22, 6); ctx.fillStyle = '#141414'; ctx.fill(); text(ctx, lbl, x, y, 11.5, '#fff', 'center', '700', true);
+  }
+  if (aAnim && aAnim.done && aRes){
+    const big = aRes.state === 'FULL' ? (aRes.warn ? L('FULL ⚠️（但没有路由）','FULL ⚠️ (but no routes)') : L('FULL ✅ 邻居建立','FULL ✅ adjacency up')) : L(`卡在 ${aRes.state} ✖`,`Stuck at ${aRes.state} ✖`);
+    text(ctx, big, W/2, 40, 22, aRes.state === 'FULL' && !aRes.warn ? '#16a34a' : aRes.state === 'FULL' ? '#d97706' : '#dc2626', 'center', '800');
+    if (aRes.state === 'DOWN'){ text(ctx, '✖', W/2, y, 26, '#dc2626'); }
+    if (aRes.roles && aRes.state === 'FULL' && A[0].nt === 'broadcast'){ text(ctx, aRes.roles[0], x1, y-46, 13, '#141414', 'center', '800'); text(ctx, aRes.roles[1], x2, y-46, 13, '#141414', 'center', '800'); }
+  } else if (!aAnim) text(ctx, L('OSPF 还没启动','OSPF not started yet'), W/2, 40, 18, '#94a3b8', 'center', '700');
+}
+const FAULTS = [
+  { k:'area', v:1 }, { k:'hello', v:5, also:{dead:20} }, { k:'pfx', v:30 }, { k:'ip', v:'10.0.21.2' }, { k:'auth', v:'md5', both:true, key:'Cisco' },
+  { k:'mtu', v:1400 }, { k:'passive', v:true }, { k:'rid', v:'1.1.1.1' }, { k:'pri', v:0, both:true }, { k:'nt', v:'point-to-point' }, { k:'pid', v:10 },
+];
+function doQuiz(){
+  A = JSON.parse(JSON.stringify(DEF)); hl = {};
+  const f = FAULTS[Math.floor(Math.random()*FAULTS.length)];
+  if (f.k === 'auth'){ A[0].auth = 'md5'; A[1].auth = 'md5'; A[1].key = f.key; quiz = { k:'key', i:1 }; }
+  else if (f.both){ A[0][f.k] = f.v; A[1][f.k] = f.v; quiz = { k:f.k, i:1, both:true }; }
+  else { A[1][f.k] = f.v; if (f.also) Object.assign(A[1], f.also); quiz = { k:f.k, i:1 }; }
+  aRes = null; aAnim = null; revealed = false; renderAll1();
+}
+function reveal(){
+  if (!quiz){ return; }
+  if (!aRes) runAdj();
+  revealed = true; hl = { [`1.${quiz.k}`]:1 }; if (quiz.both) hl[`0.${quiz.k}`] = 1;
+  if (quiz.k === 'pid') aRes.msg = ['答案：只改了<b>进程 ID</b>（10 vs 1）——这根本不是故障！邻居照样 FULL。进程 ID 只在本机有效。','Answer: only the <b>process ID</b> changed (10 vs 1), and that\'s not a fault at all! The adjacency still reaches FULL. Process IDs are locally significant.'];
+  $('aCfg').innerHTML = cfgHTML(); bindCfg(); renderRid(); renderANarr();
+}
+$('aRun').onclick = () => { hl = {}; runAdj(); $('aCfg').innerHTML = cfgHTML(); bindCfg(); renderRid(); };
+$('aQuiz').onclick = doQuiz;
+$('aReveal').onclick = reveal;
+$('aReset').onclick = () => { A = JSON.parse(JSON.stringify(DEF)); quiz = null; hl = {}; aRes = null; aAnim = null; renderAll1(); };
+
+// =====================================================================
+// TAB 2: DR / BDR
+// =====================================================================
+const DRW = 1000, DRH = 430, SWC = { x:500, y:225 };
+let RT = [1,2,3,4,5].map((n,i) => { const a = -Math.PI/2 + i*2*Math.PI/5; return { id:n, rid:`${n}.${n}.${n}.${n}`, pri:1, up:false, x:500 + 330*Math.cos(a), y:225 + 165*Math.sin(a) }; });
+let DR = null, BDR = null, dMsg = null, dSel = 1;
+const up = () => RT.filter(r => r.up);
+const better = (a,b) => b.pri - a.pri || ip2n(b.rid) - ip2n(a.rid);
+function best(excl){ return up().filter(r => r.pri > 0 && !excl.includes(r.id)).sort(better)[0] || null; }
+function electFresh(){ const d = best([]); DR = d ? d.id : null; const b = best(DR ? [DR] : []); BDR = b ? b.id : null; }
+function roleOf(r){ return !r.up ? 'OFF' : r.id === DR ? 'DR' : r.id === BDR ? 'BDR' : 'DROTHER'; }
+function power(r){
+  if (r.up){
+    r.up = false;
+    if (r.id === DR){ DR = BDR; const b = best(DR ? [DR] : []); BDR = b ? b.id : null;
+      dMsg = [`R${r.id}（DR）关机了！BDR 立刻升级为新 DR${DR ? `（R${DR}）` : ''}，然后在剩下的路由器里重新选一个 BDR${BDR ? `（R${BDR}）` : ''}。这就是 BDR 存在的意义：DR 挂了不用从头来。`,`R${r.id} (the DR) went down! The BDR is promoted to DR immediately${DR ? ` (R${DR})` : ''}, then a new BDR is chosen from the rest${BDR ? ` (R${BDR})` : ''}. That's what the BDR is for: no starting from scratch.`]; }
+    else if (r.id === BDR){ const b = best(DR ? [DR] : []); BDR = b ? b.id : null; dMsg = [`R${r.id}（BDR）关机了，DR 不变，重新选一个 BDR${BDR ? `：R${BDR}` : ''}。`,`R${r.id} (the BDR) went down. The DR stays; a new BDR is elected${BDR ? `: R${BDR}` : ''}.`]; }
+    else dMsg = [`R${r.id}（DROTHER）关机，DR 和 BDR 不受影响。`,`R${r.id} (a DROTHER) went down; the DR and BDR are unaffected.`];
+  } else {
+    r.up = true;
+    if (!DR){ electFresh(); dMsg = [`网段上还没有 DR，于是开始选举（等待 Wait 计时器后）：priority 最高的当 DR，平局比 Router ID。`,`No DR on the segment yet, so an election runs (after the wait timer): highest priority becomes DR, ties go to the highest router ID.`]; }
+    else if (!BDR && r.pri > 0){ BDR = r.id; dMsg = [`R${r.id} 开机：已经有 DR 了，但还缺 BDR，所以它当上 BDR。`,`R${r.id} powers on: there's already a DR but no BDR, so it becomes BDR.`]; }
+    else {
+      const beats = DR && better(r, RT.find(x => x.id === DR)) < 0;
+      dMsg = beats ? [`R${r.id} 开机了，它的 priority / Router ID 比现任 DR 还高——但<b>选举不抢占</b>！它只能当 DROTHER，直到现任 DR 挂掉或者重启 OSPF 进程。`,`R${r.id} powered on with a higher priority / router ID than the current DR, but <b>elections are non-preemptive</b>! It stays a DROTHER until the DR fails or the OSPF process is reset.`]
+                   : [`R${r.id} 开机，DR 和 BDR 都已经有了，它成为 DROTHER。`,`R${r.id} powers on. The DR and BDR already exist, so it becomes a DROTHER.`];
+    }
+  }
+}
+function drRows(){
+  $('dRows').innerHTML = RT.map(r => `<div class="drrow"><b>R${r.id}</b><button class="pw ${r.up?'on':'off'}" data-pw="${r.id}">${r.up ? L('● 运行中','● running') : L('○ 关机','○ off')}</button>
+    <span style="font-size:13px;color:#6b7280">RID ${r.rid} · Pri <input type="number" min="0" max="255" value="${r.pri}" data-pri="${r.id}"></span>
+    <span class="role ${roleOf(r)}">${roleOf(r)}</span></div>`).join('');
+  $('dRows').querySelectorAll('[data-pw]').forEach(b => b.onclick = () => { power(RT.find(r => r.id === +b.dataset.pw)); dSel = +b.dataset.pw; renderDR(); });
+  $('dRows').querySelectorAll('[data-pri]').forEach(i => i.onchange = () => {
+    const r = RT.find(x => x.id === +i.dataset.pri); r.pri = Math.max(0, Math.min(255, +i.value || 0));
+    dMsg = [`R${r.id} 的 priority 改成了 ${r.pri}。注意：<b>改了不会马上生效</b>，要等下一次选举（DR 挂掉，或者点 clear ip ospf process）。${r.pri === 0 ? 'priority 0 = 永远不参加选举。' : ''}`,`R${r.id}'s priority is now ${r.pri}. Note: <b>this doesn't take effect right away</b>; it waits for the next election (the DR failing, or clear ip ospf process).${r.pri === 0 ? ' Priority 0 = never runs for election.' : ''}`];
+    renderDR();
+  });
+}
+function renderDR(){
+  drRows();
+  const u = up(), n = u.length, full = u.filter(r => r.id === DR || r.id === BDR).length;
+  let fullAdj = 0, twoWay = 0;
+  for (let i=0;i<n;i++) for (let j=i+1;j<n;j++){ const a = u[i], b = u[j]; if ([DR,BDR].includes(a.id) || [DR,BDR].includes(b.id)) fullAdj++; else twoWay++; }
+  $('dStats').innerHTML = `<table><tr><td>${L('运行中的路由器','Routers running')}</td><td><b>${n}</b></td></tr>
+    <tr><td>${L('FULL 邻接（实线）','FULL adjacencies (solid)')}</td><td><b>${fullAdj}</b></td></tr>
+    <tr><td>${L('只停在 2-WAY（虚线）','Stay at 2-WAY (dashed)')}</td><td><b>${twoWay}</b></td></tr>
+    <tr><td>${L('如果没有 DR，人人 FULL 要','Without a DR, everyone-FULL would need')}</td><td><b>${n*(n-1)/2}</b></td></tr></table>`;
+  const me = RT.find(r => r.id === dSel);
+  let o = `<span class="p">R${me.id}#</span> show ip ospf neighbor\n`;
+  if (!me.up) o += '<span class="w">(OSPF is not running on this router)</span>';
+  else {
+    o += 'Neighbor ID     Pri   State           Address\n';
+    u.filter(r => r.id !== me.id).forEach(r => {
+      const myRole = roleOf(me), theirRole = roleOf(r);
+      const st = (myRole === 'DROTHER' && theirRole === 'DROTHER') ? '2WAY' : 'FULL';
+      o += `${r.rid.padEnd(16)}${String(r.pri).padEnd(6)}${(st + '/' + theirRole).padEnd(16)}10.0.0.${r.id}\n`;
+    });
+  }
+  $('dCli').innerHTML = o;
+  const el = $('dNarr');
+  el.innerHTML = dMsg ? TX(dMsg) : L('5 台路由器接在同一台交换机上（广播网络）。先点"全部同时开机"，再试试关掉 DR、改 priority、单独重启某台。','Five routers share one switch (a broadcast network). Press "Power on all at once", then try killing the DR, changing priorities, or restarting one router.');
+  el.className = 'narr';
+}
+function drawDR(){
+  const ctx = fit($('dCv'), DRW, DRH);
+  RT.forEach(r => line(ctx, r.x, r.y, SWC.x, SWC.y, 3, r.up ? '#94a3b8' : '#e5e7eb'));
+  const u = up();
+  for (let i=0;i<u.length;i++) for (let j=i+1;j<u.length;j++){
+    const a = u[i], b = u[j], full = [DR,BDR].includes(a.id) || [DR,BDR].includes(b.id);
+    const isDR = a.id === DR || b.id === DR;
+    ctx.save(); ctx.strokeStyle = full ? (isDR ? '#141414' : '#0ea5e9') : '#9ca3af'; ctx.lineWidth = full ? 3 : 1.6; if (!full) ctx.setLineDash([5,6]);
+    ctx.globalAlpha = full ? .85 : .7;
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2, cx = mx + (SWC.x - mx)*0.35, cy = my + (SWC.y - my)*0.35;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.quadraticCurveTo(cx, cy, b.x, b.y); ctx.stroke(); ctx.restore();
+  }
+  rr(ctx, SWC.x-46, SWC.y-20, 92, 40, 8); ctx.fillStyle = '#0ea5e9'; ctx.fill();
+  text(ctx, L('交换机','Switch'), SWC.x, SWC.y-4, 13, '#fff', 'center', '800'); text(ctx, '10.0.0.0/24', SWC.x, SWC.y+11, 10.5, '#e0f2fe', 'center', '600', true);
+  RT.forEach(r => {
+    const role = roleOf(r), col = role === 'DR' ? '#141414' : role === 'BDR' ? '#0ea5e9' : role === 'DROTHER' ? '#0f766e' : '#cbd5e1';
+    ctx.save(); if (r.id === dSel){ ctx.beginPath(); ctx.ellipse(r.x, r.y, 50, 31, 0, 0, Math.PI*2); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.stroke(); } ctx.restore();
+    routerIcon(ctx, r.x, r.y, `R${r.id}`, col, null, !r.up);
+    text(ctx, `${r.rid} · pri ${r.pri}`, r.x, r.y + 36, 12, '#334155', 'center', '700', true);
+    if (r.up){ rr(ctx, r.x-38, r.y-50, 76, 20, 6); ctx.fillStyle = col; ctx.fill(); text(ctx, role, r.x, r.y-40, 12, '#fff', 'center', '800'); }
+    else text(ctx, L('关机','OFF'), r.x, r.y-40, 12, '#94a3b8', 'center', '800');
+  });
+}
+$('dCv').addEventListener('click', ev => {
+  const c = $('dCv'), b = c.getBoundingClientRect(), mx = (ev.clientX-b.left)*DRW/b.width, my = (ev.clientY-b.top)*DRH/b.height;
+  const r = RT.find(r => Math.hypot((mx-r.x)/44, (my-r.y)/26) < 1.2); if (!r) return;
+  power(r); dSel = r.id; renderDR();
+});
+$('dAll').onclick = () => { RT.forEach(r => r.up = true); electFresh(); dMsg = ['5 台同时开机，大家一起选举：先比 priority（默认都是 1），平局比 Router ID，最大的 R5 当 DR，第二的 R4 当 BDR。','All five boot together and elect as a group: priority first (all default 1), then router ID. The highest, R5, becomes DR; the runner-up, R4, becomes BDR.']; if (RT.some(r => r.pri !== 1)) dMsg = ['5 台同时开机：先比 priority，平局再比 Router ID。priority 0 的不参选。','All five boot together: priority first, router ID as tiebreaker. Priority 0 routers sit it out.']; renderDR(); };
+$('dOff').onclick = () => { RT.forEach(r => r.up = false); DR = BDR = null; dMsg = null; renderDR(); };
+$('dClear').onclick = () => { if (!up().length) return; electFresh(); dMsg = [`重启 OSPF 进程 = 重新选举，这时才会按<b>现在的</b> priority 和 Router ID 选出新的 DR（R${DR ?? '-'}）和 BDR（R${BDR ?? '-'}）。`,`Resetting the OSPF process forces a fresh election using the <b>current</b> priorities and router IDs: new DR R${DR ?? '-'}, BDR R${BDR ?? '-'}.`]; renderDR(); };
+
+// =====================================================================
+// TAB 3: cost & SPF
+// =====================================================================
+const SW = 1000, SH = 470;
+const SN = { R1:{x:110,y:235}, R2:{x:360,y:95}, R3:{x:360,y:375}, R4:{x:640,y:95}, R5:{x:640,y:375}, R6:{x:890,y:235} };
+const BW = [[10,'Ethernet 10M'],[100,'FastEthernet 100M'],[1000,'GigabitEthernet 1G'],[10000,'10 Gigabit'],[1.544,'Serial T1 1.544M']];
+const SDEF = [['R1','R2',1000],['R2','R4',1000],['R4','R6',1000],['R1','R3',100],['R3','R5',100],['R5','R6',100],['R2','R3',10],['R4','R5',10],['R1','R6',1.544]];
+let SL = SDEF.map(([a,b,bw]) => ({a,b,bw,down:false})), REF = 100, sMode = 'break', sMsg = null;
+const cost = bw => Math.max(1, Math.floor(REF / bw));
+const bwName = bw => (BW.find(x => x[0] === bw) || [0, bw+'M'])[1];
+const sub = l => { const [x,y] = [l.a.slice(1), l.b.slice(1)].sort(); return `172.16.${x}${y}.`; };
+const lanCost = () => Math.max(1, Math.floor(REF / 1000));
+function dijkstra(src){
+  const dist = {}, preds = {}, done = new Set(); Object.keys(SN).forEach(n => { dist[n] = Infinity; preds[n] = []; }); dist[src] = 0;
+  while (done.size < Object.keys(SN).length){
+    let u = null; Object.keys(SN).forEach(n => { if (!done.has(n) && (u === null || dist[n] < dist[u])) u = n; });
+    if (dist[u] === Infinity) break; done.add(u);
+    SL.filter(l => !l.down && (l.a === u || l.b === u)).forEach(l => {
+      const v = l.a === u ? l.b : l.a, d = dist[u] + cost(l.bw);
+      if (d < dist[v]){ dist[v] = d; preds[v] = [{u, l}]; } else if (d === dist[v] && !preds[v].some(p => p.u === u)) preds[v].push({u, l});
+    });
+  }
+  return { dist, preds };
+}
+function pathLinks(res, dst){
+  const set = new Set(), stack = [dst];
+  while (stack.length){ const v = stack.pop(); res.preds[v].forEach(p => { set.add(p.l); stack.push(p.u); }); }
+  return set;
+}
+function firstHops(res, dst){
+  const hops = new Set(), walk = (v, prev) => { if (v === 'R1'){ hops.add(prev); return; } res.preds[v].forEach(p => walk(p.u, {node:v, l:p.l})); };
+  walk(dst, null); const m = new Map(); [...hops].filter(Boolean).forEach(h => m.set(h.node, h)); return [...m.values()];
+}
+function enumeratePaths(dst){
+  const out = [], walk = (n, seen, links) => {
+    if (n === dst){ out.push({ nodes:[...seen], links:[...links] }); return; }
+    SL.filter(l => !l.down && (l.a === n || l.b === n)).forEach(l => { const v = l.a === n ? l.b : l.a; if (!seen.includes(v)) walk(v, [...seen, v], [...links, l]); });
+  };
+  walk('R1', ['R1'], []); return out;
+}
+function renderSPF(){
+  $('sRef').innerHTML = [[100,'100M (default)'],[1000,'1G'],[10000,'10G'],[100000,'100G']].map(([v,l]) => `<button data-ref="${v}" class="${REF===v?'sel':''}">${l}</button>`).join('');
+  $('sRef').querySelectorAll('button').forEach(b => b.onclick = () => { REF = +b.dataset.ref; sMsg = null; renderSPF(); });
+  $('sMode').innerHTML = [['break',L('断开 / 修复','Break / fix')],['bw',L('换带宽','Change bandwidth')]].map(([v,l]) => `<button data-m="${v}" class="${sMode===v?'sel':''}">${l}</button>`).join('');
+  $('sMode').querySelectorAll('button').forEach(b => b.onclick = () => { sMode = b.dataset.m; renderSPF(); });
+  const res = dijkstra('R1');
+  let o = `<span class="p">R1#</span> show ip route ospf\n`;
+  ['R2','R3','R4','R5','R6'].forEach(n => {
+    const net = `10.0.${n.slice(1)}.0/24`;
+    if (res.dist[n] === Infinity){ o += `<span class="w">   ${net.padEnd(15)} unreachable</span>\n`; return; }
+    const hops = firstHops(res, n), c = res.dist[n] + lanCost();
+    hops.forEach((h, i) => {
+      const lo = [h.l.a, h.l.b].sort()[0], nh = sub(h.l) + (h.node === lo ? '1' : '2');
+      const line_ = `${i ? '                   ' : 'O     ' + net.padEnd(13)} [110/${c}] via ${nh} (${h.node})`;
+      o += n === 'R6' ? `<span class="y">${line_}</span>\n` : line_ + '\n';
+    });
+  });
+  o += `\n<span class="g">! [110/X] = [AD 110 / cost X]; ${L('cost 含目的局域网接口的','cost includes the destination LAN interface\'s')} ${lanCost()}</span>`;
+  $('sRt').innerHTML = o;
+  const paths = enumeratePaths('R6').map(p => ({ ...p, c: p.links.reduce((s,l) => s + cost(l.bw), 0) })).sort((a,b) => a.c - b.c || a.nodes.length - b.nodes.length);
+  const minC = paths.length ? paths[0].c : null, fewest = paths.length ? Math.min(...paths.map(p => p.nodes.length)) : null;
+  const show = paths.slice(0, 5); paths.filter(p => p.nodes.length === fewest).forEach(p => { if (!show.includes(p)) show.push(p); });
+  $('sCmp').innerHTML = paths.length ? `<table><tr><th>${L('路径','Path')}</th><th>${L('跳数','Hops')}</th><th>${L('总 cost','Total cost')}</th></tr>${show.map(p => `<tr class="${p.c===minC?'hit':''}"><td style="font-family:ui-monospace,monospace;font-size:13px">${p.nodes.join('→')}</td><td>${p.nodes.length-1}${p.nodes.length===fewest?' 👟':''}</td><td>${p.c}${p.c===minC?' ✅':''}</td></tr>`).join('')}</table>
+    <p style="font-size:13.5px;color:#6b7280;margin:8px 0 0">${L('✅ = OSPF 选中（cost 最小）；👟 = 跳数最少（如果用 RIP，会选这条）。只列出 cost 最小的几条 + 跳数最少的。','✅ = OSPF\'s pick (lowest cost); 👟 = fewest hops (what RIP would choose). Showing the cheapest few plus the fewest-hop path.')}</p>` : `<b style="color:#dc2626">${L('R6 不可达！','R6 is unreachable!')}</b>`;
+  const el = $('sNarr'), top = res.dist['R6'], ecmp = res.preds['R6'] && firstHops(res,'R6').length > 1;
+  const fastGigSame = cost(100) === cost(1000);
+  let m, c = '';
+  if (sMsg){ m = TX(sMsg); }
+  else if (top === Infinity){ m = L('R6 不可达：所有通往它的链路都断了。','R6 is unreachable: every link to it is down.'); c = 'warn'; }
+  else if (ecmp && fastGigSame) { m = L(`⚠️ 陷阱现场！参考带宽是默认的 100 Mbps，FastEthernet（100M）和 GigabitEthernet（1G）算出来 cost 都是 1。走千兆的上路和走百兆的下路总 cost 一样，路由器把它们当成<b>等价路径</b>同时用。试试把参考带宽改成 10G。`,`⚠️ Trap in action! With the default 100 Mbps reference, FastEthernet (100M) and GigabitEthernet (1G) both cost 1. The gigabit top path and the 100 Mb bottom path tie, so the router uses both as <b>equal-cost paths</b>. Try a 10G reference.`); c = 'amber'; }
+  else if (ecmp){ m = L('两条路径 cost 一样：OSPF 同时使用它们（等价负载均衡，默认最多 4 条）。','Two paths tie on cost: OSPF uses both (equal-cost load balancing, up to 4 by default).'); c = 'ok'; }
+  else { m = L(`现在 OSPF 只选总 cost 最小的那条（${top}）。注意直连 R6 的 T1 串口虽然只有 1 跳，但 cost ${cost(1.544)} 太大，OSPF 不走它。`,`OSPF now picks only the lowest total cost (${top}). The T1 serial straight to R6 is only 1 hop, but its cost of ${cost(1.544)} is too high, so OSPF avoids it.`); c = 'ok'; }
+  el.innerHTML = m; el.className = 'narr ' + c;
+}
+function drawSPF(){
+  const ctx = fit($('sCv'), SW, SH), res = dijkstra('R1'), hot = pathLinks(res, 'R6');
+  SL.forEach(l => {
+    const A = SN[l.a], B = SN[l.b], on = hot.has(l), curved = l.a === 'R1' && l.b === 'R6';
+    const col = l.down ? '#fca5a5' : on ? '#7c3aed' : l.bw >= 1000 ? '#0f766e' : l.bw >= 100 ? '#2563eb' : '#94a3b8';
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = on ? 7 : 3; if (l.down) ctx.setLineDash([6,6]); if (l.bw < 2) ctx.setLineDash([2,5]);
+    ctx.beginPath(); ctx.moveTo(A.x,A.y);
+    let mx = (A.x+B.x)/2, my = (A.y+B.y)/2;
+    if (curved){ ctx.quadraticCurveTo(500, 310, B.x, B.y); my = 272; } else ctx.lineTo(B.x,B.y);
+    ctx.stroke(); ctx.restore();
+    const lx = mx, ly = my + (curved ? 0 : 0);
+    rr(ctx, lx-34, ly-24, 68, 34, 7); ctx.fillStyle = l.down ? '#fee2e2' : '#fff'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+    text(ctx, l.down ? '✖' : `cost ${cost(l.bw)}`, lx, ly-13, 13, l.down ? '#dc2626' : on ? '#7c3aed' : '#1f2937', 'center', '800', true);
+    text(ctx, bwName(l.bw).split(' ').pop(), lx, ly+2, 10.5, '#64748b', 'center', '600', true);
+  });
+  Object.entries(SN).forEach(([n,p]) => { routerIcon(ctx, p.x, p.y, n, n === 'R1' ? '#141414' : n === 'R6' ? '#7c3aed' : '#0f766e'); const d = res.dist[n];
+    text(ctx, d === Infinity ? '∞' : (n === 'R1' ? L('起点','source') : `${L('距离','dist')} ${d}`), p.x, p.y + 36, 12, '#334155', 'center', '700', true); });
+  text(ctx, '🖥️ 10.0.6.0/24', SN.R6.x, SN.R6.y - 44, 13, '#7c3aed', 'center', '800');
+}
+$('sCv').addEventListener('click', ev => {
+  const c = $('sCv'), b = c.getBoundingClientRect(), mx = (ev.clientX-b.left)*SW/b.width, my = (ev.clientY-b.top)*SH/b.height;
+  let best = null, bd = 26;
+  SL.forEach(l => { const A = SN[l.a], B = SN[l.b], curved = l.a === 'R1' && l.b === 'R6';
+    for (let k=0;k<=40;k++){ const t = k/40; let x, y;
+      if (curved){ const u = 1-t; x = u*u*A.x + 2*u*t*500 + t*t*B.x; y = u*u*A.y + 2*u*t*310 + t*t*B.y; } else { x = A.x + (B.x-A.x)*t; y = A.y + (B.y-A.y)*t; }
+      const d = Math.hypot(mx-x, my-y); if (d < bd){ bd = d; best = l; } } });
+  if (!best) return;
+  if (sMode === 'break'){ best.down = !best.down; sMsg = best.down ? [`${best.a}–${best.b} 断了！OSPF 发出新的 LSA，所有路由器重新跑 SPF，自动找新路。`,`${best.a}–${best.b} is down! OSPF floods a new LSA, every router reruns SPF, and a new path is found automatically.`] : null; }
+  else { const i = BW.findIndex(x => x[0] === best.bw); best.bw = BW[(i+1) % BW.length][0]; sMsg = [`${best.a}–${best.b} 换成 ${bwName(best.bw)}，cost = ${REF} ÷ ${best.bw} = ${cost(best.bw)}。`,`${best.a}–${best.b} is now ${bwName(best.bw)}: cost = ${REF} ÷ ${best.bw} = ${cost(best.bw)}.`]; }
+  renderSPF();
+});
+$('sReset').onclick = () => { SL = SDEF.map(([a,b,bw]) => ({a,b,bw,down:false})); REF = 100; sMsg = null; renderSPF(); };
+
+// =====================================================================
+function setTab(t){ tab = t; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('sel', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); }
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.t));
+function renderAllTabs(){ renderAll1(); renderDR(); renderSPF(); document.title = L('OSPF 实验室 · CCNA 互动实验室','OSPF Lab · CCNA Interactive Lab'); }
+function loop(){ if (tab === 'adj') drawAdj(); else if (tab === 'dr') drawDR(); else drawSPF(); requestAnimationFrame(loop); }
+setTab('adj');
+initLang(renderAllTabs);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

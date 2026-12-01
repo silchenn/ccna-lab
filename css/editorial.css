@@ -1,0 +1,90 @@
+/* CCNA Interactive Lab — direction B "editorial" theme.
+   VOICE: a good newspaper's graphics desk: calm, plain, exact.
+   COLOUR: white ground, ink #141414, one signal red #C8321C; semantic greens/ambers/reds stay for state.
+   TYPE: Inter Tight (headlines) + Inter (text) + JetBrains Mono (IOS output) + Noto Sans SC.
+   Loaded after each lab page's own <style>, so it only re-dresses shared pieces; page logic is untouched. */
+:root{
+  --bg:#FFFFFF;--card:#FFFFFF;--ink:#141414;--muted:#5C5C5C;--line:#E2E2E2;--accent:#141414;--red:#C8321C;--paper:#F6F6F4;
+  --sans:"Inter","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --head:"Inter Tight","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,"Noto Sans SC",monospace;
+}
+body{background:#FFFFFF;color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;padding:0 28px 72px}
+@media (max-width:600px){.wrap{padding:0 16px 56px}}
+
+/* masthead */
+.topbar{padding:18px 0;margin:0 0 30px;border-bottom:3px solid var(--ink);font-size:15px}
+.topbar a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:2px solid transparent;padding-bottom:2px}
+.topbar a:hover{color:var(--red);border-bottom-color:var(--red)}
+.lang{border:1px solid var(--ink);border-radius:0;background:#fff}
+.lang button{font:600 13px var(--sans);padding:9px 13px;color:var(--ink)}
+.lang button.sel{background:var(--ink);color:#fff}
+
+/* headline + deck */
+h1{font-family:var(--head);font-weight:800;font-size:clamp(30px,4.2vw,46px);line-height:1.08;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance;max-width:940px}
+.sub{font-size:18px;color:#3F3F3F;max-width:800px;margin:0 0 28px;line-height:1.65}
+.sub b{color:var(--ink)}
+h2,h3,h4{font-family:var(--head)}
+h3{font-size:19px;font-weight:700;margin:0 0 10px}
+
+/* sections instead of boxes: a rule on top, no rounded cards, no shadows */
+.card{background:transparent;border:0;border-top:2px solid var(--ink);border-radius:0;box-shadow:none;padding:14px 0 0}
+.card.controls{background:var(--paper);border-top:2px solid var(--ink);padding:16px 18px}
+details.card{border-top:3px solid var(--ink);padding-top:16px}
+details summary{font-family:var(--head);font-size:17px}
+.grid,.learn{gap:28px}
+.learn .card{border-top-width:1px}
+.learn h3{font-size:17px}
+
+/* controls */
+.ctl label{color:var(--muted);font-size:13.5px}
+.seg{border:1px solid var(--ink);border-radius:0}
+.seg button{font-family:var(--sans);border-right:1px solid var(--ink);background:#fff;color:var(--ink);padding:9px 13px;min-height:40px}
+.seg button.sel{background:var(--ink);color:#fff}
+button.b,.tab,.chip,.opt{font-family:var(--sans);border-radius:0;border:1px solid #BDBDBD;background:#fff;color:var(--ink);min-height:40px}
+button.b:hover,.tab:hover{background:var(--paper);border-color:var(--ink)}
+button.b.sel,.tab.sel{background:var(--ink);border-color:var(--ink);color:#fff}
+button.go,button.b.go,button.b.pri{background:var(--ink);border:1px solid var(--ink);border-radius:0;color:#fff}
+button.b.go:hover,button.b.pri:hover{background:#333}
+button.b.flow{border-color:var(--ink);background:#fff;color:var(--ink)}
+button.b.flow.sel{background:var(--ink);color:#fff}
+button.b.fault{border-color:var(--red);color:var(--red)}
+button.b.fault.sel{background:var(--red);border-color:var(--red);color:#fff}
+.tabs{gap:0;border-bottom:1px solid var(--ink);margin-bottom:14px}
+.tabs .tab{border:0;border-bottom:3px solid transparent;background:transparent;padding:10px 14px;margin-bottom:-1px}
+.tabs .tab.sel{background:transparent;color:var(--ink);border-bottom-color:var(--red)}
+input[type=range]{accent-color:var(--ink)}
+input[type=checkbox]{accent-color:var(--ink)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
+/* live caption: what is happening now */
+.narr{border-radius:0;background:var(--paper);color:var(--ink);border-left:4px solid var(--ink);font-weight:500;font-size:16px}
+.narr>div{border-radius:0}
+.narr.warn{border-left-color:#B42318} .narr.ok{border-left-color:#0B7A3E} .narr.amber{border-left-color:#B45309}
+
+/* figure */
+canvas{border-radius:0;border:0;background:var(--paper)}
+.legend{font-size:13.5px}
+
+/* small parts */
+.info .role,.role{border-radius:0;background:var(--ink);color:#fff}
+.stats div,.kv div,.step{border-radius:0}
+.stats b,.kv b{font-family:var(--head)}
+.pill,.tag{border-radius:0}
+.banner{border-radius:0}
+
+/* tables: horizontal rules only */
+table{font-size:15px}
+td,th{border:0;border-top:1px solid var(--line);padding:9px 10px 9px 0}
+tr:first-child th{border-top:0;border-bottom:2px solid var(--ink)}
+th{background:transparent;font-weight:600;color:var(--muted);font-size:13.5px}
+
+/* code */
+code{font-family:var(--mono);background:#F0F0EE;border-radius:0;font-size:.88em}
+pre,.term,.log,.sniff,.spy,.cli{font-family:var(--mono);border-radius:0}
+pre code{background:none}
+
+/* phones: wide tables and control rows scroll inside their own section instead of widening the page */
+.grid>*,.learn>*{min-width:0}
+@media (max-width:600px){.card{overflow-x:auto}.grid,.learn{grid-template-columns:minmax(0,1fr)!important}}

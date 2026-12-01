@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAMPUS // DATA FLOW · 园区网数据流向</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#05060f;--line:#1c2246;--ink:#d7e3ff;--muted:#7a86b8;--cyan:#00f0ff;--mag:#ff2bd6;--yel:#ffe600;--lime:#39ff14;--orange:#ff8a00;--red:#ff3860;
+    --mono:"Share Tech Mono",ui-monospace,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;--disp:"Orbitron","Share Tech Mono","PingFang SC","Microsoft YaHei",sans-serif}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--mono);line-height:1.55;min-height:100vh;
+    background-image:radial-gradient(ellipse at 50% -10%,rgba(0,240,255,.16),transparent 55%),radial-gradient(ellipse at 0% 100%,rgba(255,43,214,.14),transparent 50%)}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);z-index:9}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--cyan);text-decoration:none} .topbar a:hover{text-shadow:0 0 8px var(--cyan)}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--cyan);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+  .lang button{border:none;background:transparent;padding:5px 14px;cursor:pointer;font:13px var(--mono);color:var(--cyan)}
+  .lang button.sel{background:var(--cyan);color:#000}
+  h1{font-family:var(--disp);font-weight:900;font-size:clamp(24px,4vw,40px);margin:16px 0 4px;letter-spacing:2px;color:#fff;
+     text-shadow:0 0 6px var(--cyan),0 0 18px var(--cyan),2px 0 0 var(--mag),-2px 0 0 var(--cyan)}
+  h1 .glitch{display:inline-block;animation:glitch 3.2s infinite steps(1)}
+  @keyframes glitch{0%,91%,100%{transform:none}92%{transform:translateX(3px) skewX(8deg)}94%{transform:translateX(-3px)}96%{transform:translateX(1px) skewX(-6deg)}}
+  .sub{color:var(--muted);margin:0 0 16px;max-width:920px;font-size:14.5px}
+  .panel{background:linear-gradient(180deg,rgba(17,21,48,.92),rgba(8,10,26,.92));border:1px solid var(--line);position:relative;padding:12px 14px;
+    clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+  .panel::before{content:"";position:absolute;left:0;top:0;width:60px;height:2px;background:var(--mag);box-shadow:0 0 10px var(--mag)}
+  .ptitle{font-family:var(--disp);font-size:12px;letter-spacing:3px;color:var(--mag);margin-bottom:8px;text-transform:uppercase}
+  .ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{font:600 13px var(--disp);letter-spacing:.5px;padding:8px 12px;border:1px solid var(--line);background:#0a0d22;color:var(--muted);cursor:pointer;
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+  .tab:hover{color:#fff}
+  .tab.sel{color:#000;background:var(--yel);border-color:var(--yel);box-shadow:0 0 18px rgba(255,230,0,.5)}
+  .btn{font:15px var(--mono);padding:7px 13px;border:1px solid var(--cyan);background:transparent;color:var(--cyan);cursor:pointer}
+  .btn:hover{background:rgba(0,240,255,.12);box-shadow:0 0 12px rgba(0,240,255,.4)}
+  .btn.play{background:var(--cyan);color:#000;font-weight:700;min-width:110px}
+  .btn.sel{background:var(--mag);border-color:var(--mag);color:#fff}
+  .stepno{font-family:var(--disp);font-size:14px;color:var(--yel);letter-spacing:2px;text-shadow:0 0 8px rgba(255,230,0,.6)}
+  .scrub{display:flex;gap:3px;flex:1 1 220px;min-width:180px}
+  .scrub i{flex:1;height:10px;background:#1a1f42;cursor:pointer}
+  .scrub i.done{background:var(--cyan);box-shadow:0 0 6px var(--cyan)} .scrub i.cur{background:var(--yel);box-shadow:0 0 10px var(--yel)} .scrub i:hover{background:var(--mag)}
+  .narr{font-size:17px;min-height:64px;padding:12px 16px;margin-bottom:12px;border-left:3px solid var(--cyan);background:linear-gradient(90deg,rgba(0,240,255,.10),transparent 70%);color:#fff}
+  .narr b{color:var(--yel);font-weight:400}
+  .narr .cursor{display:inline-block;width:9px;height:18px;background:var(--cyan);vertical-align:-3px;margin-left:3px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  canvas{width:100%;display:block;background:#04050d}
+  .grid3{display:grid;grid-template-columns:1.2fr 1.05fr .9fr;gap:12px;margin-top:12px}
+  @media (max-width:1000px){.grid3{grid-template-columns:1fr}}
+  .layer{display:grid;grid-template-columns:86px 1fr;gap:8px;padding:7px 8px;margin-bottom:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:13.5px}
+  .layer .tag{font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:1px;display:flex;align-items:center}
+  .layer .f{display:flex;flex-wrap:wrap;gap:4px 14px}
+  .layer .f span{color:var(--muted)} .layer .f span b{color:#fff;font-weight:400}
+  .layer .f span.chg b{color:#000;background:var(--yel);padding:0 4px;box-shadow:0 0 10px rgba(255,230,0,.6)}
+  .l2 .tag{color:var(--lime)} .l3 .tag{color:var(--cyan)} .l4 .tag{color:var(--mag)}
+  .l2{border-left:3px solid var(--lime)} .l3{border-left:3px solid var(--cyan)} .l4{border-left:3px solid var(--mag)}
+  .dot1q b{color:var(--mag)!important}
+  .empty{color:var(--muted);font-size:13px}
+  .dev{font-family:var(--disp);font-size:13px;color:#fff;margin-bottom:4px}
+  table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.tb th{color:var(--muted);text-align:left;font-weight:400;border-bottom:1px solid var(--line);padding:3px 4px}
+  table.tb td{padding:3px 4px;border-bottom:1px dashed #151a38;white-space:nowrap}
+  table.tb tr.hit td{color:#000;background:var(--yel)}
+  .why{font-size:13px;color:#c3cdf0;margin-top:6px}
+  .trail div{font-size:13px;padding:2px 0;border-bottom:1px dashed #151a38}
+  .trail .n{color:var(--yel);display:inline-block;width:22px}
+  .meter{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+  .meter div{border:1px solid var(--line);padding:6px;text-align:center}
+  .meter small{display:block;color:var(--muted);font-size:11px}
+  .meter b{font-family:var(--disp);font-size:18px;color:var(--cyan)}
+  .ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  @media (max-width:900px){.ideas{grid-template-columns:1fr}}
+  .ideas h3{font-family:var(--disp);font-size:14px;letter-spacing:1px;margin:0 0 8px}
+  .ideas p{font-size:14px;margin:6px 0;color:#c3cdf0}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);margin-top:8px;padding:0 6px}
+  .legend span{display:flex;align-items:center;gap:6px} .legend i{width:22px;height:5px;display:inline-block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← CCNA 互动实验室</span><span class="en">← CCNA Interactive Lab</span></a>
+      <a href="lan-architecture.html"><span class="zh">🏙️ 回到 LAN 架构实验室</span><span class="en">🏙️ Back to the LAN Architecture Lab</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="glitch">CAMPUS</span> // DATA&nbsp;FLOW</h1>
+  <p class="sub"><span class="zh">跟着一个数据包穿过整个园区网。每过一跳，看它的"信封"怎么变：MAC 地址被换掉、VLAN 标签被贴上又撕掉、TTL 一路减少，而 IP 地址从头到尾不变（除了在网络边缘做 NAT 的那一刻）。</span><span class="en">Ride along with one packet across the campus. At every hop, watch its "envelope" change: MAC addresses get swapped, VLAN tags go on and come off, TTL counts down, and the IP addresses never change (except at the moment NAT happens at the edge).</span></p>
+
+  <div class="panel ctrl">
+    <div class="tabs" id="tabs"></div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button class="btn" id="prev">⏮</button><button class="btn play" id="play"></button><button class="btn" id="next">⏭</button>
+    </div>
+    <div style="display:flex;gap:4px"><button class="btn sp" data-s="0.5">0.5×</button><button class="btn sp sel" data-s="1">1×</button><button class="btn sp" data-s="2">2×</button></div>
+    <span class="stepno" id="stepno"></span>
+    <div class="scrub" id="scrub"></div>
+  </div>
+
+  <div class="narr" id="narr"></div>
+
+  <div class="panel" style="padding:6px"><canvas id="cv"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--lime);box-shadow:0 0 8px var(--lime)"></i><span class="zh">Access 口（无标签）</span><span class="en">Access port (untagged)</span></span>
+      <span><i style="background:var(--mag);box-shadow:0 0 8px var(--mag)"></i><span class="zh">802.1Q Trunk（带 VLAN 标签）</span><span class="en">802.1Q trunk (VLAN tagged)</span></span>
+      <span><i style="background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></i><span class="zh">三层路由链路</span><span class="en">Layer 3 routed link</span></span>
+      <span><i style="background:var(--orange);box-shadow:0 0 8px var(--orange)"></i>WAN / Internet</span>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="panel"><div class="ptitle">// Frame Inspector</div><div id="insp"></div></div>
+    <div class="panel"><div class="ptitle">// Device Brain</div><div id="brain"></div></div>
+    <div class="panel"><div class="ptitle">// Hop Trail</div><div id="trail"></div></div>
+  </div>
+
+  <div class="ideas">
+    <div class="panel"><h3 style="color:var(--lime)"><span class="zh">交换机：只看 MAC，不改信封</span><span class="en">Switches: read MACs, never rewrite</span></h3>
+      <p class="zh">二层交换机查 <b>MAC 表</b>决定从哪个口出去。它不改 MAC、不改 IP、不减 TTL。唯一会动的是 VLAN 标签：进 trunk 时贴上，出 access 口时撕掉。</p>
+      <p class="en">A Layer 2 switch checks its <b>MAC table</b> to pick the exit port. It never changes MACs or IPs and never touches TTL. The only thing it adds or removes is the VLAN tag: on when entering a trunk, off when leaving an access port.</p></div>
+    <div class="panel"><h3 style="color:var(--cyan)"><span class="zh">路由器：换掉整个二层信封</span><span class="en">Routers: a brand-new Layer 2 envelope</span></h3>
+      <p class="zh">每经过一个三层设备（汇聚、核心、边缘），它查<b>路由表</b>，然后把旧的二层帧头扔掉，换上新的：源 MAC = 自己出口的 MAC，目的 MAC = 下一跳的 MAC；TTL 减 1。</p>
+      <p class="en">At every Layer 3 device (distribution, core, edge) the <b>routing table</b> is checked, the old Layer 2 header is thrown away and a new one is built: source MAC = its own exit interface, destination MAC = the next hop. TTL drops by 1.</p></div>
+    <div class="panel"><h3 style="color:var(--yel)"><span class="zh">IP 地址：一路不变（NAT 除外）</span><span class="en">IP addresses: unchanged (except NAT)</span></h3>
+      <p class="zh">源 IP 和目的 IP 从出发到到达都不变，这样中间每台路由器才知道最终目的地。唯一的例外在网络边缘：防火墙做 NAT，把私网源 IP 换成公网 IP。</p>
+      <p class="en">Source and destination IPs stay the same end to end, which is how every router on the way knows the final destination. The one exception is at the edge, where the firewall's NAT swaps the private source IP for a public one.</p></div>
+  </div>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const COL = { cyan:'#00f0ff', mag:'#ff2bd6', yel:'#ffe600', lime:'#39ff14', orange:'#ff8a00', gray:'#2a3060', red:'#ff3860' };
+const LINKCOL = { access:COL.lime, trunk:COL.mag, routed:COL.cyan, wan:COL.orange, fabric:COL.cyan };
+const W = 1100, H = 560;
+
+// ================= maps =================
+const CAMPUS = {
+  tiers:[['CORE',95],['DISTRIBUTION',245],['ACCESS',385]],
+  boxes:[{x:255,w:320,y:205,h:340,label:'BUILDING A'},{x:690,w:320,y:205,h:340,label:'BUILDING B'}],
+  nodes:{
+    NET:{x:110,y:75,t:'cloud',l:'INTERNET'}, EDGE:{x:300,y:75,t:'edge',l:'EDGE-FW'},
+    C1:{x:540,y:95,t:'core',l:'CORE-1'}, C2:{x:760,y:95,t:'core',l:'CORE-2',dim:1},
+    DA:{x:330,y:245,t:'dist',l:'DSW-A1'}, DA2:{x:500,y:245,t:'dist',l:'DSW-A2',dim:1},
+    DB:{x:765,y:245,t:'dist',l:'DSW-B1'}, DB2:{x:935,y:245,t:'dist',l:'DSW-B2',dim:1},
+    AA:{x:415,y:385,t:'access',l:'ASW-A1'}, AB:{x:850,y:385,t:'access',l:'ASW-B1'},
+    PCA:{x:305,y:495,t:'pc',l:'PC-A'}, PCA2:{x:415,y:495,t:'pc',l:'PC-A2'}, PRN:{x:525,y:495,t:'printer',l:'PRINTER'},
+    SRV:{x:850,y:495,t:'server',l:'SERVER'},
+  },
+  links:[['NET','EDGE','wan'],['EDGE','C1','routed'],['EDGE','C2','routed'],['C1','C2','routed'],
+    ['C1','DA','routed'],['C1','DA2','routed'],['C2','DA','routed'],['C2','DA2','routed'],['C1','DB','routed'],['C1','DB2','routed'],['C2','DB','routed'],['C2','DB2','routed'],
+    ['DA','DA2','routed'],['DB','DB2','routed'],['AA','DA','trunk'],['AA','DA2','trunk'],['AB','DB','trunk'],['AB','DB2','trunk'],
+    ['PCA','AA','access'],['PCA2','AA','access'],['PRN','AA','access'],['SRV','AB','access']],
+};
+const DC = {
+  tiers:[['SPINE',120],['LEAF',300]],
+  boxes:[{x:150,w:800,y:70,h:470,label:'DATA CENTER'}],
+  nodes:{
+    SP1:{x:420,y:120,t:'spine',l:'SPINE-1'}, SP2:{x:680,y:120,t:'spine',l:'SPINE-2'},
+    LF1:{x:240,y:300,t:'leaf',l:'LEAF-1'}, LF2:{x:445,y:300,t:'leaf',l:'LEAF-2',dim:1}, LF3:{x:655,y:300,t:'leaf',l:'LEAF-3',dim:1}, LF4:{x:860,y:300,t:'leaf',l:'LEAF-4'},
+    SV1:{x:240,y:460,t:'server',l:'WEB-01'}, SV2:{x:860,y:460,t:'server',l:'DB-01'},
+  },
+  links:[...['LF1','LF2','LF3','LF4'].flatMap(l => [[l,'SP1','fabric'],[l,'SP2','fabric']]), ['SV1','LF1','access'],['SV2','LF4','access']],
+};
+const ICON = { cloud:'☁', edge:'🛡', core:'⚡', dist:'🔀', access:'🔌', pc:'💻', printer:'🖨', server:'🗄', spine:'🦴', leaf:'🍃' };
+const NCOL = { cloud:COL.orange, edge:COL.red, core:COL.mag, dist:COL.cyan, access:COL.lime, pc:'#9aa6d8', printer:'#9aa6d8', server:'#9aa6d8', spine:COL.mag, leaf:COL.lime };
+
+// ================= scenario data =================
+const PCA = { ip:'10.1.10.10', mac:'aaaa.0010' };
+const icmp = { l4:['ICMP Echo Request（ping）','ICMP Echo Request (ping)'] };
+const decide = (dst, local, gw, gwmac) => local
+  ? { dev:'PC-A', title:['先问自己：目标在我的网段吗？','First question: is the target on my subnet?'],
+      rows:[['IP','10.1.10.10/24'],['GW','10.1.10.1'],['DST', dst],['AND /24', '10.1.10.0 = 10.1.10.0 ✔']], hit:3,
+      why:['同一个网段 → 直接发给对方。查 ARP 表拿到对方的 MAC。','Same subnet → send straight to the target. The ARP table gives its MAC.'] }
+  : { dev:'PC-A', title:['先问自己：目标在我的网段吗？','First question: is the target on my subnet?'],
+      rows:[['IP','10.1.10.10/24'],['DST', dst],['AND /24', `${dst.split('.').slice(0,3).join('.')}.0 ≠ 10.1.10.0 ✘`],['ARP 10.1.10.1', gwmac]], hit:3,
+      why:['不在同一网段 → 交给默认网关 10.1.10.1。所以目的 MAC 要填<b>网关的 MAC</b>，目的 IP 仍然是最终目标。','Different subnet → hand it to the default gateway 10.1.10.1. The destination MAC is the <b>gateway\'s MAC</b>; the destination IP is still the final target.'] };
+const macTbl = (dev, rows, hit, why) => ({ dev, title:['查 MAC 地址表','MAC address table lookup'], head:['VLAN','MAC','PORT'], rows, hit, why });
+const rtTbl = (dev, rows, hit, why, extra) => ({ dev, title:['查路由表（最长前缀匹配）','Routing table lookup (longest prefix match)'], head:['','NETWORK','NEXT HOP / IF'], rows, hit, why, extra });
+const DSWA_RT = [['C','10.1.10.0/24','Vlan10'],['C','10.1.20.0/24','Vlan20'],['O','10.2.30.0/24','via 10.255.1.2 (Core-1)'],['O*E2','0.0.0.0/0','via 10.255.1.2 (Core-1)']];
+
+function scenarios(){
+  const S = {};
+  S.same = { map:CAMPUS, label:['同 VLAN','Same VLAN'], dst:'10.1.10.20', steps:[
+    { at:'PCA', say:['PC-A 要 ping 同一个办公室的 PC-A2（10.1.10.20）。出发前，它先做一道算术题。','PC-A wants to ping PC-A2 (10.1.10.20) in the same office. Before sending, it does a quick sum.'],
+      brain: decide('10.1.10.20', true) },
+    { from:'PCA', to:'AA', link:'access', f:{dmac:'aaaa.0020', smac:PCA.mac, vlan:null, sip:PCA.ip, dip:'10.1.10.20', ttl:128, ...icmp},
+      say:['帧从 Fa0/1 进入接入交换机。这根线是 <b>access 口</b>：帧上<b>没有</b> VLAN 标签，交换机自己记得这个口属于 VLAN 10。','The frame enters the access switch on Fa0/1. This is an <b>access port</b>: the frame carries <b>no</b> VLAN tag; the switch simply knows the port is in VLAN 10.'],
+      brain: macTbl('ASW-A1', [['10','aaaa.0010','Fa0/1'],['10','aaaa.0020','Fa0/2'],['20','aaaa.2050','Fa0/3'],['10','d1a1.0010','Gi0/1']], 1,
+        ['顺便学到：aaaa.0010 在 Fa0/1。目的 MAC aaaa.0020 在 Fa0/2 → 从 Fa0/2 发出去。','It also learns aaaa.0010 lives on Fa0/1. Destination aaaa.0020 is on Fa0/2 → send it out Fa0/2.']) },
+    { from:'AA', to:'PCA2', link:'access', f:{dmac:'aaaa.0020', smac:PCA.mac, vlan:null, sip:PCA.ip, dip:'10.1.10.20', ttl:128, ...icmp},
+      say:['到了！只经过 <b>1 台</b>交换机，根本没上到汇聚层。注意：MAC、IP、TTL <b>一个都没变</b>——二层交换机不改信封。','Arrived! Just <b>one</b> switch, never even reached the distribution layer. Notice: MACs, IPs and TTL are <b>all unchanged</b>. Layer 2 switches don\'t rewrite the envelope.'],
+      brain:{ dev:'PC-A2', title:['收件检查','Delivery check'], rows:[['DST MAC','aaaa.0020 = me ✔'],['DST IP','10.1.10.20 = me ✔']], hit:1, why:['两个地址都是自己的，收下，回一个 Echo Reply。','Both addresses are mine: accept it and send back an Echo Reply.'] } },
+  ]};
+  const toGW = (dip, extra = icmp) => ({ from:'PCA', to:'AA', link:'access', f:{dmac:'d1a1.0010', smac:PCA.mac, vlan:null, sip:PCA.ip, dip, ttl:128, ...extra},
+      say:['看清楚：<b>目的 MAC 是网关（d1a1.0010）的</b>，不是最终目标的；目的 IP 才是最终目标。帧无标签进入 Fa0/1。','Look closely: <b>the destination MAC is the gateway\'s (d1a1.0010)</b>, not the final target\'s; only the destination IP is the final target. The untagged frame enters Fa0/1.'],
+      brain: macTbl('ASW-A1', [['10','aaaa.0010','Fa0/1'],['10','aaaa.0020','Fa0/2'],['20','aaaa.2050','Fa0/3'],['10','d1a1.0010','Gi0/1']], 3,
+        ['网关的 MAC 在上行口 Gi0/1 → 往上送。','The gateway MAC sits behind uplink Gi0/1 → send it up.']) });
+  const upTrunk = (dip, hit, why, extra = icmp) => ({ from:'AA', to:'DA', link:'trunk', f:{dmac:'d1a1.0010', smac:PCA.mac, vlan:10, sip:PCA.ip, dip, ttl:128, ...extra},
+      say:['上行口是 <b>802.1Q trunk</b>：一根线要跑很多 VLAN，所以交换机给帧<b>插上 VLAN 10 标签</b>，汇聚交换机才知道它来自哪个 VLAN。','The uplink is an <b>802.1Q trunk</b> carrying many VLANs, so the switch <b>inserts a VLAN 10 tag</b>. That\'s how the distribution switch knows which VLAN the frame came from.'],
+      brain: rtTbl('DSW-A1', DSWA_RT, hit, why) });
+
+  S.inter = { map:CAMPUS, label:['跨 VLAN','Inter-VLAN'], dst:'10.1.20.50', steps:[
+    { at:'PCA', say:['PC-A 要打印：打印机在 <b>VLAN 20</b>（10.1.20.50），和自己不在一个网段。','PC-A wants to print. The printer is in <b>VLAN 20</b> (10.1.20.50), a different subnet.'], brain: decide('10.1.20.50', false, '10.1.10.1', 'd1a1.0010') },
+    toGW('10.1.20.50'),
+    upTrunk('10.1.20.50', 1, ['10.1.20.50 匹配直连网段 10.1.20.0/24 → 从 Vlan20 的 SVI 发出。ARP：10.1.20.50 = aaaa.2050。','10.1.20.50 matches connected 10.1.20.0/24 → out the Vlan20 SVI. ARP: 10.1.20.50 = aaaa.2050.']),
+    { from:'DA', to:'AA', link:'trunk', f:{dmac:'aaaa.2050', smac:'d1a1.0020', vlan:20, sip:PCA.ip, dip:'10.1.20.50', ttl:127, ...icmp},
+      say:['汇聚交换机做了 <b>VLAN 间路由</b>：扔掉旧帧头，换上新的——源 MAC 变成 VLAN 20 网关的 MAC，目的 MAC 变成打印机；标签换成 <b>VLAN 20</b>；<b>TTL 减 1</b>。IP 一个都没变。','The distribution switch does <b>inter-VLAN routing</b>: old header out, new one in. Source MAC becomes the VLAN 20 gateway\'s, destination MAC becomes the printer\'s; the tag becomes <b>VLAN 20</b>; <b>TTL drops by 1</b>. The IPs don\'t change.'],
+      brain: macTbl('ASW-A1', [['10','aaaa.0010','Fa0/1'],['20','aaaa.2050','Fa0/3'],['20','d1a1.0020','Gi0/1']], 1, ['VLAN 20 里 aaaa.2050 在 Fa0/3。','In VLAN 20, aaaa.2050 is on Fa0/3.']) },
+    { from:'AA', to:'PRN', link:'access', f:{dmac:'aaaa.2050', smac:'d1a1.0020', vlan:null, sip:PCA.ip, dip:'10.1.20.50', ttl:127, ...icmp},
+      say:['出 access 口时<b>撕掉标签</b>，打印机收到。这条路先上汇聚层再原路下来，像一个发卡弯（hairpin）——两台设备插在同一台交换机上也要这样走，因为<b>只有三层设备能在 VLAN 之间转发</b>。','The tag is <b>removed</b> on the way out of the access port, and the printer receives it. The packet went up to distribution and straight back down, a "hairpin". Even on the same switch it must, because <b>only a Layer 3 device can forward between VLANs</b>.'],
+      brain:{ dev:'PRINTER', title:['收件检查','Delivery check'], rows:[['DST MAC','aaaa.2050 = me ✔'],['DST IP','10.1.20.50 = me ✔'],['TTL','127 (1 router hop)']], hit:2, why:['TTL 从 128 变成 127，说明路上经过了 1 台路由设备。','TTL went from 128 to 127: exactly one routing device on the way.'] } },
+  ]};
+
+  S.cross = { map:CAMPUS, label:['跨楼','Across buildings'], dst:'10.2.30.50', steps:[
+    { at:'PCA', say:['PC-A 要访问 B 栋的服务器 10.2.30.50。这次要穿过整个园区：接入 → 汇聚 → 核心 → 汇聚 → 接入。','PC-A needs the server in Building B (10.2.30.50). This time it crosses the whole campus: access → distribution → core → distribution → access.'], brain: decide('10.2.30.50', false, '10.1.10.1', 'd1a1.0010') },
+    toGW('10.2.30.50'),
+    upTrunk('10.2.30.50', 2, ['10.2.30.0/24 是 OSPF 从核心学来的（O）→ 下一跳 Core-1。0.0.0.0/0 也能匹配，但 /24 更长，<b>最长前缀匹配</b>选 /24。','10.2.30.0/24 was learned via OSPF from the core (O) → next hop Core-1. 0.0.0.0/0 also matches, but /24 is longer, so <b>longest prefix match</b> picks /24.']),
+    { from:'DA', to:'C1', link:'routed', f:{dmac:'c0c0.0001', smac:'d1a1.00f1', vlan:null, sip:PCA.ip, dip:'10.2.30.50', ttl:127, ...icmp},
+      say:['汇聚到核心是<b>三层路由口</b>，不是 trunk，所以<b>没有 VLAN 标签</b>了。新的二层信封：从 DSW-A1 出口 MAC 发往 Core-1 的 MAC。TTL 127。','Distribution-to-core is a <b>Layer 3 routed port</b>, not a trunk, so there is <b>no VLAN tag</b> any more. New Layer 2 envelope: from DSW-A1\'s exit MAC to Core-1\'s MAC. TTL 127.'],
+      brain: rtTbl('CORE-1', [['O','10.1.0.0/16','via 10.255.1.1 (DSW-A1)'],['O','10.2.0.0/16','via 10.255.2.2 (DSW-B1)'],['O*E2','0.0.0.0/0','via 10.255.9.2 (EDGE)']], 1,
+        ['核心只做一件事：查表、转发，越快越好。汇聚层已经把每栋楼的网段<b>汇总</b>成 /16，核心的表很短。','The core does just one thing: look up and forward, as fast as possible. Distribution has <b>summarized</b> each building into a /16, so the core\'s table is short.']) },
+    { from:'C1', to:'DB', link:'routed', f:{dmac:'d1b1.00f1', smac:'c0c0.0002', vlan:null, sip:PCA.ip, dip:'10.2.30.50', ttl:126, ...icmp},
+      say:['核心又换了一次信封：源 MAC = Core-1 朝 B 栋的出口，目的 MAC = DSW-B1。TTL 126。','The core swaps the envelope again: source MAC = Core-1\'s exit toward Building B, destination MAC = DSW-B1. TTL 126.'],
+      brain: rtTbl('DSW-B1', [['C','10.2.30.0/24','Vlan30'],['C','10.2.40.0/24','Vlan40'],['O*E2','0.0.0.0/0','via 10.255.2.1 (Core-1)']], 0,
+        ['目标在直连的 VLAN 30 里。ARP：10.2.30.50 = bbbb.3050。','The target is on directly connected VLAN 30. ARP: 10.2.30.50 = bbbb.3050.']) },
+    { from:'DB', to:'AB', link:'trunk', f:{dmac:'bbbb.3050', smac:'d1b1.0030', vlan:30, sip:PCA.ip, dip:'10.2.30.50', ttl:125, ...icmp},
+      say:['DSW-B1 从 Vlan30 的 SVI 发出，下行 trunk 上<b>贴 VLAN 30 标签</b>。TTL 125。','DSW-B1 sends it out its Vlan30 SVI; on the downlink trunk it gets a <b>VLAN 30 tag</b>. TTL 125.'],
+      brain: macTbl('ASW-B1', [['30','bbbb.3050','Fa0/5'],['30','d1b1.0030','Gi0/1']], 0, ['bbbb.3050 在 Fa0/5。','bbbb.3050 is on Fa0/5.']) },
+    { from:'AB', to:'SRV', link:'access', f:{dmac:'bbbb.3050', smac:'d1b1.0030', vlan:null, sip:PCA.ip, dip:'10.2.30.50', ttl:125, ...icmp},
+      say:['到达！数一数：经过 <b>3 台三层设备</b>（TTL 128 → 125），二层信封重建了 <b>3 次</b>，VLAN 标签贴了两次、撕了两次——但源 IP、目的 IP 从头到尾<b>没变过</b>。','Arrived! Count it up: <b>3 Layer 3 devices</b> (TTL 128 → 125), the Layer 2 envelope was rebuilt <b>3 times</b>, VLAN tags went on twice and off twice, yet the source and destination IPs <b>never changed</b>.'],
+      brain:{ dev:'SERVER', title:['收件检查','Delivery check'], rows:[['DST MAC','bbbb.3050 = me ✔'],['DST IP','10.2.30.50 = me ✔'],['TTL','125 (3 router hops)']], hit:2, why:['回包会沿着差不多的路线反着走回去。','The reply travels back along a similar path in reverse.'] } },
+  ]};
+
+  const web = { l4:['TCP 51000 → 443（HTTPS）','TCP 51000 → 443 (HTTPS)'], sport:51000, dport:443 };
+  S.net = { map:CAMPUS, label:['上网（南北向）','To the internet'], dst:'8.8.8.8', steps:[
+    { at:'PCA', say:['PC-A 打开一个 HTTPS 网站（8.8.8.8:443）。这是<b>南北向</b>流量：从用户一路往"北"走出园区。','PC-A opens an HTTPS site (8.8.8.8:443). This is <b>north-south</b> traffic, heading "north" out of the campus.'], brain: decide('8.8.8.8', false, '10.1.10.1', 'd1a1.0010') },
+    toGW('8.8.8.8', web),
+    upTrunk('8.8.8.8', 3, ['8.8.8.8 只能匹配 0.0.0.0/0（默认路由，前缀长度 0，最短的那条）→ 发往 Core-1。','8.8.8.8 only matches 0.0.0.0/0 (the default route, prefix length 0, the shortest) → toward Core-1.'], web),
+    { from:'DA', to:'C1', link:'routed', f:{dmac:'c0c0.0001', smac:'d1a1.00f1', vlan:null, sip:PCA.ip, dip:'8.8.8.8', ttl:127, ...web},
+      say:['三层路由口，无标签。TTL 127。','Routed port, no tag. TTL 127.'],
+      brain: rtTbl('CORE-1', [['O','10.1.0.0/16','via 10.255.1.1 (DSW-A1)'],['O','10.2.0.0/16','via 10.255.2.2 (DSW-B1)'],['O*E2','0.0.0.0/0','via 10.255.9.2 (EDGE)']], 2,
+        ['默认路由指向边缘防火墙。这条默认路由是边缘用 OSPF 的 default-information originate 发布进来的。','The default route points to the edge firewall, which advertised it into OSPF with default-information originate.']) },
+    { from:'C1', to:'EDGE', link:'routed', f:{dmac:'eeee.0001', smac:'c0c0.0009', vlan:null, sip:PCA.ip, dip:'8.8.8.8', ttl:126, ...web},
+      say:['到达网络边缘。防火墙先检查策略（内网主动发起的 HTTPS → 放行），然后做 <b>PAT</b>。','At the network edge. The firewall checks its policy (outbound HTTPS started from inside → allowed), then performs <b>PAT</b>.'],
+      brain:{ dev:'EDGE-FW', title:['NAT 转换表（PAT）','NAT translation table (PAT)'], head:['PROTO','INSIDE LOCAL','INSIDE GLOBAL'], rows:[['tcp','10.1.10.10:51000','203.0.113.2:51000'],['tcp','10.1.10.77:49152','203.0.113.2:49152']], hit:0,
+        why:['私网地址 10.1.10.10 不能上互联网 → 换成公网 203.0.113.2，用端口号区分是谁。默认路由 0.0.0.0/0 → ISP 203.0.113.1。','Private 10.1.10.10 can\'t go on the internet → it becomes public 203.0.113.2, with the port telling users apart. Default route 0.0.0.0/0 → ISP 203.0.113.1.'] } },
+    { from:'EDGE', to:'NET', link:'wan', f:{dmac:'15b0.0001', smac:'eeee.0002', vlan:null, sip:'203.0.113.2', dip:'8.8.8.8', ttl:125, ...web},
+      say:['离开园区！注意黄色高亮：<b>源 IP 第一次变了</b>——10.1.10.10 变成了 203.0.113.2。这就是 NAT，而且它只发生在网络边缘。','Leaving the campus! See the yellow highlight: <b>the source IP changed for the first time</b>, 10.1.10.10 became 203.0.113.2. That\'s NAT, and it only happens at the edge.'],
+      brain:{ dev:'INTERNET', title:['外面看到的','What the outside sees'], rows:[['SRC','203.0.113.2:51000'],['DST','8.8.8.8:443'],['10.1.10.10 ?', L('看不见','invisible')]], hit:0,
+        why:['互联网上的服务器只知道公网地址。回包回到 203.0.113.2:51000，防火墙查 NAT 表再翻译回 10.1.10.10。','Servers on the internet only see the public address. Replies come back to 203.0.113.2:51000 and the firewall translates them back to 10.1.10.10 using the NAT table.'] } },
+  ]};
+
+  const sp = Math.random() < .5 ? 'SP1' : 'SP2', spn = sp === 'SP1' ? 'SPINE-1' : 'SPINE-2', spmac = sp === 'SP1' ? '5b01.0001' : '5b02.0001';
+  const app = { l4:['TCP 40312 → 5432（数据库）','TCP 40312 → 5432 (database)'], sport:40312, dport:5432 };
+  S.dc = { map:DC, label:['数据中心 Spine-Leaf','Data center spine-leaf'], dst:'10.100.4.21', steps:[
+    { at:'SV1', say:['数据中心里，网页服务器 WEB-01 要查数据库 DB-01。这是<b>东西向</b>流量：服务器找服务器，不出数据中心。','Inside the data center, web server WEB-01 queries database DB-01. This is <b>east-west</b> traffic: server to server, never leaving the data center.'],
+      brain:{ dev:'WEB-01', title:['先问自己：目标在我的网段吗？','First question: is the target on my subnet?'], rows:[['IP','10.100.1.11/24'],['DST','10.100.4.21'],['AND /24','10.100.4.0 ≠ 10.100.1.0 ✘'],['ARP 10.100.1.1','1eaf.0001 (LEAF-1)']], hit:3, why:['不同网段 → 发给网关。网关就在 leaf 上。','Different subnet → send to the gateway, which lives on the leaf.'] } },
+    { from:'SV1', to:'LF1', link:'access', f:{dmac:'1eaf.0001', smac:'5e01.0011', vlan:null, sip:'10.100.1.11', dip:'10.100.4.21', ttl:64, ...app},
+      say:['服务器只能接在 <b>leaf</b> 上。Linux 服务器的初始 TTL 是 64。','Servers only connect to <b>leaves</b>. A Linux server starts with TTL 64.'],
+      brain: rtTbl('LEAF-1', [['C','10.100.1.0/24','Vlan100'],['O','10.100.4.0/24','via SPINE-1  ┐ ECMP'],['O','10.100.4.0/24','via SPINE-2  ┘ ECMP']], sp === 'SP1' ? 1 : 2,
+        [`两条<b>等价路径</b>（每个 spine 一条）。用 IP+端口算哈希，这次选中 ${spn}。多加一台 spine，就多一条路。`,`Two <b>equal-cost paths</b>, one per spine. A hash of the IPs and ports picked ${spn} this time. Add a spine, get another path.`]) },
+    { from:'LF1', to:sp, link:'fabric', f:{dmac:spmac, smac:'1eaf.01f1', vlan:null, sip:'10.100.1.11', dip:'10.100.4.21', ttl:63, ...app},
+      say:[`leaf 到 spine 是三层链路，无标签。TTL 63。`,`Leaf-to-spine is a Layer 3 link, untagged. TTL 63.`],
+      brain: rtTbl(spn, [['O','10.100.1.0/24','via LEAF-1'],['O','10.100.2.0/24','via LEAF-2'],['O','10.100.3.0/24','via LEAF-3'],['O','10.100.4.0/24','via LEAF-4']], 3,
+        ['spine 认识每一台 leaf，而且<b>每台 leaf 都直接连着它</b>，所以下一站一定就是目标 leaf。','The spine knows every leaf, and <b>every leaf is directly connected to it</b>, so the next stop is always the destination leaf.']) },
+    { from:sp, to:'LF4', link:'fabric', f:{dmac:'1eaf.04f1', smac:spmac.replace('0001','0004'), vlan:null, sip:'10.100.1.11', dip:'10.100.4.21', ttl:62, ...app},
+      say:['到达 LEAF-4。TTL 62。','Arrived at LEAF-4. TTL 62.'],
+      brain: rtTbl('LEAF-4', [['C','10.100.4.0/24','Vlan400'],['O','10.100.1.0/24','via SPINE-1/2 (ECMP)']], 0, ['目标在直连网段。ARP：10.100.4.21 = 5e04.0021。','The target is directly connected. ARP: 10.100.4.21 = 5e04.0021.']) },
+    { from:'LF4', to:'SV2', link:'access', f:{dmac:'5e04.0021', smac:'1eaf.0004', vlan:null, sip:'10.100.1.11', dip:'10.100.4.21', ttl:61, ...app},
+      say:['送达！在 Spine-Leaf 里，<b>任意两台服务器</b>之间永远是 leaf → spine → leaf，网络设备固定 3 台，延迟可预测。这就是数据中心爱用它的原因。','Delivered! In spine-leaf, <b>any two servers</b> are always leaf → spine → leaf: exactly 3 network devices, predictable latency. That\'s why data centers love it.'],
+      brain:{ dev:'DB-01', title:['收件检查','Delivery check'], rows:[['DST IP','10.100.4.21 = me ✔'],['TTL','61 (3 hops)']], hit:1, why:['换哪两台服务器试，跳数都一样。','Try any other pair of servers: same hop count.'] } },
+  ]};
+  return S;
+}
+
+// ================= player =================
+let SC = scenarios(), key = 'cross', steps = [], cur = 0, stepT = 0, playing = false, speed = 1, typed = 0, flashes = [];
+const TR = 1.5, HOLD = 1.3, t0 = performance.now();
+const stepDur = s => s.from ? TR : 1.5;
+
+function buildTabs(){
+  $('tabs').innerHTML = Object.entries(SC).map(([k,v]) => `<button class="tab ${k===key?'sel':''}" data-k="${k}">${TX(v.label)}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => load(b.dataset.k));
+}
+function load(k){
+  if (k === 'dc') SC.dc = scenarios().dc;   // reroll ECMP choice
+  key = k; steps = SC[k].steps; buildTabs();
+  $('scrub').innerHTML = steps.map((_,i) => `<i data-i="${i}"></i>`).join('');
+  $('scrub').querySelectorAll('i').forEach(el => el.onclick = () => { playing = false; go(+el.dataset.i); });
+  playing = false; go(0);
+}
+function go(i){ cur = Math.max(0, Math.min(steps.length-1, i)); stepT = 0.0001; typed = 0; flashes = []; renderPanels(); renderScrub(); refreshButtons(); }
+function tick(dt){
+  const s = steps[cur], d = stepDur(s), before = stepT;
+  stepT += dt*speed;
+  if (s.from && before < TR && stepT >= TR) flashes.push({ id:s.to, t:0, c:LINKCOL[s.link] });
+  if (before < d && stepT >= d) renderPanels();
+  if (playing && stepT >= d + HOLD){
+    if (cur < steps.length-1){ cur++; stepT = 0.0001; typed = 0; renderPanels(); renderScrub(); }
+    else { playing = false; }
+    refreshButtons();
+  }
+  flashes.forEach(f => f.t += dt); flashes = flashes.filter(f => f.t < .7);
+}
+
+// ================= canvas =================
+const cv = $('cv'), ctx = cv.getContext('2d');
+function glow(c,b){ ctx.shadowColor = c; ctx.shadowBlur = b; }
+function txt(s,x,y,size,color,align='center',font='mono',weight='400'){
+  ctx.font = `${weight} ${size}px ${font==='disp'?'"Orbitron","Share Tech Mono"':'"Share Tech Mono",ui-monospace,Menlo'},"PingFang SC","Microsoft YaHei",monospace`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function chamfer(x,y,w,h,c){ ctx.beginPath(); ctx.moveTo(x+c,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+h-c); ctx.lineTo(x+w-c,y+h); ctx.lineTo(x,y+h); ctx.lineTo(x,y+c); ctx.closePath(); }
+function visited(){
+  const set = new Set();
+  for (let i=0;i<=cur;i++){ const s = steps[i]; if (s.from && (i < cur || stepT >= TR)) set.add([s.from,s.to].sort().join('~')); }
+  return set;
+}
+function draw(){
+  const t = (performance.now()-t0)/1000, map = SC[key].map;
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, sc = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0);
+  ctx.fillStyle = '#04050d'; ctx.fillRect(0,0,W,H);
+  // city grid
+  ctx.save(); ctx.strokeStyle = 'rgba(0,240,255,.05)'; ctx.lineWidth = 1;
+  for (let x=0;x<W;x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y=0;y<H;y+=40){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = .14; for (let i=0;i<24;i++){ const x = (i*131 + t*18*(1+i%3)) % W, y = (i*71) % H; txt(i%2?'1':'0', x, y, 11, i%3?COL.cyan:COL.mag); } ctx.restore();
+  map.tiers.forEach(([lab,y]) => {
+    const g = ctx.createLinearGradient(0,y-40,0,y+40); g.addColorStop(0,'rgba(255,43,214,0)'); g.addColorStop(.5,'rgba(255,43,214,.06)'); g.addColorStop(1,'rgba(255,43,214,0)');
+    ctx.fillStyle = g; ctx.fillRect(0,y-40,W,80);
+    txt(lab, 16, y-30, 11, 'rgba(255,43,214,.75)', 'left', 'disp', '700');
+  });
+  map.boxes.forEach(b => {
+    ctx.save(); ctx.setLineDash([4,6]); ctx.strokeStyle = 'rgba(0,240,255,.25)'; ctx.lineWidth = 1.2; chamfer(b.x,b.y,b.w,b.h,14); ctx.stroke(); ctx.restore();
+    txt(b.label, b.x + b.w - 12, b.y + b.h - 12, 11, 'rgba(0,240,255,.5)', 'right', 'disp', '700');
+  });
+  const vis = visited(), s = steps[cur];
+  const curKey = s.from ? [s.from,s.to].sort().join('~') : null;
+  map.links.forEach(([a,b,k]) => {
+    const A = map.nodes[a], B = map.nodes[b], kk = [a,b].sort().join('~'), c = LINKCOL[k];
+    const on = vis.has(kk), active = kk === curKey;
+    ctx.save();
+    if (on || active){
+      glow(c, 18); ctx.globalAlpha = active ? .95 : .7; ctx.lineWidth = active ? 5 : 3.5; ctx.strokeStyle = c;
+      if (active){ ctx.setLineDash([3,10]); ctx.lineDashOffset = -t*50; }
+    } else { ctx.globalAlpha = (A.dim || B.dim) ? .14 : .28; ctx.lineWidth = 1.5; ctx.strokeStyle = c; }
+    ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke(); ctx.restore();
+    if (active){
+      const mx = (A.x+B.x)/2, my = (A.y+B.y)/2;
+      const tag = k === 'trunk' ? `802.1Q · VLAN ${s.f.vlan}` : k === 'access' ? L('ACCESS 口 · 无标签','ACCESS · untagged') : k === 'wan' ? 'WAN' : L('三层路由口','L3 ROUTED');
+      ctx.font = '13px "Share Tech Mono",monospace'; const w = ctx.measureText(tag).width + 14;
+      ctx.save(); ctx.fillStyle = 'rgba(4,5,13,.85)'; ctx.fillRect(mx - w/2 + (A.y===B.y?0:46), my - 30, w, 18); ctx.restore();
+      txt(tag, mx + (A.y===B.y?0:46), my - 21, 13, c);
+    }
+  });
+  // nodes
+  Object.entries(map.nodes).forEach(([id,n]) => {
+    const c = NCOL[n.t], w = n.t === 'cloud' ? 120 : 118, h = 50;
+    const involved = steps.some(st => st.from === id || st.to === id || st.at === id);
+    const here = (s.at === id) || (s.to === id && stepT >= TR) || (s.from === id && stepT < .15);
+    ctx.save(); ctx.globalAlpha = n.dim ? .3 : involved ? 1 : .55;
+    glow(c, here ? 30 + Math.sin(t*6)*8 : n.dim ? 0 : 12);
+    chamfer(n.x-w/2, n.y-h/2, w, h, 10); ctx.fillStyle = here ? 'rgba(30,20,60,.95)' : 'rgba(10,14,34,.92)'; ctx.fill();
+    ctx.lineWidth = here ? 3 : 2; ctx.strokeStyle = c; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = n.dim ? .35 : 1;
+    txt(ICON[n.t], n.x - w/2 + 18, n.y, 17, '#fff');
+    txt(n.l, n.x + 10, n.y - 7, 12, '#fff', 'center', 'disp', '700');
+    txt(n.dim ? L('这次没走','not on path') : sub(id), n.x + 10, n.y + 11, 10.5, c);
+    ctx.restore();
+  });
+  // packet
+  if (s.from && stepT < TR){
+    const A = map.nodes[s.from], B = map.nodes[s.to], p = stepT/TR, e = p < .5 ? 2*p*p : 1 - Math.pow(-2*p+2,2)/2;
+    const x = A.x + (B.x-A.x)*e, y = A.y + (B.y-A.y)*e, c = LINKCOL[s.link];
+    for (let k=1;k<=12;k++){ const pe = Math.max(0, p - k*.02), ee = pe < .5 ? 2*pe*pe : 1 - Math.pow(-2*pe+2,2)/2; ctx.globalAlpha = (1-k/13)*.6; ctx.fillStyle = c; ctx.fillRect(A.x+(B.x-A.x)*ee-2.5, A.y+(B.y-A.y)*ee-2.5, 5, 5); }
+    ctx.globalAlpha = 1;
+    const label = (s.f.vlan ? `🏷${s.f.vlan} ` : '') + `TTL ${s.f.ttl}`;
+    ctx.font = '700 13px "Share Tech Mono",monospace'; const w = ctx.measureText(label).width + 24, h = 26;
+    ctx.save(); glow(c, 26); chamfer(x-w/2, y-h/2, w, h, 7); ctx.fillStyle = 'rgba(4,5,13,.92)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); ctx.restore();
+    txt(label, x, y+1, 13, c);
+  }
+  flashes.forEach(f => { const n = map.nodes[f.id]; ctx.save(); ctx.globalAlpha = 1 - f.t/.7; ctx.strokeStyle = f.c; ctx.lineWidth = 2; glow(f.c, 14); ctx.beginPath(); ctx.arc(n.x, n.y, 30 + f.t*80, 0, Math.PI*2); ctx.stroke(); ctx.restore(); });
+}
+function sub(id){
+  return ({ NET:'8.8.8.8', EDGE:'203.0.113.2', C1:'L3 CORE', DA:'GW 10.1.10.1', DB:'GW 10.2.30.1', AA:'L2 · VLAN 10/20', AB:'L2 · VLAN 30',
+    PCA:'10.1.10.10', PCA2:'10.1.10.20', PRN:'10.1.20.50', SRV:'10.2.30.50', SP1:'L3', SP2:'L3', LF1:'GW 10.100.1.1', LF4:'GW 10.100.4.1', SV1:'10.100.1.11', SV2:'10.100.4.21' })[id] || '';
+}
+
+// ================= panels =================
+function lastFrameStep(i){ for (let k=i;k>=0;k--) if (steps[k].from) return steps[k]; return null; }
+function renderInspector(){
+  const s = steps[cur], el = $('insp');
+  const fs = s.from ? s : null;
+  if (!fs){ el.innerHTML = `<div class="empty">${L('数据包还没出发。这一步是设备在"想"：看右边的 Device Brain。','The packet hasn\'t left yet. This step is a device thinking: see Device Brain.')}</div>`; return; }
+  const prevS = lastFrameStep(cur-1), f = fs.f, p = prevS ? prevS.f : null;
+  const ch = k => p && p[k] !== f[k] ? 'chg' : '';
+  const tag = f.vlan ? `<span class="dot1q ${ch('vlan')}">802.1Q <b>VLAN ${f.vlan}</b></span>` : `<span class="${ch('vlan')}">802.1Q <b>${L('无标签','untagged')}</b></span>`;
+  el.innerHTML = `
+    <div class="layer l2"><div class="tag">L2 · ETH</div><div class="f"><span class="${ch('dmac')}">DST MAC <b>${f.dmac}</b></span><span class="${ch('smac')}">SRC MAC <b>${f.smac}</b></span>${tag}</div></div>
+    <div class="layer l3"><div class="tag">L3 · IPv4</div><div class="f"><span class="${ch('sip')}">SRC <b>${f.sip}</b></span><span class="${ch('dip')}">DST <b>${f.dip}</b></span><span class="${ch('ttl')}">TTL <b>${f.ttl}</b></span></div></div>
+    <div class="layer l4"><div class="tag">L4</div><div class="f"><span><b>${TX(f.l4)}</b></span></div></div>
+    <div class="empty" style="margin-top:4px">${p ? L('黄色 = 和上一跳相比变了的字段','Yellow = changed since the previous hop') : L('第一跳：这是数据包出发时的样子','First hop: the packet as it left')}</div>`;
+}
+function renderBrain(){
+  const b = steps[cur].brain, el = $('brain'); if (!b){ el.innerHTML = ''; return; }
+  const head = b.head ? `<tr>${b.head.map(h => `<th>${h}</th>`).join('')}</tr>` : '';
+  el.innerHTML = `<div class="dev">▸ ${b.dev} — ${TX(b.title)}</div>
+    <table class="tb">${head}${b.rows.map((r,i) => `<tr class="${i===b.hit?'hit':''}">${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>
+    <div class="why">${TX(b.why)}</div>`;
+}
+function renderTrail(){
+  const hops = [], sc = SC[key];
+  let macSwaps = 0, tags = 0, l3 = 0;
+  for (let i=0;i<=cur;i++){
+    const s = steps[i]; if (!s.from) continue; if (i === cur && stepT < TR) break;
+    const prev = lastFrameStep(i-1);
+    if (prev && (prev.f.smac !== s.f.smac)) { macSwaps++; }
+    if (prev && prev.f.ttl !== s.f.ttl) { l3++; hops.push(sc.map.nodes[s.from].l); }
+    if (s.f.vlan && (!prev || prev.f.vlan !== s.f.vlan)) tags++;
+  }
+  const done = cur === steps.length-1 && stepT >= TR;
+  const tr = hops.map((h,i) => `<div><span class="n">${i+1}</span>${h}</div>`).join('') + (done ? `<div><span class="n">${hops.length+1}</span>${sc.dst} ✔</div>` : '');
+  $('trail').innerHTML = `<div class="dev">traceroute ${sc.dst}</div><div class="trail">${tr || `<div class="empty">${L('还没经过路由设备','No routing devices yet')}</div>`}</div>
+    <div class="meter"><div><small>${L('三层跳数','L3 hops')}</small><b>${l3}</b></div><div><small>${L('换 MAC','MAC rewrites')}</small><b>${macSwaps}</b></div><div><small>${L('贴标签','Tags added')}</small><b>${tags}</b></div></div>`;
+}
+function renderPanels(){ renderInspector(); renderBrain(); renderTrail(); }
+function renderScrub(){
+  $('scrub').querySelectorAll('i').forEach((el,i) => el.className = i < cur ? 'done' : i === cur ? 'cur' : '');
+  $('stepno').textContent = `STEP ${String(cur+1).padStart(2,'0')} / ${String(steps.length).padStart(2,'0')}`;
+}
+function renderNarr(){
+  const full = TX(steps[cur].say), plain = full.replace(/<[^>]+>/g,''), n = Math.min(plain.length, Math.floor(typed));
+  $('narr').innerHTML = n >= plain.length ? full : plain.slice(0,n) + '<span class="cursor"></span>';
+}
+function refreshButtons(){
+  const end = cur === steps.length-1 && stepT >= stepDur(steps[cur]);
+  $('play').textContent = playing ? L('⏸ 暂停','⏸ PAUSE') : end ? L('↺ 重播','↺ REPLAY') : L('▶ 播放','▶ PLAY');
+  document.title = L('园区网数据流向 · CCNA 互动实验室','Campus Data Flow · CCNA Interactive Lab');
+}
+
+// ================= loop & controls =================
+let last = performance.now(), ui = 0;
+function loop(t){
+  const dt = Math.min(.05, (t-last)/1000); last = t;
+  if (playing || stepT < stepDur(steps[cur])) tick(dt);
+  typed += dt*55*speed; draw(); renderNarr();
+  ui += dt; if (ui > .12){ ui = 0; renderTrail(); refreshButtons(); }
+  requestAnimationFrame(loop);
+}
+$('play').onclick = () => {
+  if (cur === steps.length-1 && stepT >= stepDur(steps[cur])){ go(0); playing = true; }
+  else playing = !playing;
+  refreshButtons();
+};
+$('next').onclick = () => {
+  const s = steps[cur];
+  if (stepT < stepDur(s)){ stepT = stepDur(s) + .001; typed = 1e9; flashes = []; renderPanels(); }
+  else if (cur < steps.length-1){ cur++; stepT = .0001; typed = 0; renderPanels(); renderScrub(); }
+  refreshButtons();
+};
+$('prev').onclick = () => { playing = false; go(stepT > .6 ? cur : cur-1); };
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('sel', x === b)); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click(); else if (e.key === ' '){ e.preventDefault(); $('play').click(); }
+});
+window.addEventListener('resize', draw);
+load('cross');
+initLang(() => { SC = Object.assign(scenarios(), { dc: SC.dc }); steps = SC[key].steps; buildTabs(); typed = 1e9; renderPanels(); refreshButtons(); });
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

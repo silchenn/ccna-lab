@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAPWAP // PACKET FLOW · 无线数据包慢镜头</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#05060f;--line:#1c2246;--ink:#d7e3ff;--muted:#7a86b8;--cyan:#00f0ff;--mag:#ff2bd6;--yel:#ffe600;--lime:#39ff14;--orange:#ff8a00;--red:#ff3860;--blue:#3d7bff;
+    --mono:"Share Tech Mono",ui-monospace,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;--disp:"Orbitron","Share Tech Mono","PingFang SC","Microsoft YaHei",sans-serif}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--mono);line-height:1.55;min-height:100vh;
+    background-image:radial-gradient(ellipse at 50% -10%,rgba(255,43,214,.16),transparent 55%),radial-gradient(ellipse at 100% 100%,rgba(255,230,0,.08),transparent 50%)}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);z-index:9}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--cyan);text-decoration:none} .topbar a:hover{text-shadow:0 0 8px var(--cyan)}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--cyan);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+  .lang button{border:none;background:transparent;padding:5px 14px;cursor:pointer;font:13px var(--mono);color:var(--cyan)}
+  .lang button.sel{background:var(--cyan);color:#000}
+  h1{font-family:var(--disp);font-weight:900;font-size:clamp(24px,4vw,40px);margin:16px 0 4px;letter-spacing:2px;color:#fff;
+     text-shadow:0 0 6px var(--mag),0 0 18px var(--mag),2px 0 0 var(--cyan),-2px 0 0 var(--yel)}
+  h1 .glitch{display:inline-block;animation:glitch 3.3s infinite steps(1)}
+  @keyframes glitch{0%,91%,100%{transform:none}92%{transform:translateX(3px) skewX(8deg)}94%{transform:translateX(-3px)}96%{transform:translateX(1px) skewX(-6deg)}}
+  .sub{color:var(--muted);margin:0 0 16px;max-width:940px;font-size:14.5px}
+  .sub b{color:var(--yel);font-weight:400}
+  .panel{background:linear-gradient(180deg,rgba(17,21,48,.92),rgba(8,10,26,.92));border:1px solid var(--line);position:relative;padding:12px 14px;
+    clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+  .panel::before{content:"";position:absolute;left:0;top:0;width:60px;height:2px;background:var(--mag);box-shadow:0 0 10px var(--mag)}
+  .ptitle{font-family:var(--disp);font-size:12px;letter-spacing:3px;color:var(--mag);margin-bottom:8px;text-transform:uppercase}
+  .ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{font:600 13px var(--disp);letter-spacing:.5px;padding:8px 12px;border:1px solid var(--line);background:#0a0d22;color:var(--muted);cursor:pointer;
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+  .tab:hover{color:#fff}
+  .tab.sel{color:#000;background:var(--yel);border-color:var(--yel);box-shadow:0 0 18px rgba(255,230,0,.5)}
+  .btn{font:15px var(--mono);padding:7px 13px;border:1px solid var(--cyan);background:transparent;color:var(--cyan);cursor:pointer}
+  .btn:hover{background:rgba(0,240,255,.12);box-shadow:0 0 12px rgba(0,240,255,.4)}
+  .btn.play{background:var(--cyan);color:#000;font-weight:700;min-width:110px}
+  .btn.sel{background:var(--mag);border-color:var(--mag);color:#fff}
+  .stepno{font-family:var(--disp);font-size:14px;color:var(--yel);letter-spacing:2px;text-shadow:0 0 8px rgba(255,230,0,.6)}
+  .scrub{display:flex;gap:3px;flex:1 1 220px;min-width:180px}
+  .scrub i{flex:1;height:10px;background:#1a1f42;cursor:pointer}
+  .scrub i.done{background:var(--cyan);box-shadow:0 0 6px var(--cyan)} .scrub i.cur{background:var(--yel);box-shadow:0 0 10px var(--yel)} .scrub i:hover{background:var(--mag)}
+  .narr{font-size:17px;min-height:64px;padding:12px 16px;margin-bottom:12px;border-left:3px solid var(--mag);background:linear-gradient(90deg,rgba(255,43,214,.12),transparent 70%);color:#fff}
+  .narr b{color:var(--yel);font-weight:400}
+  .narr .cursor{display:inline-block;width:9px;height:18px;background:var(--mag);vertical-align:-3px;margin-left:3px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  canvas{width:100%;display:block;background:#04050d}
+  .grid3{display:grid;grid-template-columns:1.25fr 1fr .95fr;gap:12px;margin-top:12px}
+  @media (max-width:1000px){.grid3{grid-template-columns:1fr}}
+  .grid3>*{min-width:0}
+  .layer{display:grid;grid-template-columns:96px 1fr;gap:8px;padding:7px 8px;margin-bottom:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:13px}
+  .layer .tag{font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:1px;display:flex;align-items:center}
+  .layer .f{display:flex;flex-wrap:wrap;gap:3px 14px}
+  .layer .f span{color:var(--muted)} .layer .f span b{color:#fff;font-weight:400}
+  .layer .f span.chg b{color:#000;background:var(--yel);padding:0 4px;box-shadow:0 0 10px rgba(255,230,0,.6)}
+  .lt-air{border-left:3px solid var(--yel)} .lt-air .tag{color:var(--yel)}
+  .lt-l2{border-left:3px solid var(--lime)} .lt-l2 .tag{color:var(--lime)}
+  .lt-out{border-left:3px solid var(--orange)} .lt-out .tag{color:var(--orange)}
+  .lt-cap{border-left:3px solid var(--mag)} .lt-cap .tag{color:var(--mag)}
+  .lt-sec{border-left:3px solid var(--red)} .lt-sec .tag{color:var(--red)}
+  .lt-in11{border-left:3px solid #c9b200} .lt-in11 .tag{color:#d8c400}
+  .lt-in{border-left:3px solid var(--cyan)} .lt-in .tag{color:var(--cyan)}
+  .lt-l4{border-left:3px solid var(--blue)} .lt-l4 .tag{color:var(--blue)}
+  .enc{background:repeating-linear-gradient(45deg,rgba(255,56,96,.08) 0 6px,transparent 6px 12px)}
+  .encnote{color:#ff3860!important}
+  .empty{color:var(--muted);font-size:13px}
+  .dev{font-family:var(--disp);font-size:13px;color:#fff;margin-bottom:4px}
+  table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.tb th{color:var(--muted);text-align:left;font-weight:400;border-bottom:1px solid var(--line);padding:3px 4px}
+  table.tb td{padding:3px 4px;border-bottom:1px dashed #151a38;white-space:nowrap}
+  table.tb tr.hit td{color:#000;background:var(--yel)}
+  .tbwrap{overflow-x:auto}
+  .why{font-size:13px;color:#c3cdf0;margin-top:6px}
+  .why b{color:var(--yel);font-weight:400}
+  .spy{font-size:13px}
+  .spy .row{padding:3px 0;border-bottom:1px dashed #151a38}
+  .spy .ok{color:var(--lime)} .spy .no{color:var(--red)}
+  .spy .gib{color:#5b648f;word-break:break-all}
+  .verdict{margin-top:8px;padding:6px 8px;font-size:13px;border:1px solid}
+  .ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  @media (max-width:900px){.ideas{grid-template-columns:1fr}}
+  .ideas h3{font-family:var(--disp);font-size:14px;letter-spacing:1px;margin:0 0 8px}
+  .ideas p{font-size:14px;margin:6px 0;color:#c3cdf0}
+  .ideas b{color:#fff;font-weight:400;border-bottom:1px solid var(--mag)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← CCNA 互动实验室</span><span class="en">← CCNA Interactive Lab</span></a>
+      <a href="wireless-architecture.html"><span class="zh">📶 回到无线架构实验室</span><span class="en">📶 Back to the Wireless Architecture Lab</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="glitch">CAPWAP</span> // PACKET&nbsp;FLOW</h1>
+  <p class="sub"><span class="zh">一台轻量 AP 从开机到上岗，要先<b>找到 WLC、握手、领配置</b>。上岗以后，手机的每个包都要在空中加密、到 AP 解密、再<b>塞进 CAPWAP 隧道</b>送去 WLC，最后才变回普通以太网帧。分支的 FlexConnect AP 断了 WAN 还能打印；手机走到另一台 AP 下，IP 地址一点没变。右下角的偷听者告诉你：<b>空中和网线上，别人各能看到什么</b>。</span><span class="en">Before a lightweight AP can work, it has to <b>find a WLC, shake hands and collect its config</b>. After that, every packet from a phone is encrypted in the air, decrypted at the AP, <b>stuffed into a CAPWAP tunnel</b> to the WLC, and only then turned back into a normal Ethernet frame. A branch FlexConnect AP keeps printing when the WAN dies, and a phone walking to another AP keeps its IP address. The eavesdropper panel shows <b>what someone can see in the air and on the wire</b>.</span></p>
+
+  <div class="panel ctrl">
+    <div class="tabs" id="tabs"></div>
+    <div style="display:flex;gap:6px;align-items:center"><button class="btn" id="prev">⏮</button><button class="btn play" id="play"></button><button class="btn" id="next">⏭</button></div>
+    <div style="display:flex;gap:4px"><button class="btn sp" data-s="0.5">0.5×</button><button class="btn sp sel" data-s="1">1×</button><button class="btn sp" data-s="2">2×</button></div>
+    <span class="stepno" id="stepno"></span>
+    <div class="scrub" id="scrub"></div>
+  </div>
+
+  <div class="narr" id="narr"></div>
+  <div class="panel" style="padding:6px"><canvas id="cv"></canvas></div>
+
+  <div class="grid3">
+    <div class="panel"><div class="ptitle">// Packet Inspector (god view)</div><div id="insp"></div></div>
+    <div class="panel"><div class="ptitle">// Device Brain</div><div id="brain"></div></div>
+    <div class="panel"><div class="ptitle">// Air &amp; Wire Tap</div><div id="spy"></div></div>
+  </div>
+
+  <div class="ideas">
+    <div class="panel"><h3 style="color:var(--yel)"><span class="zh">WPA2 加密只到 AP 为止</span><span class="en">WPA2 encryption ends at the AP</span></h3>
+      <p class="zh">WPA2 / WPA3 保护的是<b>空中那一段</b>：手机到 AP。AP 解密以后，数据装进 CAPWAP <b>数据</b>通道（UDP 5247），这一段<b>默认不加密</b>。所以在 AP 和 WLC 之间的有线网上抓包，能看到内网地址和明文内容。想要端到端保密，靠应用层的 HTTPS / TLS，或者在 WLC 上开启 DTLS 数据加密。</p>
+      <p class="en">WPA2 / WPA3 protects <b>the air</b>: phone to AP. Once the AP decrypts, the data rides the CAPWAP <b>data</b> channel (UDP 5247), which is <b>unencrypted by default</b>. Capture on the wire between AP and WLC and you see internal addresses and plain content. End-to-end privacy comes from HTTPS / TLS at the application layer, or from enabling DTLS data encryption on the WLC.</p></div>
+    <div class="panel"><h3 style="color:var(--mag)"><span class="zh">CAPWAP：两条通道 + 上岗流程</span><span class="en">CAPWAP: two channels + the join process</span></h3>
+      <p class="zh"><b>控制</b>通道 UDP 5246，DTLS 加密：发现、加入、配置、心跳。<b>数据</b>通道 UDP 5247：装客户端的帧。AP 上岗顺序：DHCP 拿地址（option 43 告诉它 WLC 在哪）→ Discovery → 选 WLC（主/次/三 → master → 负载最轻）→ DTLS 握手 → Join → 下载镜像 / 配置 → RUN，之后每 30 秒一个心跳。</p>
+      <p class="en">The <b>control</b> channel is UDP 5246 with DTLS: discovery, join, config, heartbeats. The <b>data</b> channel is UDP 5247 and carries client frames. Join order: DHCP for an address (option 43 says where the WLC is) → discovery → pick a WLC (primary/secondary/tertiary → master → least loaded) → DTLS handshake → join → image / config download → RUN, then a heartbeat every 30 seconds.</p></div>
+    <div class="panel"><h3 style="color:var(--lime)"><span class="zh">802.11 帧有 3 个地址</span><span class="en">An 802.11 frame has 3 addresses</span></h3>
+      <p class="zh">以太网帧只有源和目的两个 MAC，802.11 数据帧有三个：<b>Addr1</b> = 空中的接收者（这里是 AP 的 BSSID），<b>Addr2</b> = 空中的发送者（手机），<b>Addr3</b> = 最终目的 MAC（网关）。ToDS / FromDS 两个位说明帧是"进有线网"还是"出有线网"。Mesh 桥接时还会用到第 4 个地址。AP 或 WLC 把它转成以太网帧时，就只留下最终的源和目的。</p>
+      <p class="en">An Ethernet frame has two MACs; an 802.11 data frame has three: <b>Addr1</b> = receiver in the air (here, the AP's BSSID), <b>Addr2</b> = transmitter in the air (the phone), <b>Addr3</b> = final destination MAC (the gateway). The ToDS / FromDS bits say whether the frame is heading into or out of the wired network. Mesh bridging adds a fourth address. When the AP or WLC converts it to Ethernet, only the real source and destination remain.</p></div>
+  </div>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const COL = { cyan:'#00f0ff', mag:'#ff2bd6', yel:'#ffe600', lime:'#39ff14', orange:'#ff8a00', red:'#ff3860', blue:'#3d7bff' };
+const W = 1100, H = 480;
+const ICON = { phone:'📱', ap:'📶', sw:'🔀', core:'🏛', wlc:'🧠', srv:'🗄', prn:'🖨', rtr:'🛣', wan:'🌐' };
+const NCOL = { phone:'#9aa6d8', ap:COL.yel, sw:COL.lime, core:COL.cyan, wlc:COL.mag, srv:'#9aa6d8', prn:'#9aa6d8', rtr:COL.orange, wan:COL.blue };
+const LCOL = { air:COL.yel, acc:COL.lime, trunk:COL.cyan, lan:'#9aa6d8', wan:COL.blue };
+
+// MACs
+const M = { bssid:'70db.98a1.2c4f', apEth:'70db.98a1.2b10', phone:'3c22.fb11.aa37', g99:'00a7.42c0.0099', g10:'00a7.42c0.0010', g20:'00a7.42c0.0020', g100:'00a7.42c0.0100', wlc:'00a3.8e44.1100', srv:'5254.0001.0050', dhcp:'5254.0001.0010',
+  brBssid:'70db.98b2.0a4f', brEth:'70db.98b2.0910', prn:'0019.b9aa.3030', brGw:'00b0.6a50.0099', ap2Bssid:'70db.98c3.1d4f', ap2Eth:'70db.98c3.1b20' };
+
+// ================= scenarios =================
+function scenarios(){
+  const S = {};
+
+  // ---------- AP join ----------
+  S.join = { label:['① AP 加入 WLC','① AP joins the WLC'],
+    map:{ tunnels:[['AP','WLC']], tunnelFrom:6, below:true, tunnelLabel:['🔒 CAPWAP 控制隧道（DTLS · UDP 5246）','🔒 CAPWAP CONTROL (DTLS · UDP 5246)'], nodes:{
+      PHONE:{x:90,y:410,t:'phone',l:'PHONE',s:''}, AP:{x:250,y:300,t:'ap',l:'AP-1',s:'10.99.0.21'}, ACC:{x:250,y:160,t:'sw',l:'ACC-SW',s:'Gi1/0/5 · access 99'},
+      CORE:{x:560,y:120,t:'core',l:'CORE',s:'SVI 10/99/100'}, WLC:{x:880,y:190,t:'wlc',l:'WLC-1',s:'10.10.10.5'}, DHCP:{x:880,y:360,t:'srv',l:'DHCP',s:'10.1.0.10'} },
+      links:[['PHONE','AP','air'],['AP','ACC','acc'],['ACC','CORE','trunk'],['CORE','WLC','trunk'],['CORE','DHCP','lan']] },
+    steps:[
+      { at:'AP', say:['一台全新的轻量 AP 插上网线（PoE 供电），开机。它<b>自己没有任何配置</b>：不知道 SSID、不知道信道，连 WLC 在哪都不知道。','A brand-new lightweight AP is plugged in (PoE) and boots. It has <b>no config of its own</b>: no SSIDs, no channels, not even where the WLC is.'],
+        brain:{ dev:'AP-1', title:['找 WLC 的几种办法','Ways to find a WLC'], head:['#','METHOD','STATUS'], rows:[['1',['以前保存过的 WLC 地址','Previously stored WLC addresses'],['无（新 AP）','none (new AP)']],['2','DHCP option 43',['先要拿到 IP','need an IP first']],['3','DNS: CISCO-CAPWAP-CONTROLLER.<domain>','?'],['4',['本子网广播 Discovery','Broadcast on the local subnet'],['WLC 不在本网段','WLC not on this subnet']]], hit:1, why:['这个 AP 的网段（VLAN 99）里没有 WLC，所以靠 <b>DHCP option 43</b> 告诉它 WLC 的地址。','There\'s no WLC in the AP\'s subnet (VLAN 99), so <b>DHCP option 43</b> will tell it the WLC address.'] } },
+      { path:['AP','ACC','CORE'], f:{ l2:['ffff.ffff.ffff',M.apEth], ip:['0.0.0.0','255.255.255.255',64], l4:'UDP 68 → 67 · DHCP DISCOVER' },
+        say:['第一步先要个 IP：DHCP Discover <b>广播</b>出去。交换机口是 access VLAN 99，到了核心交换机 SVI 99。','Step one is an IP: a DHCP Discover goes out as a <b>broadcast</b>. The switch port is access VLAN 99, so it reaches the core switch\'s SVI 99.'],
+        brain:{ dev:'CORE', title:['interface Vlan99','interface Vlan99'], rows:[['ip address','10.99.0.1 255.255.255.0'],['ip helper-address','10.1.0.10']], hit:1, why:['广播过不了路由器，所以网关上配了 <b>ip helper-address</b>：把 DHCP 广播变成单播，转给 DHCP 服务器（DHCP 中继）。','Broadcasts don\'t cross routers, so the gateway has <b>ip helper-address</b>: it turns the DHCP broadcast into a unicast to the DHCP server (DHCP relay).'] } },
+      { path:['CORE','DHCP'], f:{ l2:[M.dhcp,M.g100], ip:['10.99.0.1','10.1.0.10',255], l4:'UDP 67 → 67 · DHCP DISCOVER (relay, giaddr 10.99.0.1)' },
+        say:['中继后的 Discover 是<b>单播</b>，源地址是网关 10.99.0.1。DHCP 服务器看 giaddr 就知道该从哪个地址池给。','The relayed Discover is <b>unicast</b> from the gateway, 10.99.0.1. The DHCP server reads giaddr to choose the right pool.'],
+        brain:{ dev:'DHCP', title:['ip dhcp pool AP-POOL','ip dhcp pool AP-POOL'], rows:[['network','10.99.0.0 /24'],['default-router','10.99.0.1'],['option 43 hex','f104.0a0a.0a05'],['→ lease','10.99.0.21']], hit:2, why:['Option 43 怎么读：<b>f1</b> = 类型，<b>04</b> = 长度（1 台 WLC × 4 字节），<b>0a0a0a05</b> = 10.10.10.5。两台 WLC 就是 f108 后面跟两个地址。','Reading option 43: <b>f1</b> = type, <b>04</b> = length (1 WLC × 4 bytes), <b>0a0a0a05</b> = 10.10.10.5. Two WLCs would be f108 followed by both addresses.'] } },
+      { path:['DHCP','CORE','ACC','AP'], f:{ l2:[M.apEth,M.g99], ip:['10.99.0.1','10.99.0.21',255], l4:'UDP 67 → 68 · DHCP OFFER/ACK · option 43 = 10.10.10.5' },
+        say:['Offer / ACK 经中继回到 AP（这里两步合成一步）。AP 拿到 <b>10.99.0.21</b>，还知道了 WLC 在 <b>10.10.10.5</b>。','The Offer / ACK comes back through the relay (two messages shown as one). The AP gets <b>10.99.0.21</b> and learns the WLC is at <b>10.10.10.5</b>.'],
+        brain:{ dev:'AP-1', title:['DHCP 租约','DHCP lease'], rows:[['IP','10.99.0.21/24'],['GW','10.99.0.1'],['WLC (opt 43)','10.10.10.5']], hit:2, why:['',''] } },
+      { path:['AP','ACC','CORE','WLC'], f:{ l2:[M.g99,M.apEth], outer:['10.99.0.21','10.10.10.5',64,'UDP 5246'], cap:['CAPWAP-C','Discovery Request'] },
+        say:['AP 向 WLC 发 <b>CAPWAP Discovery Request</b>（UDP 5246）。发现阶段还没加密：还不知道对方是谁，没法握手。','The AP sends a <b>CAPWAP Discovery Request</b> (UDP 5246) to the WLC. Discovery isn\'t encrypted yet: they can\'t shake hands before knowing who\'s there.'],
+        brain:{ dev:'WLC-1', title:['控制器状态','Controller status'], rows:[['Name','WLC-1'],['APs joined','12 / 1000'],['Software','17.9.4']], hit:1, why:['WLC 回一个 Discovery Response，告诉 AP 自己的名字和负载。','The WLC answers with a Discovery Response giving its name and load.'] } },
+      { path:['WLC','CORE','ACC','AP'], f:{ l2:[M.apEth,M.g99], outer:['10.10.10.5','10.99.0.21',63,'UDP 5246'], cap:['CAPWAP-C','Discovery Response · WLC-1 · load 12/1000'] },
+        say:['Discovery Response 回来了。网里如果有好几台 WLC，AP 会收到好几个回复，然后<b>挑一台</b>。','The Discovery Response arrives. With several WLCs the AP would get several replies and <b>pick one</b>.'],
+        brain:{ dev:'AP-1', title:['选 WLC（按顺序）','Choosing a WLC (in order)'], head:['RULE','RESULT'], rows:[[['① 配置了主 / 次 / 三 WLC？','① Primary / secondary / tertiary set?'],['没配','not set']],[['② 有 master controller？','② Master controller?'],['没有','none']],[['③ 负载最轻的','③ Least loaded'],'WLC-1 (12/1000) ✔']], hit:2, why:['',''] } },
+      { path:['AP','ACC','CORE','WLC'], f:{ l2:[M.g99,M.apEth], outer:['10.99.0.21','10.10.10.5',64,'UDP 5246'], cap:['DTLS','ClientHello · Certificate'] },
+        say:['<b>DTLS 握手</b>：AP 出示出厂自带的证书（MIC），WLC 出示自己的证书，双方确认身份、协商密钥。从此控制通道<b>全部加密</b>。','<b>DTLS handshake</b>: the AP shows its factory certificate (MIC), the WLC shows its own, they verify each other and agree on keys. From here the control channel is <b>fully encrypted</b>.'],
+        brain:{ dev:'WLC-1', title:['DTLS 握手检查','DTLS handshake checks'], head:['CHECK','RESULT'], rows:[[['AP 证书（出厂 MIC，X.509）','AP certificate (factory MIC, X.509)'],'✔'],[['WLC 证书','WLC certificate'],'✔'],[['DTLS 会话建立','DTLS session up'],'✔']], hit:2, why:['证书防止"冒牌 AP"随便加入你的控制器。','Certificates stop a fake AP from simply joining your controller.'] } },
+      { path:['AP','ACC','CORE','WLC'], f:{ l2:[M.g99,M.apEth], outer:['10.99.0.21','10.10.10.5',64,'UDP 5246'], cap:['CAPWAP-C','Join Request · AP-1 · C9120AXI · 17.9.4'], dtls:true },
+        say:['在加密隧道里发 <b>Join Request</b>：我是 AP-1，型号 C9120AXI，软件版本 17.9.4。','Inside the encrypted tunnel: a <b>Join Request</b>. "I\'m AP-1, model C9120AXI, software 17.9.4."'],
+        brain:{ dev:'WLC-1', title:['Join 检查','Join checks'], head:['CHECK','RESULT'], rows:[[['型号支持','Model supported'],'✔'],[['AP 数量 < 许可','AP count < license'],'✔'],[['软件版本一致？','Software match?'],['17.9.4 = 17.9.4 ✔（不用下载镜像）','17.9.4 = 17.9.4 ✔ (no image download)']]], hit:2, why:['版本不一样的话，AP 会先从 WLC <b>下载镜像</b>、重启，再重新加入。','If the versions differ, the AP first <b>downloads the image</b> from the WLC, reboots and joins again.'] } },
+      { path:['WLC','CORE','ACC','AP'], f:{ l2:[M.apEth,M.g99], outer:['10.10.10.5','10.99.0.21',63,'UDP 5246'], cap:['CAPWAP-C','Join Response + Configuration (WLANs, RF)'], dtls:true },
+        say:['WLC 回 <b>Join Response</b>，然后把配置一股脑推下来：有哪些 WLAN、用哪个信道、多大功率。','The WLC sends a <b>Join Response</b>, then pushes the whole config: which WLANs, which channels, what power.'],
+        brain:{ dev:'AP-1', title:['收到的配置','Config received'], head:['ITEM','VALUE'], rows:[['WLAN 1','CORP-STAFF · WPA2-Enterprise'],['WLAN 2','CORP-GUEST · WPA2-PSK'],['2.4 GHz','ch 6 · 14 dBm (RRM)'],['5 GHz','ch 36 · 17 dBm (RRM)'],['Mode / State','local · RUN']], hit:4, why:['信道和功率是 WLC 的 <b>RRM</b> 自动算的：它看得到所有 AP，能避免邻居 AP 抢同一个信道。','Channels and power come from the WLC\'s <b>RRM</b>: it sees every AP and keeps neighbors off the same channel.'] } },
+      { path:['AP','PHONE'], f:{ air:{ t:'Beacon', a1:'ffff.ffff.ffff', a2:M.bssid, a3:M.bssid, ds:'0 / 0', prot:null, x:'SSID CORP-STAFF · CH 36 · RSN (WPA2)' } },
+        say:['AP 进入 <b>RUN</b> 状态，开始每 ~100 ms 发一次 <b>Beacon</b> 广播 SSID。手机的 Wi-Fi 列表里出现了 CORP-STAFF。之后 AP 每 30 秒给 WLC 发一次心跳（Echo）。','The AP enters <b>RUN</b> and sends a <b>beacon</b> about every 100 ms advertising the SSID. CORP-STAFF appears in the phone\'s Wi-Fi list. From now on the AP sends the WLC a heartbeat (echo) every 30 seconds.'],
+        brain:{ dev:'PHONE', title:['Wi-Fi 列表','Wi-Fi list'], head:['SSID','SIGNAL','SEC'], rows:[['CORP-STAFF','-48 dBm','🔒 WPA2'],['CORP-GUEST','-49 dBm','🔒 WPA2'],['NEIGHBOR','-81 dBm','🔒']], hit:0, why:['Beacon 是<b>管理帧</b>，不加密：谁都能看到 SSID 和 BSSID。','A beacon is a <b>management frame</b> and isn\'t encrypted: anyone can see the SSID and BSSID.'] } },
+    ]};
+
+  // ---------- Central switching ----------
+  const app = 'TCP 51520 → 80 · HTTP', page = 'GET /payroll/q3.html';
+  const air1 = { t:'Data', a1:M.bssid, a2:M.phone, a3:M.g20, ds:'ToDS=1 / FromDS=0', prot:'CCMP (AES)' };
+  const in11 = { t:'Data', a1:M.bssid, a2:M.phone, a3:M.g20, ds:'ToDS=1 / FromDS=0', prot:null };
+  const capD = ['CAPWAP-D','UDP 52164 → 5247 · T=1 (native 802.11) · WBID 1'];
+  S.central = { label:['② 集中交换（Local 模式）','② Central switching (local mode)'],
+    map:{ tunnels:[['AP','WLC']], below:true, tunnelLabel:['CAPWAP 隧道（数据 UDP 5247 · 控制 5246）','CAPWAP TUNNEL (DATA 5247 · CONTROL 5246)'], nodes:{
+      PHONE:{x:80,y:410,t:'phone',l:'PHONE',s:'10.20.0.37'}, AP:{x:250,y:300,t:'ap',l:'AP-1',s:'10.99.0.21'}, ACC:{x:250,y:160,t:'sw',l:'ACC-SW',s:'access 99'},
+      CORE:{x:560,y:120,t:'core',l:'CORE',s:'SVI 10/20/99/100'}, WLC:{x:880,y:190,t:'wlc',l:'WLC-1',s:'10.10.10.5'}, SRV:{x:880,y:380,t:'srv',l:'INTRANET',s:'10.1.0.50'} },
+      links:[['PHONE','AP','air'],['AP','ACC','acc'],['ACC','CORE','trunk'],['CORE','WLC','trunk'],['CORE','SRV','lan']] },
+    steps:[
+      { at:'PHONE', say:['手机已经连上 CORP-STAFF（WPA2-Enterprise），在 VLAN 20。现在打开公司内网的工资页面。','The phone is on CORP-STAFF (WPA2-Enterprise) in VLAN 20. Now it opens the payroll page on the intranet.'],
+        brain:{ dev:'PHONE', title:['手机的网络设置','Phone network settings'], rows:[['IP','10.20.0.37/24'],['GW','10.20.0.1 → '+M.g20],['DST','10.1.0.50 ≠ my subnet → GW']], hit:2, why:['和有线电脑一样：目的不在本网段，就发给网关的 MAC。','Same as a wired PC: the destination isn\'t local, so the frame goes to the gateway\'s MAC.'] } },
+      { from:'PHONE', to:'AP', f:{ air:air1, ip:['10.20.0.37','10.1.0.50',64], l4:app, data:page },
+        say:['空中的 <b>802.11 数据帧</b>，三个地址：Addr1 = AP（接收者），Addr2 = 手机（发送者），Addr3 = 网关（最终目的）。IP 包和内容都被 <b>WPA2（CCMP/AES）加密</b>。','An <b>802.11 data frame</b> in the air with three addresses: Addr1 = the AP (receiver), Addr2 = the phone (transmitter), Addr3 = the gateway (final destination). The IP packet and content are <b>WPA2-encrypted (CCMP/AES)</b>.'],
+        brain:{ dev:'AP-1', title:['AP 收到这个帧','AP receives the frame'], head:['STEP','RESULT'], rows:[[['用这个客户端的密钥解密','Decrypt with this client\'s key'],'✔'],[['WLAN CORP-STAFF 的交换方式','Switching mode for CORP-STAFF'],['集中（central）','central']],[['封装 CAPWAP-D 发给','Wrap in CAPWAP-D to'],'10.10.10.5:5247']], hit:2, why:['Split-MAC：<b>加解密在 AP 上做</b>（要快），但 AP 不决定这个帧去哪个 VLAN，整个丢给 WLC。','Split-MAC: <b>encryption is done at the AP</b> (it must be fast), but the AP doesn\'t choose a VLAN; it hands the whole frame to the WLC.'] } },
+      { from:'AP', to:'ACC', f:{ l2:[M.g99,M.apEth], outer:['10.99.0.21','10.10.10.5',64,'UDP 5247'], cap:capD, in11, ip:['10.20.0.37','10.1.0.50',64], l4:app, data:page },
+        say:['<b>套上 CAPWAP 信封</b>：外层 IP 是 AP → WLC（10.99.0.21 → 10.10.10.5），里面装的是<b>解密后的 802.11 帧</b>。注意：WPA2 的加密在 AP 这里就<b>结束了</b>。','<b>Wrapped in a CAPWAP envelope</b>: the outer IP is AP → WLC (10.99.0.21 → 10.10.10.5), and inside is the <b>decrypted 802.11 frame</b>. Note: WPA2 encryption <b>ended</b> at the AP.'],
+        brain:{ dev:'ACC-SW', title:['MAC 地址表','MAC address table'], head:['VLAN','MAC','PORT'], rows:[['99',M.apEth,'Gi1/0/5 (access)'],['99',M.g99,'Gi1/0/48 (trunk)']], hit:1, why:['交换机只看外层帧：VLAN 99 里发往网关的帧，走上联 trunk。它根本不知道里面装着谁的数据。','The switch only sees the outer frame: VLAN 99, addressed to the gateway, out the uplink trunk. It has no idea whose data is inside.'] } },
+      { from:'ACC', to:'CORE', f:{ l2:[M.g99,M.apEth], q:99, outer:['10.99.0.21','10.10.10.5',64,'UDP 5247'], cap:capD, in11, ip:['10.20.0.37','10.1.0.50',64], l4:app, data:page },
+        say:['上了 trunk，打上 <b>802.1Q 标签 99</b>，到核心交换机。','On the trunk it gets an <b>802.1Q tag of 99</b> and reaches the core switch.'],
+        brain:{ dev:'CORE', title:['路由表（只看外层 IP）','Routing table (outer IP only)'], head:['','NETWORK','IF'], rows:[['C','10.10.10.0/24','Vlan10'],['C','10.20.0.0/24','Vlan20'],['C','10.99.0.0/24','Vlan99'],['C','10.1.0.0/24','Vlan100']], hit:0, why:['外层目的 10.10.10.5 在 VLAN 10 → 路由过去。里面那个 10.1.0.50 它看都不看。','The outer destination 10.10.10.5 is in VLAN 10 → route it there. It never even looks at the inner 10.1.0.50.'] } },
+      { from:'CORE', to:'WLC', f:{ l2:[M.wlc,M.g10], q:10, outer:['10.99.0.21','10.10.10.5',63,'UDP 5247'], cap:capD, in11, ip:['10.20.0.37','10.1.0.50',64], l4:app, data:page },
+        say:['路由了一跳：外层 TTL 64 → 63，MAC 重写，标签变成 VLAN 10。<b>内层的 TTL 还是 64</b>：它在信封里，没人碰过。','One routed hop: outer TTL 64 → 63, MACs rewritten, tag now VLAN 10. <b>The inner TTL is still 64</b>: it\'s inside the envelope and nobody touched it.'],
+        brain:{ dev:'WLC-1', title:['WLAN → 接口映射','WLAN → interface mapping'], head:['WLAN','SSID','INTERFACE'], rows:[['1','CORP-STAFF','staff → VLAN 20'],['2','CORP-GUEST','guest → VLAN 30']], hit:0, why:['WLC 拆掉 CAPWAP，把 802.11 帧<b>转换成以太网帧</b>（3 个地址变 2 个），放进 WLAN 映射的动态接口 VLAN 20。','The WLC strips CAPWAP, <b>converts the 802.11 frame to Ethernet</b> (3 addresses become 2), and drops it into the WLAN\'s dynamic interface, VLAN 20.'] } },
+      { from:'WLC', to:'CORE', f:{ l2:[M.g20,M.phone], q:20, ip:['10.20.0.37','10.1.0.50',64], l4:app, data:page },
+        say:['变回普通以太网帧，打上 <b>VLAN 20</b> 发回核心。看源 MAC：是<b>手机自己的 MAC</b>。WLC 像一座桥，不是路由器，所以 TTL 还是 64。','A normal Ethernet frame again, tagged <b>VLAN 20</b>, back to the core. Look at the source MAC: it\'s <b>the phone\'s own MAC</b>. The WLC behaves like a bridge, not a router, so TTL is still 64.'],
+        brain:{ dev:'CORE', title:['路由表 + ARP','Routing table + ARP'], head:['','NETWORK / IP','IF / MAC'], rows:[['C','10.1.0.0/24','Vlan100'],['ARP','10.1.0.50',M.srv]], hit:0, why:['这是这个包遇到的<b>第一个路由器</b>（网关 10.20.0.1 就是这台核心）。','This is the packet\'s <b>first router</b> (the gateway, 10.20.0.1, is this core switch).'] } },
+      { from:'CORE', to:'SRV', f:{ l2:[M.srv,M.g100], ip:['10.20.0.37','10.1.0.50',63], l4:app, data:page },
+        say:['到达！回头看这条路：手机 → AP → <b>绕到 WLC</b> → 又回到核心 → 服务器。这就是<b>集中交换</b>：所有无线流量都要经过 WLC，好处是策略集中，代价是多绕一圈。','Delivered! Look back at the route: phone → AP → <b>detour to the WLC</b> → back to the core → server. That\'s <b>central switching</b>: all wireless traffic passes the WLC. Policy is centralized; the price is the detour.'],
+        brain:{ dev:'INTRANET', title:['收件检查','Delivery check'], rows:[['DST IP','10.1.0.50 = me ✔'],['SRC','10.20.0.37'],['TTL','63']], hit:0, why:['',''] } },
+    ]};
+
+  // ---------- FlexConnect ----------
+  const job = (doc) => ({ ip:['10.50.20.37','10.50.20.30',64], l4:'TCP 51600 → 9100 · RAW print', data:doc });
+  const airB = { t:'Data', a1:M.brBssid, a2:M.phone, a3:M.prn, ds:'ToDS=1 / FromDS=0', prot:'CCMP (AES)' };
+  S.flex = { label:['③ FlexConnect：WAN 断了','③ FlexConnect: WAN down'],
+    map:{ box:{x:20,w:560,y:40,h:420,label:'BRANCH'}, tunnels:[['AP','WLC']], tunnelLabel:['CAPWAP 控制（只走控制）','CAPWAP CONTROL ONLY'], nodes:{
+      PHONE:{x:90,y:410,t:'phone',l:'PHONE',s:'10.50.20.37'}, AP:{x:240,y:300,t:'ap',l:'AP-BR',s:'FlexConnect'}, BSW:{x:240,y:160,t:'sw',l:'BR-SW',s:'trunk native 99'},
+      PRN:{x:460,y:300,t:'prn',l:'PRINTER',s:'10.50.20.30'}, BRT:{x:460,y:110,t:'rtr',l:'BR-RTR',s:''}, WAN:{x:720,y:110,t:'wan',l:'WAN',s:''}, WLC:{x:960,y:250,t:'wlc',l:'WLC (HQ)',s:'10.10.10.5'} },
+      links:[['PHONE','AP','air'],['AP','BSW','trunk'],['BSW','PRN','acc'],['BSW','BRT','trunk'],['BRT','WAN','wan'],['WAN','WLC','wan']] },
+    steps:[
+      { at:'AP', say:['分支没有 WLC，WLC 在几百公里外的总部。分支 AP 设成 <b>FlexConnect</b> 模式，现在是 <b>Connected</b> 状态。','The branch has no WLC; the WLC is at HQ hundreds of kilometers away. The branch AP is in <b>FlexConnect</b> mode, currently <b>connected</b>.'],
+        brain:{ dev:'AP-BR', title:['FlexConnect 配置（WLC 下发）','FlexConnect config (from the WLC)'], head:['ITEM','VALUE'], rows:[['Mode / State','FlexConnect · CONNECTED'],['CORP-STAFF','local switching → VLAN 20'],['Native VLAN','99 (AP mgmt)'],['Auth','WPA2-PSK (local)']], hit:1, why:['<b>本地交换</b>：客户端数据直接放进分支的 VLAN 20，不进 CAPWAP，不跑去总部。','<b>Local switching</b>: client data goes straight into the branch\'s VLAN 20, skipping CAPWAP and the trip to HQ.'] } },
+      { from:'PHONE', to:'AP', f:{ air:airB, ...job('contract.pdf') },
+        say:['员工用手机打印合同。目的是同一网段的打印机，所以 Addr3 就是<b>打印机的 MAC</b>。','An employee prints a contract from a phone. The printer is in the same subnet, so Addr3 is <b>the printer\'s MAC</b>.'],
+        brain:{ dev:'AP-BR', title:['AP 收到这个帧','AP receives the frame'], head:['STEP','RESULT'], rows:[[['解密','Decrypt'],'✔'],[['CORP-STAFF 交换方式','CORP-STAFF switching'],['本地 → VLAN 20','local → VLAN 20']],[['802.11 → 以太网','802.11 → Ethernet'],['AP 自己转','done by the AP']]], hit:1, why:['和 Local 模式最大的区别：<b>AP 自己</b>把 802.11 帧转成以太网帧、打 VLAN 标签。','The big difference from local mode: <b>the AP itself</b> converts to Ethernet and adds the VLAN tag.'] } },
+      { from:'AP', to:'BSW', f:{ l2:[M.prn,M.phone], q:20, ...job('contract.pdf') },
+        say:['直接变成以太网帧，打上 <b>VLAN 20</b> 标签送上 trunk。<b>没有 CAPWAP 信封</b>。','It becomes an Ethernet frame right away, tagged <b>VLAN 20</b>, up the trunk. <b>No CAPWAP envelope.</b>'],
+        brain:{ dev:'BR-SW', title:['MAC 地址表','MAC address table'], head:['VLAN','MAC','PORT'], rows:[['20',M.prn,'Gi0/7 (access)'],['20',M.phone,'Gi0/1 (trunk → AP)']], hit:0, why:['',''] } },
+      { from:'BSW', to:'PRN', f:{ l2:[M.prn,M.phone], ...job('contract.pdf') },
+        say:['打印机收到了。整个过程<b>没出分支</b>，TTL 还是 64（同网段，没经过路由器）。','The printer has it. The whole trip <b>never left the branch</b>; TTL is still 64 (same subnet, no router).'],
+        brain:{ dev:'PRINTER', title:['打印队列','Print queue'], rows:[['contract.pdf','from 10.50.20.37 ✔']], hit:0, why:['',''] } },
+      { path:['AP','BSW','BRT','WAN','WLC'], f:{ l2:[M.brGw,M.brEth], outer:['10.50.99.11','10.10.10.5',64,'UDP 5246'], cap:['CAPWAP-C','Echo Request (heartbeat)'], dtls:true },
+        say:['同时，AP 和总部 WLC 之间的<b>控制通道</b>一直在跑：每 30 秒一个心跳（Echo），经过 WAN，DTLS 加密。','Meanwhile the <b>control channel</b> to the HQ WLC keeps running: a heartbeat (echo) every 30 seconds across the WAN, DTLS-encrypted.'],
+        brain:{ dev:'WLC (HQ)', title:['AP 列表','AP list'], head:['AP','MODE','STATE'], rows:[['AP-BR','FlexConnect','Connected'],['AP-HQ-1','Local','Run']], hit:0, why:['',''] } },
+      { at:'AP', down:['BRT','WAN'], say:['💥 <b>WAN 断了！</b>心跳发出去没回音……几次以后，AP 判定和 WLC 失联，进入 <b>Standalone（独立）模式</b>。','💥 <b>The WAN is down!</b> Heartbeats go unanswered… after several misses the AP decides the WLC is gone and enters <b>standalone mode</b>.'],
+        brain:{ dev:'AP-BR', title:['心跳','Heartbeats'], head:['ECHO','RESULT'], rows:[['#1','timeout'],['#2','timeout'],['#3','timeout'],['STATE','CONNECTED → STANDALONE']], hit:3, why:['Standalone：<b>本地交换的 WLAN 继续工作</b>，已连上的客户端不受影响。新客户端能不能连，要看认证是不是在本地做（PSK、本地 RADIUS 可以）。集中交换的 WLAN 停掉。','Standalone: <b>locally switched WLANs keep working</b> and connected clients are unaffected. Whether new clients can join depends on local authentication (PSK or local RADIUS works). Centrally switched WLANs stop.'] } },
+      { from:'PHONE', to:'AP', f:{ air:airB, ...job('invoice.pdf') },
+        say:['员工完全不知道 WAN 断了，又打印一份发票……','The employee has no idea the WAN is down and prints an invoice…'],
+        brain:{ dev:'AP-BR', title:['AP 收到这个帧','AP receives the frame'], head:['STEP','RESULT'], rows:[[['状态','State'],'STANDALONE'],[['CORP-STAFF','CORP-STAFF'],['本地 → VLAN 20 ✔','local → VLAN 20 ✔']]], hit:1, why:['',''] } },
+      { from:'AP', to:'BSW', f:{ l2:[M.prn,M.phone], q:20, ...job('invoice.pdf') },
+        say:['照样本地交换，VLAN 20。','Switched locally as usual, VLAN 20.'],
+        brain:{ dev:'BR-SW', title:['MAC 地址表','MAC address table'], head:['VLAN','MAC','PORT'], rows:[['20',M.prn,'Gi0/7 (access)']], hit:0, why:['',''] } },
+      { from:'BSW', to:'PRN', f:{ l2:[M.prn,M.phone], ...job('invoice.pdf') },
+        say:['<b>打印成功！</b>如果这台 AP 是 Local 模式，WAN 一断它就找不到 WLC，整个分支的 Wi-Fi 都会消失。WAN 恢复后，AP 自动回到 Connected 状态。','<b>Printed!</b> A local-mode AP would have lost its WLC the moment the WAN died, and the whole branch would lose Wi-Fi. When the WAN returns, the AP goes back to connected on its own.'],
+        brain:{ dev:'PRINTER', title:['打印队列','Print queue'], rows:[['contract.pdf','✔'],['invoice.pdf','✔ (WAN down)']], hit:1, why:['',''] } },
+    ]};
+
+  // ---------- Roaming ----------
+  const airR = { t:'Data', a1:M.ap2Bssid, a2:M.phone, a3:M.g20, ds:'ToDS=1 / FromDS=0', prot:'CCMP (AES)' };
+  S.roam = { label:['④ 漫游：走到另一台 AP','④ Roaming to another AP'],
+    map:{ tunnels:[['AP1','WLC'],['AP2','WLC']], tunnelLabel:null, nodes:{
+      WLC:{x:550,y:70,t:'wlc',l:'WLC-1',s:'10.10.10.5'}, SW:{x:550,y:200,t:'sw',l:'ACC-SW',s:'access 99'},
+      AP1:{x:220,y:300,t:'ap',l:'AP-1',s:'CH 36'}, AP2:{x:880,y:300,t:'ap',l:'AP-2',s:'CH 149'}, PHONE:{x:220,y:430,t:'phone',l:'PHONE',s:'10.20.0.37'} },
+      links:[['AP1','SW','acc'],['AP2','SW','acc'],['SW','WLC','trunk'],['PHONE','AP1','air'],['PHONE','AP2','air']] },
+    steps:[
+      { at:'PHONE', say:['员工一边开视频会议，一边从会议室走向办公区。手机现在连在 AP-1 上。','An employee walks from the meeting room to the office floor, mid video call. The phone is on AP-1.'],
+        brain:{ dev:'WLC-1', title:['客户端表','Client table'], head:['MAC','AP','VLAN','IP'], rows:[[M.phone,'AP-1','20','10.20.0.37']], hit:0, why:['WLC 记着每个客户端连在哪台 AP 上。','The WLC tracks which AP every client is on.'] } },
+      { at:'PHONE', move:{ PHONE:{x:760,y:430} }, say:['越走越远，AP-1 的信号越来越弱，AP-2 越来越强……','Walking on: AP-1 gets weaker, AP-2 gets stronger…'],
+        brain:{ dev:'PHONE', title:['信号强度','Signal strength'], head:['AP','CH','RSSI'], rows:[['AP-1','36','-79 dBm 📉'],['AP-2','149','-55 dBm 📈']], hit:1, why:['<b>决定漫游的是客户端自己</b>，不是 AP，也不是 WLC。信号低于门限，手机就去找更好的 AP。','<b>The client decides to roam</b>, not the AP or the WLC. When the signal drops below its threshold, the phone looks for a better AP.'] } },
+      { from:'PHONE', to:'AP2', f:{ air:{ t:'Reassociation Request', a1:M.ap2Bssid, a2:M.phone, a3:M.ap2Bssid, ds:'0 / 0', prot:null, x:'Current AP: '+M.bssid+' · SSID CORP-STAFF · FT (802.11r)' } },
+        say:['手机给 AP-2 发 <b>Reassociation Request</b>（重关联请求），里面写着"我原来在 AP-1"。','The phone sends AP-2 a <b>Reassociation Request</b> that says "I was on AP-1".'],
+        brain:{ dev:'AP-2', title:['Split-MAC 分工','Split-MAC division'], head:['TASK','WHO'], rows:[[['回 ACK','Send the ACK'],'AP-2'],[['关联 / 漫游决定','Association / roaming decision'],'WLC']], hit:1, why:['关联和漫游归 WLC 管，AP-2 把请求装进 CAPWAP 控制通道转给 WLC。','Association and roaming belong to the WLC, so AP-2 forwards the request over CAPWAP control.'] } },
+      { path:['AP2','SW','WLC'], f:{ l2:[M.g99,M.ap2Eth], outer:['10.99.0.22','10.10.10.5',64,'UDP 5246'], cap:['CAPWAP-C','Reassociation · client '+M.phone], dtls:true },
+        say:['AP-2 → WLC：这个客户端想从 AP-1 搬到我这里。','AP-2 → WLC: this client wants to move from AP-1 to me.'],
+        brain:{ dev:'WLC-1', title:['客户端表（更新）','Client table (updated)'], head:['FIELD','BEFORE','AFTER'], rows:[['AP','AP-1','AP-2'],['VLAN','20','20'],['IP','10.20.0.37','10.20.0.37'],[['密钥','Keys'],'PMK','FT (802.11r) ✔']], hit:0, why:['同一台 WLC 下的漫游（<b>intra-controller</b>）：只改一行表，IP 和 VLAN 都不变。用 802.11r / PMK 缓存，不用重新完整做一遍 802.1X，切换只要几十毫秒。','Roaming under the same WLC (<b>intra-controller</b>): one table row changes; IP and VLAN stay the same. With 802.11r / PMK caching there\'s no full 802.1X redo, so the switch takes tens of milliseconds.'] } },
+      { path:['WLC','SW','AP2'], f:{ l2:[M.ap2Eth,M.g99], outer:['10.10.10.5','10.99.0.22',63,'UDP 5246'], cap:['CAPWAP-C','Reassociation accepted'], dtls:true },
+        say:['WLC 同意，通知 AP-2。','The WLC approves and tells AP-2.'],
+        brain:{ dev:'AP-2', title:['AP-2 客户端列表','AP-2 client list'], head:['MAC','AID'], rows:[[M.phone,'3 (new)']], hit:0, why:['',''] } },
+      { from:'AP2', to:'PHONE', f:{ air:{ t:'Reassociation Response', a1:M.phone, a2:M.ap2Bssid, a3:M.ap2Bssid, ds:'0 / 0', prot:null, x:'Status 0 (Success) · AID 3' } },
+        say:['AP-2 回 <b>Reassociation Response：成功</b>。','AP-2 replies <b>Reassociation Response: success</b>.'],
+        brain:{ dev:'PHONE', title:['连接状态','Connection'], rows:[['AP','AP-2 (CH 149)'],['IP','10.20.0.37 (unchanged)'],['Call','🎥 still live']], hit:1, why:['',''] } },
+      { from:'PHONE', to:'AP2', f:{ air:airR, ip:['10.20.0.37','10.1.0.80',64], l4:'UDP 50012 → 5004 · RTP video', data:'🎥 video frame #48213' },
+        say:['视频数据现在从 AP-2 进 CAPWAP 去 WLC。<b>IP 没变、会话没断</b>，对方根本察觉不到。（跨 WLC 漫游时，同网段是 Layer 2 漫游；不同网段要用 anchor/foreign 隧道让客户端保留原来的 IP，即 Layer 3 漫游。）','Video now enters CAPWAP at AP-2 on its way to the WLC. <b>Same IP, session intact</b>; the other side never notices. (Roaming between WLCs: in the same subnet it\'s a Layer 2 roam; across subnets an anchor/foreign tunnel lets the client keep its old IP, a Layer 3 roam.)'],
+        brain:{ dev:'AP-2', title:['AP-2 收到这个帧','AP-2 receives the frame'], head:['STEP','RESULT'], rows:[[['用新密钥解密','Decrypt with new key'],'✔'],[['交换方式','Switching'],['集中 → CAPWAP → WLC','central → CAPWAP → WLC']]], hit:1, why:['',''] } },
+    ]};
+  return S;
+}
+
+// ================= player =================
+let SC = scenarios(), key = 'join', steps = [], cur = 0, stepT = 0, playing = false, speed = 1, typed = 0, flashes = [];
+const TR = 1.5, HOLD = 1.4, t0 = performance.now();
+const pathOf = s => s.path || (s.from ? [s.from, s.to] : null);
+const stepDur = s => { const p = pathOf(s); return p ? TR + 0.5*(p.length-2) : (s.move ? 1.6 : 1.5); };
+function buildTabs(){
+  $('tabs').innerHTML = Object.entries(SC).map(([k,v]) => `<button class="tab ${k===key?'sel':''}" data-k="${k}">${TX(v.label)}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => load(b.dataset.k));
+}
+function load(k){
+  key = k; steps = SC[k].steps; buildTabs();
+  $('scrub').innerHTML = steps.map((_,i) => `<i data-i="${i}"></i>`).join('');
+  $('scrub').querySelectorAll('i').forEach(el => el.onclick = () => { playing = false; go(+el.dataset.i); });
+  playing = false; go(0);
+}
+function go(i){ cur = Math.max(0, Math.min(steps.length-1, i)); stepT = .0001; typed = 0; flashes = []; renderPanels(); renderScrub(); refreshButtons(); }
+function tick(dt){
+  const s = steps[cur], d = stepDur(s), before = stepT, p = pathOf(s);
+  stepT += dt*speed;
+  if (p && before < d && stepT >= d) flashes.push({ id:p[p.length-1], t:0 });
+  if (before < d && stepT >= d) renderPanels();
+  if (playing && stepT >= d + HOLD){ if (cur < steps.length-1){ cur++; stepT = .0001; typed = 0; renderPanels(); renderScrub(); } else playing = false; refreshButtons(); }
+  flashes.forEach(f => f.t += dt); flashes = flashes.filter(f => f.t < .7);
+}
+
+// ================= canvas =================
+const cv = $('cv'), ctx = cv.getContext('2d');
+function glow(c,b){ ctx.shadowColor = c; ctx.shadowBlur = b; }
+function txt(s,x,y,size,color,align='center',font='mono',weight='400'){
+  ctx.font = `${weight} ${size}px ${font==='disp'?'"Orbitron","Share Tech Mono"':'"Share Tech Mono",ui-monospace,Menlo'},"PingFang SC","Microsoft YaHei",monospace`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function chamfer(x,y,w,h,c){ ctx.beginPath(); ctx.moveTo(x+c,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+h-c); ctx.lineTo(x+w-c,y+h); ctx.lineTo(x,y+h); ctx.lineTo(x,y+c); ctx.closePath(); }
+const ease = p => p < .5 ? 2*p*p : 1 - Math.pow(-2*p+2,2)/2;
+function pos(id){
+  const map = SC[key].map; let p = { ...map.nodes[id] };
+  for (let i=0;i<=cur;i++){ const m = steps[i].move && steps[i].move[id]; if (!m) continue;
+    if (i < cur) p = { ...p, ...m }; else { const e = ease(Math.min(1, stepT/1.5)); p = { ...p, x:p.x + (m.x-p.x)*e, y:p.y + (m.y-p.y)*e }; } }
+  return p;
+}
+const pk = (a,b) => [a,b].sort().join('~');
+function visited(){ const set = new Set(); for (let i=0;i<=cur;i++){ const s = steps[i], p = pathOf(s); if (p && (i < cur || stepT >= stepDur(s))) for (let k=0;k<p.length-1;k++) set.add(pk(p[k],p[k+1])); } return set; }
+function downSet(){ const set = new Set(); for (let i=0;i<=cur;i++){ const s = steps[i]; if (s.down && (i < cur || stepT > .3)) set.add(pk(s.down[0], s.down[1])); } return set; }
+function packetColor(f){ return f.dtls ? COL.red : f.cap ? COL.mag : f.air ? COL.yel : f.q ? COL.lime : COL.cyan; }
+function packetLabel(f){
+  if (f.dtls || (f.cap && f.cap[0] === 'DTLS')) return `🔒 ${f.cap[0] === 'DTLS' ? 'DTLS HANDSHAKE' : 'CAPWAP-C · DTLS'}`;
+  if (f.cap) return `${f.cap[0]} ▸ ${f.in11 ? '802.11' : (f.cap[1].split(' · ')[0])}`;
+  if (f.air) return `📶 802.11 ${f.air.t.toUpperCase()}${f.air.prot ? ' · CCMP' : ''}`;
+  if (f.q) return `802.1Q ${f.q} · ETH · TTL ${f.ip[2]}`;
+  return f.ip ? `ETH · IP · TTL ${f.ip[2]}` : 'ETH';
+}
+function draw(){
+  const t = (performance.now()-t0)/1000, map = SC[key].map;
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, sc = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0);
+  ctx.fillStyle = '#04050d'; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.strokeStyle = 'rgba(255,43,214,.11)'; const hz = 300;
+  for (let i=-14;i<=14;i++){ ctx.beginPath(); ctx.moveTo(W/2+i*14,hz); ctx.lineTo(W/2+i*120,H); ctx.stroke(); }
+  const off = (t*20)%26; for (let k=0;k<8;k++){ const yy = hz + Math.pow(k*26+off,1.15)*.7; if (yy > H) break; ctx.globalAlpha = Math.min(1,(yy-hz)/100); ctx.beginPath(); ctx.moveTo(0,yy); ctx.lineTo(W,yy); ctx.stroke(); }
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = .13; for (let i=0;i<22;i++){ const x = (i*131 + t*15*(1+i%3)) % W, y = (i*59) % 290; txt(i%2?'1':'0', x, y, 11, i%3?COL.mag:COL.yel); } ctx.restore();
+  if (map.box){ const b = map.box; ctx.save(); ctx.setLineDash([4,6]); ctx.strokeStyle = 'rgba(57,255,20,.35)'; ctx.lineWidth = 1.3; chamfer(b.x,b.y,b.w,b.h,16); ctx.stroke(); ctx.restore(); txt(b.label, b.x+b.w-12, b.y+b.h-12, 11, 'rgba(57,255,20,.7)', 'right', 'disp', '700'); }
+  const dn = downSet();
+  if (map.tunnels && cur >= (map.tunnelFrom || 0)){
+    map.tunnels.forEach(([a,b]) => {
+      const A0 = pos(a), B0 = pos(b), dy = map.below ? 26 : -26, A = { x:A0.x, y:A0.y + dy + 26 }, B = { x:B0.x, y:B0.y + dy + 26 };
+      const cx = (A.x+B.x)/2, cy = map.below ? Math.min(H - 20, Math.max(A0.y,B0.y) + 170) : Math.max(18, Math.min(A0.y,B0.y) - 150), dead = dn.size > 0;
+      ctx.save(); glow(dead ? '#555' : COL.mag, dead ? 0 : 14); ctx.strokeStyle = dead ? '#4b5280' : COL.mag; ctx.lineWidth = 2.5; ctx.setLineDash(key === 'flex' ? [3,8] : [10,8]); ctx.lineDashOffset = dead ? 0 : -t*40; ctx.globalAlpha = dead ? .45 : .8;
+      ctx.beginPath(); ctx.moveTo(A.x, A.y-26); ctx.quadraticCurveTo(cx, cy, B.x, B.y-26); ctx.stroke(); ctx.restore();
+      const lx = .25*A.x + .5*cx + .25*B.x, ly = .25*(A.y-26) + .5*cy + .25*(B.y-26);
+      if (map.tunnelLabel) txt(dead ? L('✖ CAPWAP 失联','✖ CAPWAP LOST') : TX(map.tunnelLabel), lx, ly + (map.below ? 14 : -10), 12, dead ? COL.red : COL.mag, 'center', 'disp', '700');
+      else if (dead) txt('✖', lx, ly, 16, COL.red);
+    });
+  }
+  const vis = visited(), s = steps[cur], sp = pathOf(s), d = stepDur(s), actKeys = new Set();
+  if (sp) for (let k=0;k<sp.length-1;k++) actKeys.add(pk(sp[k],sp[k+1]));
+  map.links.forEach(([a,b,k]) => {
+    const A = pos(a), B = pos(b), kk = pk(a,b), c = LCOL[k], on = vis.has(kk), act = actKeys.has(kk), isDown = dn.has(kk);
+    ctx.save();
+    if (isDown){ ctx.strokeStyle = COL.red; ctx.globalAlpha = .8; ctx.lineWidth = 3; ctx.setLineDash([6,6]); }
+    else if (on || act){ glow(c, 16); ctx.strokeStyle = c; ctx.globalAlpha = act ? .95 : .7; ctx.lineWidth = act ? 5 : 3.5; if (act){ ctx.setLineDash([3,10]); ctx.lineDashOffset = -t*50; } else if (k === 'air') ctx.setLineDash([6,6]); }
+    else { ctx.strokeStyle = c; ctx.globalAlpha = .3; ctx.lineWidth = 1.6; if (k === 'air') ctx.setLineDash([6,6]); }
+    ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke(); ctx.restore();
+    if (isDown){ const mx = (A.x+B.x)/2, my = (A.y+B.y)/2; ctx.save(); glow(COL.red, 18); txt('✖', mx, my, 26, COL.red, 'center', 'disp', '900'); ctx.restore(); txt('WAN DOWN', mx, my + 24, 12, COL.red, 'center', 'disp', '700'); }
+  });
+  Object.entries(map.nodes).forEach(([id]) => {
+    const n = pos(id), c = NCOL[n.t], w = 132, h = 52, last = sp ? sp[sp.length-1] : null;
+    const here = s.at === id || (last === id && stepT >= d) || (sp && sp[0] === id && stepT < .15);
+    if (n.t === 'ap'){ ctx.save(); for (let k=0;k<2;k++){ const p = ((t*.6 + k/2) % 1); ctx.globalAlpha = (1-p)*.35; ctx.strokeStyle = COL.yel; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(n.x, n.y, 40 + p*55, Math.PI*.15, Math.PI*.85); ctx.stroke(); } ctx.restore(); }
+    ctx.save(); glow(c, here ? 30 + Math.sin(t*6)*8 : 12);
+    chamfer(n.x-w/2, n.y-h/2, w, h, 10); ctx.fillStyle = here ? 'rgba(40,10,34,.95)' : 'rgba(10,14,34,.92)'; ctx.fill(); ctx.lineWidth = here ? 3 : 2; ctx.strokeStyle = c; ctx.stroke(); ctx.restore();
+    txt(ICON[n.t], n.x - w/2 + 18, n.y, 17, '#fff');
+    txt(n.l, n.x + 10, n.y - 8, 12, '#fff', 'center', 'disp', '700');
+    if (n.s) txt(n.s, n.x + 10, n.y + 11, 10.5, c);
+  });
+  if (sp && stepT < d){
+    const pts = sp.map(pos), segs = []; let tot = 0;
+    for (let i=0;i<pts.length-1;i++){ const L2 = Math.hypot(pts[i+1].x-pts[i].x, pts[i+1].y-pts[i].y); segs.push(L2); tot += L2; }
+    const at = p => { let dd = ease(Math.max(0,Math.min(1,p)))*tot, i = 0; while (i < segs.length-1 && dd > segs[i]){ dd -= segs[i]; i++; } const f = segs[i] ? dd/segs[i] : 0; return { x:pts[i].x + (pts[i+1].x-pts[i].x)*f, y:pts[i].y + (pts[i+1].y-pts[i].y)*f }; };
+    const p = stepT/d, P = at(p), c = packetColor(s.f);
+    for (let k=1;k<=12;k++){ const q = at(p - k*.02); ctx.globalAlpha = (1-k/13)*.6; ctx.fillStyle = c; ctx.fillRect(q.x-2.5, q.y-2.5, 5, 5); }
+    ctx.globalAlpha = 1;
+    if (s.f.dtls || (s.f.air && s.f.air.prot)){ for (let k=0;k<5;k++) txt(String.fromCharCode(0x2591 + (Math.floor(t*14)+k)%3), P.x - 34 + k*14, P.y + 24, 12, s.f.dtls ? COL.red : COL.yel); }
+    const label = packetLabel(s.f); ctx.font = '700 13px "Share Tech Mono",monospace'; const w = ctx.measureText(label).width + 24;
+    ctx.save(); glow(c, 26); chamfer(P.x-w/2, P.y-13, w, 26, 7); ctx.fillStyle = 'rgba(4,5,13,.92)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); ctx.restore();
+    txt(label, P.x, P.y+1, 13, c);
+  }
+  flashes.forEach(f => { const n = pos(f.id); ctx.save(); ctx.globalAlpha = 1 - f.t/.7; ctx.strokeStyle = COL.mag; ctx.lineWidth = 2; glow(COL.mag, 14); ctx.beginPath(); ctx.arc(n.x, n.y, 34 + f.t*80, 0, Math.PI*2); ctx.stroke(); ctx.restore(); });
+}
+
+// ================= panels =================
+const lastFrame = i => { for (let k=i;k>=0;k--) if (pathOf(steps[k])) return steps[k].f; return null; };
+const G = (o, path) => path.split('.').reduce((a,k) => a == null ? a : a[k], o);
+function renderInspector(){
+  const s = steps[cur], el = $('insp');
+  if (!pathOf(s)){ el.innerHTML = `<div class="empty">${L('这一步没有包在飞。看 Device Brain：设备在想什么。','No packet in flight this step. See Device Brain for what the device is thinking.')}</div>`; return; }
+  const f = s.f, p = lastFrame(cur-1);
+  const ch = path => p && JSON.stringify(G(p,path)) !== JSON.stringify(G(f,path)) ? 'chg' : '';
+  const sp = (label, path, val) => `<span class="${ch(path)}">${label} <b>${val}</b></span>`;
+  const airEnc = f.air && f.air.prot, capEnc = f.dtls, enc = airEnc || capEnc;
+  const encNote = airEnc ? L('（空中加密）','(encrypted in the air)') : L('（DTLS 加密）','(DTLS-encrypted)');
+  let h = '';
+  if (f.air){ const a = f.air; h += `<div class="layer lt-air"><div class="tag">802.11 ${a.t === 'Data' ? 'DATA' : 'MGMT'}</div><div class="f">${sp('TYPE','air.t',a.t)}${sp('ADDR1 (RA)','air.a1',a.a1)}${sp('ADDR2 (TA)','air.a2',a.a2)}${sp('ADDR3','air.a3',a.a3)}${sp('ToDS/FromDS','air.ds',a.ds)}${sp('PROTECTED','air.prot',a.prot || '0')}${a.x ? sp('', 'air.x', a.x) : ''}</div></div>`; }
+  if (f.l2){ h += `<div class="layer lt-l2"><div class="tag">ETH${f.q ? ' · 802.1Q' : ''}</div><div class="f">${sp('DST','l2.0',f.l2[0])}${sp('SRC','l2.1',f.l2[1])}${f.q ? sp('VLAN','q',f.q) : (p && p.q ? `<span class="chg">VLAN <b>${L('无标签（access）','untagged (access)')}</b></span>` : '')}</div></div>`; }
+  if (f.outer){ h += `<div class="layer lt-out"><div class="tag">${f.cap ? 'OUTER IP' : 'IP'}</div><div class="f">${sp('SRC','outer.0',f.outer[0])}${sp('DST','outer.1',f.outer[1])}${sp('TTL','outer.2',f.outer[2])}${sp('','outer.3',f.outer[3])}</div></div>`; }
+  else if (p && p.outer && !f.air) h += `<div class="layer lt-out"><div class="tag">OUTER IP</div><div class="f"><span class="chg"><b>${L('CAPWAP 已拆除','CAPWAP removed')}</b></span></div></div>`;
+  if (f.cap){ const dt = f.cap[0] === 'DTLS'; h += `<div class="layer ${dt || f.dtls ? 'lt-sec' : 'lt-cap'}"><div class="tag">${dt ? '🔒 DTLS' : (f.dtls ? '🔒 ' : '') + f.cap[0]}</div><div class="f">${sp('','cap.1',f.cap[1])}${f.dtls ? `<span class="encnote">${L('以下全部 DTLS 加密','everything below is DTLS-encrypted')}</span>` : ''}</div></div>`; }
+  if (f.in11){ const a = f.in11; h += `<div class="layer lt-in11"><div class="tag">802.11 (inner)</div><div class="f">${sp('ADDR1','in11.a1',a.a1)}${sp('ADDR2','in11.a2',a.a2)}${sp('ADDR3','in11.a3',a.a3)}<span>PROTECTED <b>0 · ${L('AP 已解密','decrypted by AP')}</b></span></div></div>`; }
+  if (f.ip){ h += `<div class="layer lt-in ${enc ? 'enc' : ''}"><div class="tag">${enc ? '🔒 ' : ''}${f.outer && f.cap ? 'INNER IP' : 'IP'}</div><div class="f">${sp('SRC','ip.0',f.ip[0])}${sp('DST','ip.1',f.ip[1])}${sp('TTL','ip.2',f.ip[2])}${enc ? `<span class="encnote">${encNote}</span>` : ''}</div></div>`; }
+  if (f.l4){ h += `<div class="layer lt-l4 ${enc ? 'enc' : ''}"><div class="tag">${enc ? '🔒 ' : ''}L4 / APP</div><div class="f">${sp('','l4',TX(f.l4))}${f.data ? sp('DATA','data',`"${f.data}"`) : ''}</div></div>`; }
+  h += `<div class="empty">${p ? L('黄色 = 和上一步相比变了；这是"上帝视角"，加密内容也显示出来方便你学习。','Yellow = changed since the last step. This is the "god view": even encrypted content is shown so you can learn.') : L('第一个包：出发时的样子。','First packet: as it left.')}${pathOf(s).length > 2 ? L(' 多跳步骤显示的是第一跳上的样子。',' Multi-hop steps show the frame on the first hop.') : ''}</div>`;
+  el.innerHTML = h;
+}
+function renderBrain(){
+  const b = steps[cur].brain, el = $('brain'); if (!b){ el.innerHTML = ''; return; }
+  const head = b.head ? `<tr>${b.head.map(x => `<th>${x}</th>`).join('')}</tr>` : '';
+  el.innerHTML = `<div class="dev">▸ ${b.dev} — ${TX(b.title)}</div><div class="tbwrap"><table class="tb">${head}${b.rows.map((r,i) => `<tr class="${i===b.hit?'hit':''}">${r.map(c => `<td>${TX(c)}</td>`).join('')}</tr>`).join('')}</table></div>${TX(b.why) ? `<div class="why">${TX(b.why)}</div>` : ''}`;
+}
+function renderSpy(){
+  const s = steps[cur], el = $('spy'), p = pathOf(s);
+  if (!p || stepT < stepDur(s)*.35){ el.innerHTML = `<div class="empty">${L('等包飞到线上……','Waiting for the packet to hit the wire…')}</div>`; return; }
+  const f = s.f, links = SC[key].map.links, kinds = [];
+  for (let k=0;k<p.length-1;k++){ const l = links.find(([a,b]) => pk(a,b) === pk(p[k],p[k+1])); if (l) kinds.push(l[2]); }
+  const kind = kinds.includes('wan') ? 'wan' : kinds[0];
+  const where = { air:L('📶 空中（拿着无线网卡的人都能收）','📶 the air (anyone with a Wi-Fi card)'), acc:L('公司有线网（接入层）','company wired network (access)'), trunk:L('公司有线网（trunk）','company wired network (trunk)'), lan:L('公司有线网','company wired network'), wan:L('WAN（运营商网络）','the WAN (provider network)') }[kind];
+  const row = (ok, k, v) => `<div class="row"><span class="${ok ? 'ok' : 'no'}">${ok ? '👁' : '🚫'}</span> ${k}: ${ok ? `<b>${v}</b>` : `<span class="gib">${'▒'.repeat(14)}</span>`}</div>`;
+  let h = `<div class="dev">🕵️ ${L('在这里抓包','Tapping here')}: ${p.join(' → ')}</div><div class="empty">${where}</div><div class="spy">`;
+  let verdict, color;
+  if (kind === 'air'){
+    const a = f.air; h += row(true, L('MAC 地址','MAC addresses'), `${a.a2} → ${a.a1}`) + (a.x ? row(true, L('管理信息','Management info'), a.x) : '');
+    if (f.ip) h += row(!a.prot, L('IP 地址','IP addresses'), `${f.ip[0]} → ${f.ip[1]}`) + row(!a.prot, L('内容','Content'), f.data || TX(f.l4));
+    if (a.prot){ verdict = L('✅ WPA2 加密：能看到 MAC 地址，看不到 IP 和内容。','✅ WPA2 encrypted: MACs are visible, IPs and content are not.'); color = '#39ff14'; }
+    else { verdict = L('ℹ️ 管理帧（Beacon、关联、重关联）本来就不加密：SSID、MAC 谁都看得见。所以"隐藏 SSID"不算安全措施。','ℹ️ Management frames (beacons, association, reassociation) aren\'t encrypted: anyone sees the SSID and MACs. That\'s why "hiding the SSID" isn\'t security.'); color = '#ffe600'; }
+  } else {
+    const dtlsAll = f.dtls || (f.cap && f.cap[0] === 'DTLS');
+    if (f.outer) h += row(true, f.cap ? L('外层地址（AP ↔ WLC）','Outer addresses (AP ↔ WLC)') : L('IP 地址','IP addresses'), `${f.outer[0]} → ${f.outer[1]}`);
+    if (f.cap) h += row(!dtlsAll, L('CAPWAP 消息','CAPWAP message'), f.cap[1]);
+    if (f.in11) h += row(!dtlsAll, L('里面的 802.11 头','Inner 802.11 header'), `${f.in11.a2} → ${f.in11.a3}`);
+    if (f.ip) h += row(!dtlsAll, f.cap ? L('内层 IP（客户端）','Inner IP (client)') : L('IP 地址','IP addresses'), `${f.ip[0]} → ${f.ip[1]}`);
+    if (f.ip && (f.data || f.l4)) h += row(!dtlsAll, L('内容','Content'), f.data || TX(f.l4));
+    if (dtlsAll){ verdict = L('✅ CAPWAP 控制通道 DTLS 加密：只看得到 AP 和 WLC 的地址。','✅ CAPWAP control is DTLS-encrypted: only the AP and WLC addresses show.'); color = '#39ff14'; }
+    else if (f.cap){ verdict = L('⚠️ WPA2 的加密在 AP 就结束了！CAPWAP 数据通道<b>默认不加密</b>：在 AP 和 WLC 之间的有线网上能看到手机的内网地址和明文内容。需要的话在 WLC 上开 DTLS 数据加密，或者让应用用 HTTPS。','⚠️ WPA2 encryption ended at the AP! The CAPWAP data channel is <b>unencrypted by default</b>: on the wire between AP and WLC you can read the phone\'s internal addresses and content. Enable DTLS data encryption on the WLC if needed, or use HTTPS.'); color = '#ff3860'; }
+    else if (kind === 'wan'){ verdict = L('⚠️ 明文走在 WAN 上！','⚠️ Plain text across the WAN!'); color = '#ff3860'; }
+    else { verdict = L('公司自己的有线网：明文是正常的，这是你自己的地盘。','Your own wired network: plain text is normal here; it\'s your turf.'); color = '#7a86b8'; }
+  }
+  h += `</div><div class="verdict" style="border-color:${color};color:${color}">${verdict}</div>`;
+  el.innerHTML = h;
+}
+function renderPanels(){ renderInspector(); renderBrain(); renderSpy(); }
+function renderScrub(){
+  $('scrub').querySelectorAll('i').forEach((el,i) => el.className = i < cur ? 'done' : i === cur ? 'cur' : '');
+  $('stepno').textContent = `STEP ${String(cur+1).padStart(2,'0')} / ${String(steps.length).padStart(2,'0')}`;
+}
+function renderNarr(){
+  const full = TX(steps[cur].say), plain = full.replace(/<[^>]+>/g,''), n = Math.min(plain.length, Math.floor(typed));
+  $('narr').innerHTML = n >= plain.length ? full : plain.slice(0,n) + '<span class="cursor"></span>';
+}
+function refreshButtons(){
+  const end = cur === steps.length-1 && stepT >= stepDur(steps[cur]);
+  $('play').textContent = playing ? L('⏸ 暂停','⏸ PAUSE') : end ? L('↺ 重播','↺ REPLAY') : L('▶ 播放','▶ PLAY');
+  document.title = L('CAPWAP 数据包慢镜头 · CCNA 互动实验室','CAPWAP Packet Flow · CCNA Interactive Lab');
+}
+
+// ================= loop & controls =================
+let last = performance.now(), ui = 0;
+function loop(t){
+  const dt = Math.min(.05, (t-last)/1000); last = t;
+  if (playing || stepT < stepDur(steps[cur])) tick(dt);
+  typed += dt*55*speed; draw(); renderNarr();
+  ui += dt; if (ui > .12){ ui = 0; renderSpy(); refreshButtons(); }
+  requestAnimationFrame(loop);
+}
+$('play').onclick = () => { if (cur === steps.length-1 && stepT >= stepDur(steps[cur])){ go(0); playing = true; } else playing = !playing; refreshButtons(); };
+$('next').onclick = () => {
+  const s = steps[cur];
+  if (stepT < stepDur(s)){ stepT = stepDur(s) + .001; typed = 1e9; flashes = []; renderPanels(); }
+  else if (cur < steps.length-1){ cur++; stepT = .0001; typed = 0; renderPanels(); renderScrub(); }
+  refreshButtons();
+};
+$('prev').onclick = () => { playing = false; go(stepT > .6 ? cur : cur-1); };
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('sel', x === b)); });
+document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click(); else if (e.key === ' '){ e.preventDefault(); $('play').click(); } });
+window.addEventListener('resize', draw);
+load('join');
+initLang(() => { SC = scenarios(); steps = SC[key].steps; buildTabs(); typed = 1e9; renderPanels(); refreshButtons(); });
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STP 生成树实验室 · STP Lab</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#141414;--good:#16a34a;--bad:#dc2626}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Roboto,sans-serif;line-height:1.55}
+  .wrap{max-width:1160px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--accent);text-decoration:none;font-weight:600}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+  .lang button{border:none;background:none;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+  .lang button.sel{background:var(--accent);color:#fff}
+  h1{font-size:26px;margin:4px 0 4px}
+  .sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-size:14.5px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .tab.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+  .controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin-bottom:10px}
+  .ctl{display:flex;flex-direction:column;gap:3px;font-size:14px}
+  .ctl label{color:var(--muted)} .ctl b{color:var(--ink)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+  .seg button{border:none;background:#fff;padding:7px 11px;font-size:13.5px;cursor:pointer;color:var(--ink);border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:none}
+  .seg button.sel{background:var(--accent);color:#fff}
+  button.b{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+  button.b:hover{background:#f3f4f6}
+  button.b.fault{border-color:#fca5a5;color:#991b1b}
+  button.b.fault.sel{background:var(--bad);color:#fff;border-color:var(--bad)}
+  button.b.go{background:#16a34a;border-color:#16a34a;color:#fff;font-weight:700}
+  button.b.quiz{border-color:#f59e0b;color:#92400e;background:#fffbeb;font-weight:700}
+  button.b.quiz.sel{background:#f59e0b;color:#fff}
+  .prio{display:flex;gap:8px;flex-wrap:wrap}
+  .prio .p{border:1px solid var(--line);border-radius:9px;padding:4px 8px;display:flex;align-items:center;gap:6px;font-size:13px;background:#fafafa}
+  .prio select{font-size:13px;padding:3px 4px;border:1px solid #cbd5e1;border-radius:6px}
+  .prio .mini{font-size:11.5px;padding:3px 6px;border:1px solid #D6D6D2;border-radius:6px;background:#F2F2F0;color:#141414;cursor:pointer}
+  .narr{font-size:15.5px;font-weight:600;padding:10px 14px;border-radius:10px;margin-bottom:10px;background:#F2F2F0;color:#141414;min-height:44px}
+  .narr.warn{background:#fef2f2;color:#991b1b} .narr.ok{background:#ecfdf5;color:#065f46} .narr.amber{background:#fffbeb;color:#92400e}
+  canvas{width:100%;display:block;border-radius:12px;background:#fbfcfe;border:1px solid var(--line);cursor:pointer}
+  .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin-top:14px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .grid>*{min-width:0}
+  h3{margin:2px 0 8px;font-size:17px}
+  .info h4{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+  .info .role{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;background:#F2F2F0;color:#141414}
+  .info ul{margin:6px 0 0;padding-left:20px;font-size:14px}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .stats div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .stats small{display:block;color:var(--muted);font-size:12px}
+  .stats b{font-size:15.5px}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+  td,th{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top} th{background:#f9fafb}
+  tr.win td{background:#ecfdf5;font-weight:700}
+  td.dec{background:#fef3c7}
+  .learn{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:860px){.learn{grid-template-columns:1fr}}
+  .learn p,.learn li{font-size:14.5px} .learn ul,.learn ol{padding-left:20px;margin:6px 0}
+  .learn table{font-size:13.5px}
+  details{margin-top:14px} summary{cursor:pointer;font-weight:700}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 2px 0;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{display:inline-block;width:16px;height:16px;border-radius:50%}
+  .hint{font-size:13px;color:var(--muted);margin-top:6px}
+  pre.cfg{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-size:12.5px;overflow:auto;margin:8px 0 0;line-height:1.45}
+  pre.cfg .h{color:#fde68a}
+  .log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:#0f172a;color:#a7f3d0;border-radius:10px;padding:8px 10px;margin-top:8px;min-height:40px;white-space:pre-wrap}
+  .log .e{color:#fca5a5}
+  .score{font-size:22px;font-weight:800}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a>
+      <a href="stp-flow.html"><span class="zh">🌌 看 BPDU 慢镜头（赛博朋克版）</span><span class="en">🌌 BPDU slow-mo (cyberpunk)</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">STP 实验室：把一张网剪成一棵树</span><span class="en">STP Lab: Pruning a Network into a Tree</span></h1>
+  <p class="sub"><span class="zh">交换机之间多拉几根线是为了备份，但以太网帧没有 TTL，一转圈就停不下来（广播风暴）。STP 的办法：先选一个<b>根桥</b>当"市中心"，每台交换机找一条<b>到市中心最便宜的路</b>（根口），每条线派一个<b>负责人</b>（指定口），剩下的口<b>堵上</b>。改 priority、改带宽、弄坏链路，看树怎么重新长；再点"🎲 考考我"自己判断每个口的角色。</span><span class="en">Extra cables between switches are there for backup, but Ethernet frames have no TTL: once they start circling they never stop (a broadcast storm). STP's fix: elect a <b>root bridge</b> as "downtown", let every switch find its <b>cheapest road downtown</b> (root port), give every link one <b>owner</b> (designated port), and <b>block</b> the rest. Change priorities and speeds, break links and watch the tree regrow, then press "🎲 Quiz me" to work out every port's role yourself.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab" data-t="elect"><span class="zh">① 选举实验室</span><span class="en">① Election lab</span></button>
+    <button class="tab" data-t="timer"><span class="zh">② 端口状态与计时器</span><span class="en">② Port states & timers</span></button>
+    <button class="tab" data-t="guard"><span class="zh">③ 保护功能：PortFast / Guard</span><span class="en">③ Protection: PortFast / Guards</span></button>
+  </div>
+
+  <div class="card">
+    <div class="controls" id="ctlArea"></div>
+    <div class="narr" id="narr"></div>
+    <canvas id="cv"></canvas>
+    <div class="legend" id="legend"></div>
+    <div class="hint" id="hint"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card info" id="info"></div>
+    <div class="card"><h3 id="rightTitle"></h3><div id="right"></div></div>
+  </div>
+
+  <div class="learn">
+    <div class="card">
+      <h3>🧮 <span class="zh">要背的数字</span><span class="en">Numbers to memorize</span></h3>
+      <table>
+        <tr><th><span class="zh">带宽</span><span class="en">Speed</span></th><th><span class="zh">STP cost（短）</span><span class="en">STP cost (short)</span></th></tr>
+        <tr><td>10 Mbps</td><td>100</td></tr><tr><td>100 Mbps</td><td>19</td></tr><tr><td>1 Gbps</td><td>4</td></tr><tr><td>10 Gbps</td><td>2</td></tr>
+      </table>
+      <p class="zh"><b>BID</b> = priority（默认 32768，只能是 <b>4096 的倍数</b>）+ VLAN 号（sys-id-ext）+ MAC。VLAN 10 的默认 BID 显示为 <b>32778</b>。计时器：Hello <b>2</b> 秒、Max Age <b>20</b> 秒、Forward Delay <b>15</b> 秒。</p>
+      <p class="en"><b>BID</b> = priority (default 32768, <b>multiples of 4096 only</b>) + VLAN number (sys-id-ext) + MAC. VLAN 10's default BID shows as <b>32778</b>. Timers: Hello <b>2</b> s, Max Age <b>20</b> s, Forward Delay <b>15</b> s.</p>
+    </div>
+    <div class="card">
+      <h3>🪜 <span class="zh">选举三步 + 比较顺序</span><span class="en">Three steps + tiebreak order</span></h3>
+      <ol class="zh">
+        <li><b>根桥</b>：全网 BID 最小的（先比 priority，平了比 MAC）。根桥所有口都是 DP。</li>
+        <li><b>根口 RP</b>（每台非根交换机<b>一个</b>）：① 到根的<b>累计 cost</b> 最小 → ② 平了比<b>对端</b> BID → ③ 再平比<b>对端</b> Port ID。</li>
+        <li><b>指定口 DP</b>（每条链路<b>一个</b>）：比两端交换机到根的 cost → 平了比两端 BID → 再平比 Port ID。</li>
+        <li>剩下的：<b>阻塞</b>（RSTP 里叫 Alternate）。</li>
+      </ol>
+      <ol class="en">
+        <li><b>Root bridge</b>: lowest BID in the network (priority first, then MAC). All its ports are DPs.</li>
+        <li><b>Root port</b> (<b>one</b> per non-root switch): ① lowest <b>cumulative cost</b> to the root → ② tie: lowest <b>neighbor</b> BID → ③ tie: lowest <b>neighbor</b> port ID.</li>
+        <li><b>Designated port</b> (<b>one</b> per link): compare each end's switch cost to the root → tie: BID → tie: port ID.</li>
+        <li>Everything else: <b>blocked</b> (an Alternate port in RSTP).</li>
+      </ol>
+      <p class="zh" style="font-size:13.5px;color:#b45309">⚠️ 最常见的错：直接比 MAC，跳过了 cost。<b>cost 永远先比。</b></p>
+      <p class="en" style="font-size:13.5px;color:#b45309">⚠️ The classic mistake: jumping to MACs and skipping cost. <b>Cost always comes first.</b></p>
+    </div>
+    <div class="card">
+      <h3>🔁 <span class="zh">802.1D vs RSTP</span><span class="en">802.1D vs RSTP</span></h3>
+      <table class="zh">
+        <tr><th></th><th>802.1D / PVST+</th><th>RSTP / Rapid PVST+</th></tr>
+        <tr><td>端口状态</td><td>Blocking、Listening、Learning、Forwarding、Disabled</td><td>Discarding、Learning、Forwarding</td></tr>
+        <tr><td>非 RP/DP 的口</td><td>Blocking</td><td><b>Alternate</b>（到根的备用路）/ Backup（同一网段的备用）</td></tr>
+        <tr><td>收敛</td><td>最多约 50 秒</td><td>通常 1 秒内</td></tr>
+        <tr><td>为什么快</td><td>只能等计时器</td><td>Proposal/Agreement 握手；Alternate 直接接管；3 个 Hello（6 秒）就判定失联</td></tr>
+      </table>
+      <table class="en">
+        <tr><th></th><th>802.1D / PVST+</th><th>RSTP / Rapid PVST+</th></tr>
+        <tr><td>Port states</td><td>Blocking, Listening, Learning, Forwarding, Disabled</td><td>Discarding, Learning, Forwarding</td></tr>
+        <tr><td>Non-RP/DP ports</td><td>Blocking</td><td><b>Alternate</b> (backup path to root) / Backup (backup on the same segment)</td></tr>
+        <tr><td>Convergence</td><td>Up to ~50 s</td><td>Usually under 1 s</td></tr>
+        <tr><td>Why fast</td><td>Only timers</td><td>Proposal/Agreement handshake; Alternate takes over at once; 3 missed Hellos (6 s) ages info out</td></tr>
+      </table>
+      <p class="zh" style="font-size:13.5px">Cisco 默认跑 <b>Rapid PVST+</b>：每个 VLAN 一棵树（所以能让不同 VLAN 用不同根桥做负载分担）。</p>
+      <p class="en" style="font-size:13.5px">Cisco defaults to <b>Rapid PVST+</b>: one tree per VLAN, so different VLANs can use different root bridges to share the load.</p>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：考纲对照、命令和常考陷阱</span><span class="en">📘 Teacher notes: objectives, commands and common traps</span></summary>
+    <div class="zh">
+      <table>
+        <tr><th>考纲</th><th>要点</th></tr>
+        <tr><td>2.5 Rapid PVST+</td><td>根口、根桥（primary / secondary）、其他端口名字（DP、Alternate、Backup）；端口状态；PortFast；Root Guard、Loop Guard、BPDU Filter、BPDU Guard。</td></tr>
+        <tr><td>命令</td><td><code>spanning-tree mode rapid-pvst</code>；<code>spanning-tree vlan 10 root primary</code>（设为 24576，或者比现在的根桥再小 4096）/ <code>root secondary</code>（28672）；<code>spanning-tree vlan 10 priority 4096</code>；接口 <code>spanning-tree portfast</code>、<code>spanning-tree bpduguard enable</code>、<code>spanning-tree guard root</code>、<code>spanning-tree guard loop</code>；全局 <code>spanning-tree portfast default</code>、<code>spanning-tree portfast bpduguard default</code>；<code>errdisable recovery cause bpduguard</code>。</td></tr>
+        <tr><td>看输出</td><td><code>show spanning-tree vlan 10</code>：Root ID（根桥）、Bridge ID（自己），"This bridge is the root"；接口表 Role（Root / Desg / Altn / Back）+ Sts（FWD / BLK / LRN）+ Cost + Prio.Nbr（128.1）+ Type（P2p / P2p Edge）。</td></tr>
+      </table>
+      <p><b>常考陷阱</b>：① 根口：<b>先比累计 cost</b>，打平才比对端 BID、对端 Port ID；② priority 只能是 4096 的倍数，填 1000 会被拒绝；③ VLAN 10 的 BID 显示 32778 = 32768 + 10；④ 根桥的口全是 DP；⑤ 每条链路恰好一个 DP；⑥ 802.1D 最坏 50 秒 = 20 + 15 + 15；⑦ PortFast 只用在接终端的口，配 BPDU Guard；⑧ BPDU Guard 收到<b>任何</b> BPDU → err-disable（要手动或 errdisable recovery 恢复）；Root Guard 只在收到<b>更优</b> BPDU 时 → root-inconsistent，<b>自动</b>恢复；⑨ Loop Guard 防单向链路：本该收到 BPDU 的口收不到 → loop-inconsistent，不会变成转发；⑩ 接口上配 <code>bpdufilter enable</code> 等于让这个口对 STP 隐身，可能造成环路。</p>
+      <p><b>动画简化说明</b>：选举实验室只画一个 VLAN 的一棵树，Port ID 固定 128.N（不改端口优先级）；cost 用短模式（10G = 2）。计时器页的时间是典型值。保护功能页的事件时间是示意。</p>
+    </div>
+    <div class="en">
+      <table>
+        <tr><th>Objective</th><th>Key points</th></tr>
+        <tr><td>2.5 Rapid PVST+</td><td>Root port, root bridge (primary / secondary), other port names (DP, Alternate, Backup); port states; PortFast; Root Guard, Loop Guard, BPDU Filter, BPDU Guard.</td></tr>
+        <tr><td>Commands</td><td><code>spanning-tree mode rapid-pvst</code>; <code>spanning-tree vlan 10 root primary</code> (sets 24576, or 4096 below the current root) / <code>root secondary</code> (28672); <code>spanning-tree vlan 10 priority 4096</code>; interface <code>spanning-tree portfast</code>, <code>spanning-tree bpduguard enable</code>, <code>spanning-tree guard root</code>, <code>spanning-tree guard loop</code>; global <code>spanning-tree portfast default</code>, <code>spanning-tree portfast bpduguard default</code>; <code>errdisable recovery cause bpduguard</code>.</td></tr>
+        <tr><td>Reading output</td><td><code>show spanning-tree vlan 10</code>: Root ID (the root), Bridge ID (this switch), "This bridge is the root"; interface table Role (Root / Desg / Altn / Back) + Sts (FWD / BLK / LRN) + Cost + Prio.Nbr (128.1) + Type (P2p / P2p Edge).</td></tr>
+      </table>
+      <p><b>Common traps</b>: ① Root port: <b>compare cumulative cost first</b>; only a tie moves on to neighbor BID, then neighbor port ID. ② Priority must be a multiple of 4096; 1000 is rejected. ③ VLAN 10's BID shows 32778 = 32768 + 10. ④ Every port on the root bridge is a DP. ⑤ Exactly one DP per link. ⑥ 802.1D worst case 50 s = 20 + 15 + 15. ⑦ PortFast only on end-device ports, paired with BPDU Guard. ⑧ BPDU Guard: <b>any</b> BPDU → err-disable (manual or errdisable-recovery fix); Root Guard: only a <b>superior</b> BPDU → root-inconsistent, recovers <b>automatically</b>. ⑨ Loop Guard stops unidirectional-link loops: a port that should hear BPDUs and stops → loop-inconsistent, never forwarding. ⑩ Interface <code>bpdufilter enable</code> makes the port invisible to STP and can create loops.</p>
+      <p><b>Animation simplifications</b>: the election lab draws one VLAN's tree; port IDs are fixed at 128.N (no port-priority changes); costs use the short method (10G = 2). Timer page times are typical values. Event timing on the protection page is illustrative.</p>
+    </div>
+  </details>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const W = 1100, H = 560, cv = $('cv'), ctx = cv.getContext('2d');
+let tab = 'elect';
+
+// ================= shared drawing =================
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,w,h,r) : ctx.rect(x,y,w,h); }
+function text(s,x,y,size=13,color='#1f2937',align='center',weight='600'){
+  ctx.font = `${weight} ${size}px -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function mono(s,x,y,size=12,color='#334155',align='center'){ ctx.font = `600 ${size}px ui-monospace,Menlo,Consolas,monospace`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y); }
+function pill(s,x,y,bg,fg,size=11){
+  ctx.font = `800 ${size}px -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif`;
+  const w = ctx.measureText(s).width + 14; rr(x-w/2, y-10, w, 20, 10); ctx.fillStyle = bg; ctx.fill(); text(s, x, y+.5, size, fg, 'center', '800'); return w;
+}
+function sizeCanvas(){
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, sc = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0); ctx.clearRect(0,0,W,H);
+}
+const ROLEC = { RP:'#7c3aed', DP:'#16a34a', ALT:'#ea580c' };
+const ROLEN = () => ({ RP:'RP', DP:'DP', ALT: E.ver === 'rstp' ? 'ALT' : 'BLK' });
+
+// ================= ① election =================
+const COST = { 10:100, 100:19, 1000:4, 10000:2 };
+const SPN = { 10:'10M', 100:'100M', 1000:'1G', 10000:'10G' };
+const PRIOS = Array.from({length:16}, (_,i) => i*4096);
+const TOPO = {
+  tri:  { name:['三角形','Triangle'], sw:{ SW1:[550,95], SW2:[240,440], SW3:[860,440] }, links:[['SW1',1,'SW2',1],['SW1',2,'SW3',1],['SW2',2,'SW3',2]] },
+  sq:   { name:['正方形','Square'], sw:{ SW1:[260,110], SW2:[840,110], SW3:[260,450], SW4:[840,450] }, links:[['SW1',1,'SW2',1],['SW2',2,'SW4',1],['SW4',2,'SW3',2],['SW3',1,'SW1',2]] },
+  sqx:  { name:['正方形 + 对角线','Square + diagonal'], sw:{ SW1:[260,110], SW2:[840,110], SW3:[260,450], SW4:[840,450] }, links:[['SW1',1,'SW2',1],['SW2',2,'SW4',1],['SW4',2,'SW3',2],['SW3',1,'SW1',2],['SW1',3,'SW4',3]] },
+  par:  { name:['两根并联线','Parallel links'], sw:{ SW1:[550,95], SW2:[240,440], SW3:[860,440] }, links:[['SW1',1,'SW2',1,-1],['SW1',2,'SW2',2,1],['SW1',3,'SW3',1],['SW2',3,'SW3',2]] },
+};
+const MAC0 = { SW1:'00a1.b2c3.0101', SW2:'00a1.b2c3.0202', SW3:'00a1.b2c3.0303', SW4:'00a1.b2c3.0404' };
+const E = { topo:'sq', vlan:10, ver:'rstp', mac:{...MAC0}, prio:{ 10:{SW1:32768,SW2:32768,SW3:32768,SW4:32768}, 20:{SW1:32768,SW2:32768,SW3:32768,SW4:32768} },
+  speed:{}, broken:new Set(), fault:false, sel:null, quiz:false, guess:{}, revealed:false, res:null };
+function links(){ return TOPO[E.topo].links.map(([a,pa,b,pb,curve],i) => ({ id:`L${i}`, a, pa, b, pb, curve:curve||0, sp: E.speed[`${E.topo}:L${i}`] || 1000 })); }
+function swIds(){ return Object.keys(TOPO[E.topo].sw); }
+const P = id => E.prio[E.vlan][id];
+const bidNum = id => P(id) + E.vlan;
+function cmpBID(a,b){ return bidNum(a) - bidNum(b) || (E.mac[a] < E.mac[b] ? -1 : E.mac[a] > E.mac[b] ? 1 : 0); }
+const fmtBID = id => `${bidNum(id)} · ${E.mac[id]}`;
+const pname = n => `Gi0/${n}`, pid = n => `128.${n}`;
+function cmpVec(x,y){ // [cost, bidId, portNum, ...]
+  if (x[0] !== y[0]) return x[0] - y[0];
+  const c = cmpBID(x[1], y[1]); if (c) return c;
+  return x[2] - y[2] || (x[3]||0) - (y[3]||0);
+}
+function why(win, lose, kind){
+  if (!lose) return kind === 'rp' ? ['只有这一条路通向根桥。','It\'s the only path to the root.'] : ['',''];
+  if (win[0] !== lose[0]) return kind === 'rp' ? [`累计 cost 更低（${win[0]} < ${lose[0]}）。`,`Lower cumulative cost (${win[0]} < ${lose[0]}).`] : [`这一端的交换机到根更近（cost ${win[0]} < ${lose[0]}）。`,`This end's switch is closer to the root (cost ${win[0]} < ${lose[0]}).`];
+  if (cmpBID(win[1], lose[1])) return kind === 'rp' ? [`cost 打平（都是 ${win[0]}）→ 比<b>对端</b> BID：${win[1]} 更小。`,`Cost tie (both ${win[0]}) → compare the <b>neighbor</b> BID: ${win[1]} is lower.`] : [`cost 打平（${win[0]}）→ 比 BID：${win[1]} 更小。`,`Cost tie (${win[0]}) → compare BIDs: ${win[1]} is lower.`];
+  return kind === 'rp' ? [`cost 和对端 BID 都打平 → 比<b>对端</b> Port ID：${pid(win[2])} &lt; ${pid(lose[2])}。`,`Cost and neighbor BID tie → compare the <b>neighbor</b> port ID: ${pid(win[2])} &lt; ${pid(lose[2])}.`] : [`cost 和 BID 都打平 → 比 Port ID：${pid(win[2])} &lt; ${pid(lose[2])}。`,`Cost and BID tie → compare port IDs: ${pid(win[2])} &lt; ${pid(lose[2])}.`];
+}
+function elect(){
+  const sws = swIds().filter(s => !E.broken.has(s));
+  const ls = links().filter(l => !E.broken.has(l.id) && sws.includes(l.a) && sws.includes(l.b));
+  const comp = {}; let ci = 0;
+  sws.forEach(s => { if (comp[s] !== undefined) return; const q = [s]; comp[s] = ci; while (q.length){ const u = q.shift(); ls.forEach(l => { const o = l.a === u ? l.b : l.b === u ? l.a : null; if (o && comp[o] === undefined){ comp[o] = ci; q.push(o); } }); } ci++; });
+  const roots = [], rootOf = {}, dist = {};
+  for (let c=0;c<ci;c++){
+    const mem = sws.filter(s => comp[s] === c), r = mem.slice().sort(cmpBID)[0]; roots.push(r);
+    mem.forEach(s => { rootOf[s] = r; dist[s] = Infinity; }); dist[r] = 0;
+    const done = new Set();
+    while (done.size < mem.length){ const u = mem.filter(s => !done.has(s)).sort((x,y) => dist[x]-dist[y])[0]; done.add(u);
+      ls.forEach(l => { const o = l.a === u ? l.b : l.b === u ? l.a : null; if (o && dist[u] + COST[l.sp] < dist[o]) dist[o] = dist[u] + COST[l.sp]; }); }
+  }
+  const role = {}, rp = {}, rpInfo = {}, dpInfo = {};
+  sws.forEach(s => {
+    if (rootOf[s] === s) return;
+    const cands = ls.filter(l => l.a === s || l.b === s).map(l => { const me = l.a === s ? 'a' : 'b', n = me === 'a' ? l.b : l.a, np = me === 'a' ? l.pb : l.pa, mp = me === 'a' ? l.pa : l.pb;
+      return { key:`${l.id}:${me}`, l, port:mp, n, vec:[dist[n] + COST[l.sp], n, np, mp] }; });
+    cands.sort((x,y) => cmpVec(x.vec, y.vec));
+    rp[s] = cands[0].key; role[cands[0].key] = 'RP';
+    rpInfo[s] = { cands, why: why(cands[0].vec, cands[1] && cands[1].vec, 'rp') };
+  });
+  ls.forEach(l => {
+    const va = [dist[l.a], l.a, l.pa], vb = [dist[l.b], l.b, l.pb], aWin = cmpVec(va, vb) < 0;
+    const wk = aWin ? 'a' : 'b', lk = aWin ? 'b' : 'a';
+    role[`${l.id}:${wk}`] = 'DP';
+    if (!role[`${l.id}:${lk}`]) role[`${l.id}:${lk}`] = 'ALT';
+    dpInfo[l.id] = { win:wk, va, vb, why: why(aWin ? va : vb, aWin ? vb : va, 'dp') };
+  });
+  E.res = { sws, ls, roots, rootOf, dist, role, rp, rpInfo, dpInfo, comps:ci };
+}
+function portPos(l, side){
+  const T = TOPO[E.topo].sw, A = T[l.a], B = T[l.b], c = curvePt(l);
+  const from = side === 'a' ? A : B, to = c || (side === 'a' ? B : A);
+  const dx = to[0]-from[0], dy = to[1]-from[1], d = Math.hypot(dx,dy) || 1, ex = Math.min(Math.abs(dx) > .01 ? 95/Math.abs(dx) : 1e9, Math.abs(dy) > .01 ? 46/Math.abs(dy) : 1e9) * d, k = ex + 30;
+  return [from[0] + dx/d*k, from[1] + dy/d*k];
+}
+function curvePt(l){ if (!l.curve) return null; const T = TOPO[E.topo].sw, A = T[l.a], B = T[l.b], mx = (A[0]+B[0])/2, my = (A[1]+B[1])/2, dx = B[0]-A[0], dy = B[1]-A[1]; return [mx - dy*0.22*l.curve, my + dx*0.22*l.curve]; }
+let HITS = [];
+function drawElect(t){
+  sizeCanvas(); HITS = [];
+  const T = TOPO[E.topo].sw, R = E.res, NM = ROLEN();
+  links().forEach(l => {
+    const A = T[l.a], B = T[l.b], c = curvePt(l), br = E.broken.has(l.id) || E.broken.has(l.a) || E.broken.has(l.b);
+    const ra = R.role[`${l.id}:a`], rb = R.role[`${l.id}:b`], blocked = !br && (ra === 'ALT' || rb === 'ALT');
+    ctx.save(); ctx.lineWidth = 5; ctx.strokeStyle = br ? '#fca5a5' : blocked ? '#fdba74' : '#94a3b8'; if (br || blocked) ctx.setLineDash([9,7]);
+    ctx.beginPath(); ctx.moveTo(A[0],A[1]); c ? ctx.quadraticCurveTo(c[0],c[1],B[0],B[1]) : ctx.lineTo(B[0],B[1]); ctx.stroke(); ctx.restore();
+    const m = c ? [ .25*A[0]+.5*c[0]+.25*B[0], .25*A[1]+.5*c[1]+.25*B[1] ] : [(A[0]+B[0])/2, (A[1]+B[1])/2];
+    if (br) text('✖', m[0], m[1], 22, '#dc2626');
+    else {
+      const w = pill(`${SPN[l.sp]} · cost ${COST[l.sp]}`, m[0], m[1], '#fff', '#334155', 12);
+      ctx.save(); rr(m[0]-w/2, m[1]-10, w, 20, 10); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+      HITS.push({ x:m[0]-w/2, y:m[1]-12, w, h:24, k:'spd:'+l.id });
+      // BPDU pulses from DP end toward the other end, every Hello
+      const dpSide = ra === 'DP' ? 'a' : 'b', from = dpSide === 'a' ? A : B, to = dpSide === 'a' ? B : A;
+      const ph = (t % 2) / 2; if (!E.quiz || E.revealed){ const x = c ? (1-ph)*(1-ph)*from[0] + 2*(1-ph)*ph*c[0] + ph*ph*to[0] : from[0] + (to[0]-from[0])*ph, y = c ? (1-ph)*(1-ph)*from[1] + 2*(1-ph)*ph*c[1] + ph*ph*to[1] : from[1] + (to[1]-from[1])*ph;
+        if (ph > .15 && ph < .85){ rr(x-13, y-8, 26, 16, 4); ctx.fillStyle = '#E8E8E5'; ctx.fill(); ctx.strokeStyle = '#3A3A3A'; ctx.lineWidth = 1.2; ctx.stroke(); text('BPDU', x, y+.5, 8.5, '#141414', 'center', '800'); } }
+      ['a','b'].forEach(side => {
+        const key = `${l.id}:${side}`, [x,y] = portPos(l, side), real = R.role[key];
+        let lab, col, ring = null;
+        if (E.quiz && !E.revealed){ const g = E.guess[key]; lab = g ? NM[g] : '?'; col = g ? ROLEC[g] : '#94a3b8'; }
+        else if (E.quiz && E.revealed){ const g = E.guess[key]; lab = NM[real]; col = ROLEC[real]; ring = g === real ? '#16a34a' : '#dc2626'; }
+        else { lab = NM[real]; col = ROLEC[real]; }
+        if (ring){ ctx.beginPath(); ctx.arc(x,y,22,0,Math.PI*2); ctx.strokeStyle = ring; ctx.lineWidth = 3.5; ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(x,y,17,0,Math.PI*2); ctx.fillStyle = col; ctx.fill(); if (E.sel === key){ ctx.strokeStyle = '#111827'; ctx.lineWidth = 3; ctx.stroke(); }
+        text(lab, x, y+.5, lab.length > 2 ? 10 : 11.5, '#fff', 'center', '800');
+        const pn = side === 'a' ? l.pa : l.pb; mono(pname(pn), x, y + 27, 10.5, '#64748b');
+        if (ring) text(E.guess[key] === real ? '✔' : '✖', x + 20, y - 18, 14, ring, 'center', '800');
+        HITS.push({ x:x-19, y:y-19, w:38, h:38, k:'port:'+key });
+      });
+    }
+  });
+  Object.entries(T).forEach(([id,[x,y]]) => {
+    const br = E.broken.has(id), isRoot = R.roots.includes(id) && !(E.quiz && !E.revealed), w = 190, h = 92;
+    rr(x-w/2, y-h/2, w, h, 12); ctx.fillStyle = br ? '#fee2e2' : isRoot ? '#fef9c3' : '#fff'; ctx.fill();
+    ctx.lineWidth = E.sel === id ? 3.5 : 2; ctx.strokeStyle = br ? '#dc2626' : isRoot ? '#ca8a04' : '#0d9488'; ctx.stroke();
+    text(`${isRoot ? '👑' : '🔀'} ${id}`, x, y - 28, 16, br ? '#991b1b' : '#111827', 'center', '800');
+    mono(`BID ${bidNum(id)}`, x, y - 6, 12, '#334155'); mono(E.mac[id], x, y + 10, 11, '#64748b');
+    if (!br && !(E.quiz && !E.revealed)){ const d = R.dist[id]; pill(R.rootOf[id] === id ? L('根桥','ROOT') : `${L('到根','to root')} cost ${d}`, x, y + 31, R.rootOf[id] === id ? '#fde68a' : '#ede9fe', R.rootOf[id] === id ? '#854d0e' : '#5b21b6', 11); }
+    if (br) text('✖', x + w/2 - 10, y - h/2 + 10, 15, '#dc2626');
+    HITS.push({ x:x-w/2, y:y-h/2, w, h, k:'sw:'+id });
+  });
+}
+function showSTP(s){
+  const R = E.res; if (E.broken.has(s)) return '';
+  const r = R.rootOf[s], proto = E.ver === 'rstp' ? 'rstp' : 'ieee';
+  const myPorts = R.ls.filter(l => l.a === s || l.b === s).map(l => { const me = l.a === s ? 'a' : 'b'; return { n: me === 'a' ? l.pa : l.pb, role: R.role[`${l.id}:${me}`], cost: COST[l.sp] }; }).sort((x,y) => x.n - y.n);
+  const rpPort = R.rp[s] ? myPorts.find(p => p.role === 'RP') : null;
+  const pad = (v,n) => String(v).padEnd(n);
+  let o = `<span class="h">VLAN${String(E.vlan).padStart(4,'0')}</span>\n  Spanning tree enabled protocol ${proto}\n  Root ID    Priority    ${bidNum(r)}\n             Address     ${E.mac[r]}\n`;
+  o += r === s ? `             <span class="h">This bridge is the root</span>\n` : `             Cost        ${R.dist[s]}\n             Port        ${rpPort.n} (GigabitEthernet0/${rpPort.n})\n`;
+  o += `             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec\n\n  Bridge ID  Priority    ${bidNum(s)}  (priority ${P(s)} sys-id-ext ${E.vlan})\n             Address     ${E.mac[s]}\n\nInterface        Role Sts Cost      Prio.Nbr Type\n---------------- ---- --- --------- -------- ----\n`;
+  myPorts.forEach(p => { const rl = { RP:'Root', DP:'Desg', ALT:'Altn' }[p.role], st = p.role === 'ALT' ? 'BLK' : 'FWD'; o += `${pad('Gi0/'+p.n,17)}${pad(rl,5)}${pad(st,4)}${pad(p.cost,10)}${pad('128.'+p.n,9)}P2p\n`; });
+  return `<pre class="cfg">${o}</pre>`;
+}
+function electInfo(){
+  const R = E.res, k = E.sel;
+  if (E.quiz && !E.revealed) return `<h3>🎲 ${L('考考你','Quiz time')}</h3><p style="font-size:14px">${L('图上的角色都被藏起来了。点每个端口上的"?"，在 RP → DP → BLK 之间切换。全部选好后按"💡 揭晓"。','The roles are hidden. Click each port\'s "?" to cycle RP → DP → BLK. When every port is set, press "💡 Reveal".')}</p><p style="font-size:14px;color:#b45309">${L('提示：先找根桥（BID 最小），再算每台交换机到根的<b>累计 cost</b>。','Hint: find the root (lowest BID) first, then each switch\'s <b>cumulative cost</b> to it.')}</p>`;
+  if (!k) return `<h3>👆 ${L('点一台交换机或一个端口','Click a switch or a port')}</h3><p style="font-size:14px;color:#6b7280">${L('点交换机看它的 <code>show spanning-tree</code>；点端口圆点看它为什么是这个角色；点链路中间的标签改带宽。','Click a switch for its <code>show spanning-tree</code>; click a port dot to see why it got its role; click a link label to change its speed.')}</p>`;
+  if (k.startsWith('sw:')){
+    const s = k.slice(3); if (E.broken.has(s)) return `<h4>🔀 ${s}</h4><p>${L('这台交换机坏了。','This switch is down.')}</p>`;
+    let h = `<h4>🔀 ${s}</h4><span class="role">${R.rootOf[s] === s ? L('根桥','Root bridge') : L(`到根 cost ${R.dist[s]}`,`Cost to root ${R.dist[s]}`)}</span>`;
+    if (R.rpInfo[s]){ const I = R.rpInfo[s], winKey = I.cands[0].key;
+      h += `<p style="font-size:14px;margin:8px 0 2px"><b>${L('选根口：比较每条通往根的路','Choosing the root port: every path to the root')}</b></p><table><tr><th>${L('本地口','Local port')}</th><th>${L('累计 cost','Total cost')}</th><th>${L('对端 BID','Neighbor BID')}</th><th>${L('对端 Port ID','Neighbor port ID')}</th></tr>${I.cands.map(c => `<tr class="${c.key===winKey?'win':''}"><td>${pname(c.port)} → ${c.n}</td><td>${R.dist[c.n]} + ${COST[c.l.sp]} = <b>${c.vec[0]}</b></td><td>${fmtBID(c.n)}</td><td>${pid(c.vec[2])}</td></tr>`).join('')}</table><p style="font-size:14px">✅ ${TX(I.why)}</p>`; }
+    return h + showSTP(s);
+  }
+  if (k.startsWith('port:')){
+    const [lid, side] = k.slice(5).split(':'), l = R.ls.find(x => x.id === lid); if (!l) return '';
+    const s = side === 'a' ? l.a : l.b, n = side === 'a' ? l.b : l.a, pn = side === 'a' ? l.pa : l.pb, role = R.role[k.slice(5)], D = R.dpInfo[lid], NM = ROLEN();
+    let h = `<h4>🔌 ${s} ${pname(pn)} <span class="role" style="background:${ROLEC[role]};color:#fff">${NM[role]}</span></h4>`;
+    if (role === 'RP') h += `<ul><li>${L(`这是 ${s} 到根桥最好的路。`,`This is ${s}'s best path to the root.`)}</li><li>${TX(R.rpInfo[s].why)}</li><li>${L('状态：Forwarding。','State: Forwarding.')}</li></ul>`;
+    else {
+      h += `<ul><li>${L(`链路 ${l.a} ${pname(l.pa)} ↔ ${l.b} ${pname(l.pb)} 上比谁当 DP：`,`Who is DP on link ${l.a} ${pname(l.pa)} ↔ ${l.b} ${pname(l.pb)}:`)}</li></ul><table><tr><th></th><th>${L('交换机到根 cost','Switch cost to root')}</th><th>BID</th><th>Port ID</th></tr>${['a','b'].map(sd => { const v = sd === 'a' ? D.va : D.vb; return `<tr class="${sd===D.win?'win':''}"><td>${v[1]} ${pname(v[2])}</td><td>${v[0]}</td><td>${fmtBID(v[1])}</td><td>${pid(v[2])}</td></tr>`; }).join('')}</table><p style="font-size:14px">${TX(D.why)}</p>`;
+      h += role === 'DP' ? `<p style="font-size:14px">✅ ${L('赢了 → DP，Forwarding，负责往这条线上发 BPDU。','Won → DP, forwarding, and it sends BPDUs onto this link.')}</p>` : `<p style="font-size:14px">🟠 ${L(`输了，而且不是 ${s} 的根口 → ${E.ver==='rstp'?'<b>Alternate</b>（Discarding）。它仍然在收 BPDU，一旦根口断了可以马上接班。':'<b>Blocking</b>。它仍然在收 BPDU。'}`,`Lost, and it isn't ${s}'s root port → ${E.ver==='rstp'?'<b>Alternate</b> (discarding). It still listens to BPDUs and can take over the moment the root port fails.':'<b>Blocking</b>. It still listens to BPDUs.'}`)}</p>`;
+    }
+    return h;
+  }
+  return '';
+}
+function electRight(){
+  const R = E.res;
+  if (E.quiz){
+    if (!E.revealed){ const keys = Object.keys(R.role), done = keys.filter(k => E.guess[k]).length; return `<div class="stats"><div><small>${L('已选','Answered')}</small><b>${done} / ${keys.length}</b></div><div><small>${L('提示','Hint')}</small><b>${L('RP 每台非根一个','one RP per non-root')}</b></div></div>`; }
+    const keys = Object.keys(R.role), ok = keys.filter(k => E.guess[k] === R.role[k]).length;
+    const rows = keys.filter(k => E.guess[k] !== R.role[k]).map(k => { const [lid,sd] = k.split(':'), l = R.ls.find(x => x.id === lid), s = sd === 'a' ? l.a : l.b, pn = sd === 'a' ? l.pa : l.pb; return `<tr><td>${s} ${pname(pn)}</td><td>${E.guess[k] ? ROLEN()[E.guess[k]] : '—'}</td><td><b>${ROLEN()[R.role[k]]}</b></td></tr>`; }).join('');
+    return `<div class="score" style="color:${ok===keys.length?'#16a34a':'#b45309'}">${ok} / ${keys.length} ${ok===keys.length?'🎉':''}</div>${rows ? `<table><tr><th>${L('端口','Port')}</th><th>${L('你选的','You said')}</th><th>${L('正确','Correct')}</th></tr>${rows}</table><p style="font-size:13.5px;color:#6b7280">${L('点错的端口圆点，左边会解释原因。','Click a wrong port dot and the left panel explains why.')}</p>` : ''}`;
+  }
+  const blocked = Object.values(R.role).filter(r => r === 'ALT').length, active = R.ls.length - blocked;
+  const sorted = R.sws.slice().sort(cmpBID);
+  return `<div class="stats"><div><small>${L('根桥','Root bridge')}</small><b>👑 ${R.roots.join(', ')}</b></div><div><small>${L('交换机 / 活跃链路','Switches / active links')}</small><b>${R.sws.length} / ${active}</b></div><div><small>${L('被阻塞的口','Blocked ports')}</small><b>${blocked}</b></div><div><small>${L('树的规则','Tree rule')}</small><b>${L(`N 台交换机 → N−1 条活跃链路`,`N switches → N−1 active links`)}${active === R.sws.length - R.comps ? ' ✔' : ''}</b></div></div>
+    <p style="font-size:14px;margin:10px 0 2px"><b>${L('第 1 步：选根桥（BID 从小到大）','Step 1: elect the root (BIDs, lowest first)')}</b></p><table><tr><th>${L('交换机','Switch')}</th><th>Priority + VLAN</th><th>MAC</th></tr>${sorted.map((s,i) => { const tieP = i > 0 && bidNum(s) === bidNum(sorted[0]); return `<tr class="${i===0?'win':''}"><td>${i===0?'👑 ':''}${s}</td><td>${P(s)} + ${E.vlan} = ${bidNum(s)}</td><td class="${i>0 && tieP && i===1 ? 'dec' : ''}">${E.mac[s]}</td></tr>`; }).join('')}</table>
+    <p style="font-size:13.5px;color:#6b7280">${bidNum(sorted[0]) === bidNum(sorted[1]) ? L('Priority 打平了，靠 MAC 决出根桥。这在真实网络里很危险：最老的那台交换机（MAC 最小）往往当选。用 <code>root primary</code> 指定！','Priorities tied, so the MAC decided. That\'s risky in real networks: the oldest switch (lowest MAC) often wins. Pick the root with <code>root primary</code>!') : L('Priority 不同，直接决出根桥，MAC 不用比。','Priorities differ, so they decide; MACs are never compared.')}</p>`;
+}
+function electNarr(){
+  const R = E.res;
+  if (E.quiz && !E.revealed) return [L('🎲 题目来了：自己判断每个口是 RP、DP 还是 BLK。顺序：根桥 → 每台非根交换机的根口（先比 cost！）→ 每条链路的 DP → 剩下的阻塞。','🎲 Your turn: decide whether each port is RP, DP or BLK. Order: root bridge → each non-root switch\'s root port (cost first!) → each link\'s DP → block the rest.'), 'amber'];
+  if (E.quiz && E.revealed){ const keys = Object.keys(R.role), ok = keys.filter(k => E.guess[k] === R.role[k]).length; return ok === keys.length ? [L('🎉 全对！再来一题？','🎉 All correct! Another one?'),'ok'] : [L(`对了 ${ok} / ${keys.length}。红圈是错的口，点它看原因。`,`${ok} / ${keys.length} correct. Red rings mark mistakes; click one to see why.`),'warn']; }
+  if (R.comps > 1) return [L(`⚠️ 网络被切成了 ${R.comps} 块，每块各自选了一个根桥（${R.roots.join('、')}）。`,`⚠️ The network split into ${R.comps} pieces, each electing its own root (${R.roots.join(', ')}).`),'warn'];
+  if (E.broken.size) return [L(`🔧 链路 / 交换机坏了，树重新长好了：${E.ver==='rstp'?'Rapid PVST+ 通常 1 秒内收敛（Alternate 口直接接班）':'802.1D 要等计时器，最坏约 50 秒'}。被阻塞的口变了吗？`,`🔧 Something broke and the tree regrew: ${E.ver==='rstp'?'Rapid PVST+ usually converges within a second (an Alternate port takes over)':'802.1D waits on timers, up to ~50 s'}. Did the blocked port move?`),'amber'];
+  const r = R.roots[0];
+  return [L(`👑 ${r} 当选根桥（BID ${bidNum(r)} 最小）。每台非根交换机选一个紫色<b>根口</b>，每条链路选一个绿色<b>指定口</b>，橙色的口被${E.ver==='rstp'?'设为 Alternate（Discarding）':'阻塞'}。小蓝块是根桥每 2 秒发出的 BPDU。`,`👑 ${r} is the root (lowest BID, ${bidNum(r)}). Each non-root switch picks one purple <b>root port</b>, each link one green <b>designated port</b>, and orange ports are ${E.ver==='rstp'?'Alternate (discarding)':'blocked'}. The little blue tags are BPDUs sent every 2 seconds, originating at the root.`),''];
+}
+function electControls(){
+  let h = `<div class="ctl"><label>${L('拓扑','Topology')}</label><div class="seg">${Object.keys(TOPO).map(k => `<button data-topo="${k}" class="${E.topo===k?'sel':''}">${TX(TOPO[k].name)}</button>`).join('')}</div></div>`;
+  h += `<div class="ctl"><label>VLAN (PVST+)</label><div class="seg">${[10,20].map(v => `<button data-vlan="${v}" class="${E.vlan===v?'sel':''}">VLAN ${v}</button>`).join('')}</div></div>`;
+  h += `<div class="ctl"><label>${L('版本','Version')}</label><div class="seg"><button data-ver="rstp" class="${E.ver==='rstp'?'sel':''}">Rapid PVST+</button><button data-ver="stp" class="${E.ver==='stp'?'sel':''}">802.1D / PVST+</button></div></div>`;
+  h += `<div class="ctl" style="width:100%"><label>${L(`Priority（VLAN ${E.vlan}，只能选 4096 的倍数）`,`Priority (VLAN ${E.vlan}, multiples of 4096 only)`)}</label><div class="prio">${swIds().map(s => `<div class="p"><b>${s}</b><select data-prio="${s}">${PRIOS.map(p => `<option value="${p}" ${P(s)===p?'selected':''}>${p}</option>`).join('')}</select><span class="mini" data-rp="${s}">root primary</span><span class="mini" data-rs="${s}">secondary</span></div>`).join('')}</div></div>`;
+  h += `<div class="ctl"><label>${L('练习','Practice')}</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="b quiz ${E.quiz?'sel':''}" id="quizBtn">🎲 ${E.quiz ? L('换一题','New question') : L('考考我','Quiz me')}</button>${E.quiz ? `<button class="b go" id="revealBtn">💡 ${L('揭晓','Reveal')}</button><button class="b" id="exitQuiz">${L('退出','Exit')}</button>` : ''}</div></div>`;
+  h += `<div class="ctl"><label>${L('故障','Faults')}</label><div style="display:flex;gap:6px"><button class="b fault ${E.fault?'sel':''}" id="faultBtn">🔧 ${L('故障模式','Fault mode')}${E.fault ? ' ON' : ''}</button><button class="b" id="fixAll">${L('全部修好','Fix all')}${E.broken.size ? ` (${E.broken.size})` : ''}</button><button class="b" id="resetBtn">↺ ${L('重置','Reset')}</button></div></div>`;
+  $('ctlArea').innerHTML = h;
+  const q = s => $('ctlArea').querySelectorAll(s);
+  q('[data-topo]').forEach(b => b.onclick = () => { E.topo = b.dataset.topo; E.broken.clear(); E.sel = null; exitQuiz(); renderAll(); });
+  q('[data-vlan]').forEach(b => b.onclick = () => { E.vlan = +b.dataset.vlan; E.sel = null; renderAll(); });
+  q('[data-ver]').forEach(b => b.onclick = () => { E.ver = b.dataset.ver; renderAll(); });
+  q('[data-prio]').forEach(s => s.onchange = () => { E.prio[E.vlan][s.dataset.prio] = +s.value; renderAll(); });
+  q('[data-rp]').forEach(b => b.onclick = () => { const s = b.dataset.rp; elect(); const r = E.res.roots[0];
+    let p = 24576; if (r !== s && P(r) <= 24576) p = Math.max(0, P(r) - 4096); if (r === s) p = Math.min(P(s), 24576); E.prio[E.vlan][s] = p; renderAll(); });
+  q('[data-rs]').forEach(b => b.onclick = () => { E.prio[E.vlan][b.dataset.rs] = 28672; renderAll(); });
+  $('quizBtn').onclick = newQuiz;
+  const rv = $('revealBtn'); if (rv) rv.onclick = () => { E.revealed = true; renderAll(); };
+  const xq = $('exitQuiz'); if (xq) xq.onclick = () => { exitQuiz(); renderAll(); };
+  $('faultBtn').onclick = () => { E.fault = !E.fault; renderAll(); };
+  $('fixAll').onclick = () => { E.broken.clear(); renderAll(); };
+  $('resetBtn').onclick = () => { E.mac = {...MAC0}; E.prio = { 10:{SW1:32768,SW2:32768,SW3:32768,SW4:32768}, 20:{SW1:32768,SW2:32768,SW3:32768,SW4:32768} }; E.speed = {}; E.broken.clear(); E.sel = null; exitQuiz(); renderAll(); };
+}
+function exitQuiz(){ E.quiz = false; E.revealed = false; E.guess = {}; }
+function newQuiz(){
+  const tops = ['tri','sq','sqx','par'], pick = a => a[Math.floor(Math.random()*a.length)];
+  E.topo = pick(tops); E.broken.clear(); E.sel = null;
+  const macs = Object.values(MAC0).map(m => m.slice(0,10) + Math.floor(Math.random()*0xffff).toString(16).padStart(4,'0'));
+  swIds().forEach((s,i) => E.mac[s] = macs[i]);
+  const pp = [4096, 24576, 28672, 32768, 32768, 32768];
+  swIds().forEach(s => E.prio[E.vlan][s] = pick(pp));
+  links().forEach(l => E.speed[`${E.topo}:${l.id}`] = pick([100, 1000, 1000, 1000, 10000]));
+  E.quiz = true; E.revealed = false; E.guess = {}; renderAll();
+}
+
+// ================= ② timers =================
+const TM = { ver:'stp', ev:'indirect', t:0, playing:false };
+const SC = () => {
+  const d = TM.ver === 'stp';
+  const S = {
+    edge:    { name:['PC 插上接入口','PC plugs into an access port'], port:'SW3 Gi0/3 (→ PC)', down:null,
+      seg: d ? [['LIS',0,15],['LRN',15,30],['FWD',30,60]] : [['FWD',0,60]],
+      say: d ? ['802.1D：新口先 Listening 15 秒、Learning 15 秒，<b>30 秒</b>后才转发。PC 的 DHCP 可能已经超时。开 PortFast 就是 0 秒。','802.1D: a new port spends 15 s listening and 15 s learning, forwarding only after <b>30 s</b>. The PC\'s DHCP may already have timed out. PortFast makes it 0 s.'] : ['RSTP：配了 PortFast 的口就是<b>边缘口（Edge port）</b>，插上立刻 Forwarding。没配 PortFast 的话，RSTP 不知道对面是不是交换机，接终端的口也会先 Discarding，像 802.1D 一样等。','RSTP: a PortFast port is an <b>edge port</b> and forwards the instant it\'s plugged in. Without PortFast, RSTP can\'t tell a PC from a switch, so the port starts discarding and waits much like 802.1D.'] },
+    direct:  { name:['直接故障：自己的根口断了','Direct failure: my root port dies'], port:'SW3 Gi0/2 (→ SW2)', down:'13',
+      seg: d ? [['BLK',0,0.1],['LIS',0.1,15],['LRN',15,30],['FWD',30,60]] : [['DIS',0,0.1],['FWD',0.1,60]],
+      say: d ? ['SW3 自己的根口（→ SW1）断了，它马上知道，阻塞口变成新根口，但还是要走 Listening + Learning：<b>30 秒</b>。','SW3\'s own root port (→ SW1) died and it knows at once. The blocked port becomes the new root port but still walks through listening + learning: <b>30 s</b>.'] : ['RSTP：SW3 的 <b>Alternate</b> 口本来就是"备胎"，根口一断它<b>立刻</b>变成根口开始转发，几乎 0 秒。','RSTP: SW3\'s <b>Alternate</b> port was the spare all along. The moment the root port dies it becomes the root port and forwards, almost 0 s.'] },
+    indirect:{ name:['间接故障：上游别人的链路断了','Indirect failure: someone else\'s link dies'], port:'SW3 Gi0/2 (→ SW2)', down:'12',
+      seg: d ? [['BLK',0,20],['LIS',20,35],['LRN',35,50],['FWD',50,60]] : [['DIS',0,0.6],['FWD',0.6,60]],
+      say: d ? ['SW1–SW2 断了。SW3 自己的口都没断，它只是发现 SW2 发来的 BPDU 变"差"了（SW2 开始说自己是根）。802.1D 会忽略这种差的 BPDU，要等之前存的好 BPDU 老化，也就是 <b>Max Age 20 秒</b>，再 Listening 15 + Learning 15：一共 <b>50 秒</b>。','SW1–SW2 died. None of SW3\'s own ports went down; it just sees SW2\'s BPDUs turn "inferior" (SW2 now claims to be root). 802.1D ignores inferior BPDUs until the stored good one ages out, <b>Max Age 20 s</b>, then listening 15 + learning 15: <b>50 s</b> in total.'] : ['RSTP：SW3 收到 SW2 的"差" BPDU 马上处理，告诉 SW2"根在我这边"，再用 Proposal / Agreement 握手：<b>不到 1 秒</b>。','RSTP: SW3 acts on SW2\'s inferior BPDU immediately, tells SW2 "the root is over here", then shakes hands with Proposal / Agreement: <b>under a second</b>.'] },
+    silent:  { name:['BPDU 悄悄消失（链路没 down）','BPDUs silently vanish (link stays up)'], port:'SW3 Gi0/2 (→ SW2)', down:'12s',
+      seg: d ? [['BLK',0,20],['LIS',20,35],['LRN',35,50],['FWD',50,60]] : [['DIS',0,6],['FWD',6,60]],
+      say: d ? ['中间隔着一个媒体转换器，链路灯一直亮着，但 BPDU 过不来了。802.1D 只能等 <b>Max Age 20 秒</b> + 30 秒 = <b>50 秒</b>。','A media converter sits in the middle: the link light stays on but BPDUs stop. 802.1D can only wait <b>Max Age 20 s</b> + 30 s = <b>50 s</b>.'] : ['RSTP 的快速老化：<b>连续 3 个 Hello（3 × 2 = 6 秒）</b>收不到 BPDU，就认定信息失效，不用等 20 秒的 Max Age。<b>约 6 秒</b>。（如果这是单向链路，这里就该用 Loop Guard，见第 ③ 个标签。）','RSTP fast aging: <b>3 missed Hellos (3 × 2 = 6 s)</b> and the info is declared stale; no 20 s Max Age wait. <b>About 6 s.</b> (If this is a unidirectional link, that\'s Loop Guard\'s job; see tab ③.)'] },
+  };
+  return S;
+};
+const STC = { BLK:'#ea580c', DIS:'#ea580c', LIS:'#f59e0b', LRN:'#3b82f6', FWD:'#16a34a' };
+const STN = { BLK:['Blocking','Blocking'], DIS:['Discarding','Discarding'], LIS:['Listening','Listening'], LRN:['Learning','Learning'], FWD:['Forwarding','Forwarding'] };
+function tmState(S, t){ const s = S.seg.find(([,a,b]) => t >= a && t < b) || S.seg[S.seg.length-1]; return s[0]; }
+function drawTimer(t){
+  sizeCanvas(); const S = SC()[TM.ev], ft = S.seg.find(s => s[0] === 'FWD')[1];
+  // mini topology
+  const N = { SW1:[220,70], SW2:[110,210], SW3:[330,210] };
+  const lk = [['SW1','SW2','12'],['SW1','SW3','13'],['SW2','SW3','23']];
+  lk.forEach(([a,b,id]) => { const A = N[a], B = N[b], dead = S.down && S.down.startsWith(id) && TM.t > 0; ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = dead ? (S.down.endsWith('s') ? '#fbbf24' : '#fca5a5') : '#94a3b8'; if (dead) ctx.setLineDash([7,6]); ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.stroke(); ctx.restore(); if (dead) text(S.down.endsWith('s') ? '🔇' : '✖', (A[0]+B[0])/2, (A[1]+B[1])/2, 18, '#dc2626'); });
+  if (TM.ev === 'edge'){ ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(330,210); ctx.lineTo(430,290); ctx.stroke(); ctx.restore(); rr(400,272,70,36,8); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.stroke(); text('💻 PC', 435, 290, 13); }
+  Object.entries(N).forEach(([id,[x,y]]) => { rr(x-50,y-20,100,40,9); ctx.fillStyle = id === 'SW1' ? '#fef9c3' : '#fff'; ctx.fill(); ctx.strokeStyle = id === 'SW1' ? '#ca8a04' : '#0d9488'; ctx.lineWidth = 2; ctx.stroke(); text(`${id === 'SW1' ? '👑 ' : ''}${id}`, x, y, 14, '#111827', 'center', '800'); });
+  const st = tmState(S, TM.t), led = TM.ev === 'edge' ? [400,262] : [272,210];
+  ctx.beginPath(); ctx.arc(led[0], led[1], 12, 0, Math.PI*2); ctx.fillStyle = STC[st]; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+  pill(TX(STN[st]), led[0], led[1] + 26, STC[st], '#fff', 11.5);
+  // big clock
+  text(`t = ${TM.t.toFixed(1)} s`, 760, 80, 40, '#111827', 'center', '800');
+  text(TM.t >= ft ? L('✅ 恢复转发','✅ forwarding again') : L('⛔ 这个口还不能转发','⛔ this port can\'t forward yet'), 760, 130, 17, TM.t >= ft ? '#16a34a' : '#dc2626', 'center', '800');
+  text(`${TM.ver === 'stp' ? '802.1D' : 'RSTP'} · ${TX(S.name)}`, 760, 165, 14, '#6b7280');
+  // timeline
+  const x0 = 120, x1 = 1060, y0 = 350, X = s => x0 + (x1-x0)*s/60;
+  text(L('端口状态','Port state'), 60, y0 + 18, 13, '#334155', 'center', '700'); mono(S.port, 60, y0 + 38, 10, '#64748b');
+  S.seg.forEach(([s,a,b]) => { const w = Math.max(3, X(b) - X(a)); rr(X(a), y0, w, 36, 4); ctx.fillStyle = STC[s]; ctx.globalAlpha = .88; ctx.fill(); ctx.globalAlpha = 1; if (w > 70) text(TX(STN[s]), X(a) + w/2, y0 + 18, 13, '#fff', 'center', '800'); });
+  text(L('业务','Traffic'), 60, y0 + 78, 13, '#334155', 'center', '700');
+  if (ft > 0){ rr(X(0), y0 + 60, Math.max(3, X(ft) - X(0)), 36, 4); ctx.fillStyle = '#fee2e2'; ctx.fill(); if (X(ft)-X(0) > 110) text(L(`中断 ${ft < 1 ? '< 1' : ft} 秒`,`down ${ft < 1 ? '< 1' : ft} s`), X(0) + (X(ft)-X(0))/2, y0 + 78, 13, '#991b1b', 'center', '800'); }
+  rr(X(ft), y0 + 60, X(60) - X(ft), 36, 4); ctx.fillStyle = '#dcfce7'; ctx.fill(); text(L('正常','normal'), (X(ft) + X(60))/2, y0 + 78, 13, '#166534', 'center', '800');
+  for (let s=0;s<=60;s+=5){ ctx.fillStyle = '#94a3b8'; ctx.fillRect(X(s), y0 + 104, 1, 8); mono(`${s}s`, X(s), y0 + 124, 10.5, '#64748b'); }
+  if (TM.ver === 'stp' && ['indirect','silent'].includes(TM.ev)){ [[0,20,'Max Age 20'],[20,35,'Fwd Delay 15'],[35,50,'Fwd Delay 15']].forEach(([a,b,lab]) => { ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(a)+2, y0 - 12); ctx.lineTo(X(b)-2, y0 - 12); ctx.stroke(); text(lab, (X(a)+X(b))/2, y0 - 24, 11.5, '#334155', 'center', '700'); }); }
+  if (TM.ver === 'stp' && TM.ev !== 'indirect' && TM.ev !== 'silent'){ [[S.seg.find(s=>s[0]==='LIS')[1],15],[S.seg.find(s=>s[0]==='LRN')[1],15]].forEach(([a,len]) => { ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(a)+2, y0 - 12); ctx.lineTo(X(a+len)-2, y0 - 12); ctx.stroke(); text('Fwd Delay 15', X(a+len/2), y0 - 24, 11.5, '#334155', 'center', '700'); }); }
+  if (TM.ver === 'rstp' && TM.ev === 'silent'){ ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(0)+2, y0 - 12); ctx.lineTo(X(6)-2, y0 - 12); ctx.stroke(); text('3 × Hello = 6', X(3) + 30, y0 - 24, 11.5, '#334155', 'center', '700'); }
+  const cx = X(Math.min(60, TM.t)); ctx.fillStyle = '#111827'; ctx.fillRect(cx-1.5, y0 - 8, 3, 112); ctx.beginPath(); ctx.moveTo(cx-7, y0-14); ctx.lineTo(cx+7, y0-14); ctx.lineTo(cx, y0-4); ctx.fill();
+}
+function tickTimer(dt){ if (!TM.playing) return; TM.t += dt*4; if (TM.t >= 60){ TM.t = 60; TM.playing = false; renderAll(); } }
+
+// ================= ③ guards =================
+const GD = { sc:'bg', on:false, step:-1, playing:false, acc:0 };
+const GSC = {
+  pf: { name:['PortFast','PortFast'], feat:['开 PortFast','PortFast on'], cmd:'spanning-tree portfast',
+    nodes:{ ACC:[550,150,'🔀','ACC-SW'], PC:[550,430,'💻','PC'] }, links:{ L1:['ACC','Fa0/5','PC','NIC'] } },
+  bg: { name:['BPDU Guard','BPDU Guard'], feat:['开 BPDU Guard','BPDU Guard on'], cmd:'spanning-tree bpduguard enable',
+    nodes:{ CORE:[550,80,'🏛️','CORE (24576)'], ACC:[550,260,'🔀','ACC-SW (32768)'], RG:[830,450,'🧰',L('员工自带交换机 (0)','Desk switch (0)')], PC:[260,450,'💻','PC'] }, links:{ L1:['CORE','Gi1/0/1','ACC','Gi0/1'], L2:['ACC','Fa0/7','RG','Gi0/1'], L3:['ACC','Fa0/5','PC','NIC'] } },
+  rg: { name:['Root Guard','Root Guard'], feat:['开 Root Guard','Root Guard on'], cmd:'spanning-tree guard root',
+    nodes:{ CORE:[550,80,'🏛️','CORE (24576)'], A1:[260,270,'🔀','ACC-1'], A2:[840,270,'🔀','ACC-2'], PT:[840,470,'🏭',L('厂商的交换机 (0)','Vendor switch (0)')] }, links:{ L1:['CORE','Gi1/0/1','A1','Gi0/1'], L2:['CORE','Gi1/0/2','A2','Gi0/1'], L3:['A1','Gi0/2','A2','Gi0/2'], L4:['A2','Gi0/24','PT','Gi0/1'] } },
+  lg: { name:['Loop Guard','Loop Guard'], feat:['开 Loop Guard','Loop Guard on'], cmd:'spanning-tree guard loop',
+    nodes:{ SW1:[550,80,'👑','SW1 (root)'], SW2:[240,420,'🔀','SW2'], SW3:[860,420,'🔀','SW3'] }, links:{ L1:['SW1','Gi0/1','SW2','Gi0/1'], L2:['SW1','Gi0/2','SW3','Gi0/1'], L3:['SW2','Gi0/2','SW3','Gi0/2'] } },
+};
+function gEvents(){
+  const on = GD.on, sc = GD.sc;
+  const base = { pf:{ 'L1:a':'down' }, bg:{ 'L1:a':'FWD','L1:b':'FWD','L3:a':'FWD','L2:a':'down' }, rg:{ 'L1:a':'FWD','L1:b':'FWD','L2:a':'FWD','L2:b':'FWD','L3:a':'FWD','L3:b':'ALT','L4:a':'FWD','L4:b':'down' }, lg:{ 'L1:a':'FWD','L1:b':'FWD','L2:a':'FWD','L2:b':'FWD','L3:a':'FWD','L3:b':'ALT' } }[sc];
+  const root0 = { pf:null, bg:'CORE', rg:'CORE', lg:'SW1' }[sc];
+  let ev = [];
+  if (sc === 'pf') ev = on ? [
+    { t:'0 s', set:{'L1:a':'FWD'}, say:['PC 开机，网线插上。PortFast 口（RSTP 里叫边缘口）<b>立刻 Forwarding</b>。','The PC boots and links up. A PortFast port (an edge port in RSTP) <b>forwards immediately</b>.'], log:'%LINK-3-UPDOWN: Interface FastEthernet0/5, changed state to up' },
+    { t:'2 s', set:{}, say:['PC 发 DHCP Discover，直接通过，马上拿到 IP。✅','The PC sends a DHCP Discover; it goes straight through and an IP arrives at once. ✅'], ok:true, log:'DHCP: 10.10.10.57 assigned' },
+    { t:L('提醒','Note'), set:{}, say:['PortFast 只能用在接<b>终端</b>的口上（电脑、打印机、AP）。接交换机的口开 PortFast，可能一插上就是环路。所以 PortFast 总是和 BPDU Guard 一起配。','PortFast belongs only on ports to <b>end devices</b> (PCs, printers, APs). On a port to a switch it can create a loop the moment it\'s plugged in. That\'s why PortFast is always paired with BPDU Guard.'], ok:true } ] : [
+    { t:'0 s', set:{'L1:a':'LIS'}, say:['PC 开机，网线插上。没有 PortFast，端口进入 <b>Listening</b>。','The PC boots and links up. Without PortFast the port enters <b>listening</b>.'], log:'%LINK-3-UPDOWN: Interface FastEthernet0/5, changed state to up' },
+    { t:'2 s', set:{}, say:['PC 发 DHCP Discover……端口还不转发，<b>被丢了</b>。PC 继续重试。','The PC sends a DHCP Discover… the port isn\'t forwarding, so it\'s <b>dropped</b>. The PC keeps retrying.'], bad:true },
+    { t:'15 s', set:{'L1:a':'LRN'}, say:['15 秒后进入 <b>Learning</b>：开始学 MAC，但还是不转发。','After 15 s: <b>learning</b>. It learns MACs but still doesn\'t forward.'] },
+    { t:'30 s', set:{'L1:a':'FWD'}, say:['30 秒后终于 <b>Forwarding</b>。如果 PC 的 DHCP 已经放弃，它会给自己配一个 169.254.x.x，用户只看到"网络不能用"。打开 PortFast 再试一次。','After 30 s it finally <b>forwards</b>. If the PC\'s DHCP already gave up, it self-assigns 169.254.x.x and the user just sees "no network". Turn PortFast on and try again.'], bad:true } ];
+  if (sc === 'bg') ev = on ? [
+    { t:'0 s', set:{'L2:a':'FWD'}, say:['员工把自己带的交换机插进桌下的网口 Fa0/7（PortFast 口），立刻 Forwarding。','An employee plugs a switch from home into desk port Fa0/7 (a PortFast port), which forwards immediately.'], log:'%LINK-3-UPDOWN: Interface FastEthernet0/7, changed state to up' },
+    { t:'0.5 s', set:{'L2:a':'ERR'}, say:['那台交换机发出 BPDU（还说自己 priority 0，想当根）。BPDU Guard：这个口<b>收到任何 BPDU</b> 就 → <b>err-disabled</b>，整个口关掉。✅ 网络完全没受影响。','That switch sends a BPDU (claiming priority 0, wanting to be root). BPDU Guard: <b>any BPDU</b> on this port → <b>err-disabled</b>, the whole port shuts. ✅ The network is untouched.'], ok:true, log:'%SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port Fa0/7 with BPDU Guard enabled. Disabling port.\n%PM-4-ERR_DISABLE: bpduguard error detected on Fa0/7, putting Fa0/7 in err-disable state' },
+    { t:L('之后','Later'), set:{}, say:['怎么恢复？拔掉那台交换机，然后 <code>shutdown</code> / <code>no shutdown</code>；或者提前配 <code>errdisable recovery cause bpduguard</code> 让它定时自动恢复。','How to recover? Remove the switch, then <code>shutdown</code> / <code>no shutdown</code>; or configure <code>errdisable recovery cause bpduguard</code> in advance so it recovers on a timer.'], ok:true } ] : [
+    { t:'0 s', set:{'L2:a':'FWD'}, say:['员工把自己带的交换机插进桌下的网口 Fa0/7（PortFast 口），立刻 Forwarding。','An employee plugs a switch from home into desk port Fa0/7 (a PortFast port), which forwards immediately.'], log:'%LINK-3-UPDOWN: Interface FastEthernet0/7, changed state to up' },
+    { t:'0.5 s', set:{}, say:['那台交换机发出 BPDU："我是根，priority <b>0</b>"。没有 BPDU Guard，Fa0/7 失去 PortFast 身份，变成普通 STP 口，<b>接受了这个更优的 BPDU</b>。','That switch sends a BPDU: "I\'m the root, priority <b>0</b>". Without BPDU Guard, Fa0/7 loses its PortFast status, becomes a normal STP port and <b>accepts the superior BPDU</b>.'], bad:true },
+    { t:'1 s', set:{'L2:a':'FWD','L1:a':'FWD','L1:b':'FWD'}, root:'RG', say:['💥 全网根桥变成了<b>桌子底下那台交换机</b>！ACC-SW 的根口变成 Fa0/7，CORE 的根口变成往下的口。整棵树围着一台 100M 的小交换机重新长，流量路径全乱了。','💥 The root bridge for the whole network is now <b>the switch under a desk</b>! ACC-SW\'s root port becomes Fa0/7 and CORE\'s root port points downward. The whole tree regrows around a little 100M switch and every traffic path changes.'], bad:true, log:'%SPANTREE-5-ROOTCHANGE: Root Changed for vlan 10: New Root Port is FastEthernet0/7. New Root Mac Address is 0011.2233.4455' },
+    { t:L('修法','Fix'), set:{}, say:['所有接终端的口都应该：<code>spanning-tree portfast</code> + <code>spanning-tree bpduguard enable</code>（或全局 <code>spanning-tree portfast bpduguard default</code>）。打开 BPDU Guard 再试一次。','Every end-device port should have <code>spanning-tree portfast</code> + <code>spanning-tree bpduguard enable</code> (or global <code>spanning-tree portfast bpduguard default</code>). Turn BPDU Guard on and try again.'], bad:true } ];
+  if (sc === 'rg') ev = on ? [
+    { t:'0 s', set:{'L4:b':'FWD'}, say:['ACC-2 的 Gi0/24 接到厂商的交换机（trunk，不是 PortFast 口，所以不能用 BPDU Guard，正常的 BPDU 要能收）。','ACC-2 Gi0/24 connects to a vendor\'s switch (a trunk, not a PortFast port, so BPDU Guard won\'t do: normal BPDUs must be allowed).'], log:'%LINK-3-UPDOWN: Interface GigabitEthernet0/24, changed state to up' },
+    { t:'1 s', set:{'L4:a':'INC'}, say:['厂商交换机发来 <b>更优</b>的 BPDU（priority 0）。Root Guard：这个口<b>不允许</b>通往根桥 → <b>root-inconsistent</b>（阻塞）。CORE 还是根桥。✅','The vendor switch sends a <b>superior</b> BPDU (priority 0). Root Guard: the root may <b>never</b> be through this port → <b>root-inconsistent</b> (blocked). CORE stays root. ✅'], ok:true, log:'%SPANTREE-2-ROOTGUARD_BLOCK: Root guard blocking port GigabitEthernet0/24 on VLAN0010.' },
+    { t:L('之后','Later'), set:{'L4:a':'FWD'}, say:['厂商把 priority 改回去，更优 BPDU 不再出现 → 端口<b>自动恢复</b>。这是和 BPDU Guard 最大的区别：Root Guard 只挡"更优"的 BPDU，而且自动恢复；BPDU Guard 挡<b>任何</b> BPDU，而且 err-disable 要人工恢复。','The vendor fixes their priority; superior BPDUs stop → the port <b>recovers automatically</b>. That\'s the key difference from BPDU Guard: Root Guard only blocks <i>superior</i> BPDUs and recovers by itself; BPDU Guard blocks <b>any</b> BPDU and err-disable needs a manual fix.'], ok:true, log:'%SPANTREE-2-ROOTGUARD_UNBLOCK: Root guard unblocking port GigabitEthernet0/24 on VLAN0010.' } ] : [
+    { t:'0 s', set:{'L4:b':'FWD'}, say:['ACC-2 的 Gi0/24 接到厂商的交换机（trunk）。','ACC-2 Gi0/24 connects to a vendor\'s switch (a trunk).'], log:'%LINK-3-UPDOWN: Interface GigabitEthernet0/24, changed state to up' },
+    { t:'1 s', set:{'L2:b':'FWD','L3:b':'FWD','L3:a':'FWD','L1:b':'ALT'}, root:'PT', say:['厂商交换机的 priority 是 0，BPDU 更优 → <b>它成了根桥</b>！ACC-2 的根口变成 Gi0/24，CORE 不再是根，阻塞口也换了位置。公司的网络现在绕着别人的设备转。','The vendor switch has priority 0, so its BPDU is superior → <b>it becomes the root</b>! ACC-2\'s root port becomes Gi0/24, CORE is no longer root, and the blocked ports move. Your network now pivots around someone else\'s box.'], bad:true, log:'%SPANTREE-5-ROOTCHANGE: Root Changed for vlan 10: New Root Port is GigabitEthernet0/24.' },
+    { t:L('修法','Fix'), set:{}, say:['在"根桥永远不应该出现在这边"的口上配 <code>spanning-tree guard root</code>：通常是汇聚 / 核心往下连的口、连别人网络的口。打开 Root Guard 再试一次。','On ports where the root should never appear, configure <code>spanning-tree guard root</code>: typically distribution / core downlinks and ports to other parties\' networks. Turn Root Guard on and try again.'], bad:true } ];
+  if (sc === 'lg') ev = on ? [
+    { t:'0 s', set:{}, uni:true, say:['SW2 → SW3 方向的那根光纤坏了（单向链路）：SW3 的 Gi0/2 再也收不到 SW2 的 BPDU，但 SW3 → SW2 方向还是好的，链路灯也亮着。','The SW2 → SW3 fiber strand fails (a unidirectional link): SW3 Gi0/2 stops hearing SW2\'s BPDUs, yet SW3 → SW2 still works and the link light stays on.'] },
+    { t:'6 s', set:{'L3:b':'INC'}, uni:true, say:['3 个 Hello 没收到。Loop Guard：这个口<b>本来应该收到 BPDU</b>（它是 Alternate），突然收不到 → 不是变成 DP 去转发，而是 <b>loop-inconsistent</b>，继续阻塞。✅ 没有环路。','3 Hellos missed. Loop Guard: this port <b>should be hearing BPDUs</b> (it\'s an Alternate) and suddenly isn\'t → instead of becoming a forwarding DP it goes <b>loop-inconsistent</b> and stays blocked. ✅ No loop.'], ok:true, log:'%SPANTREE-2-LOOPGUARD_BLOCK: Loop guard blocking port GigabitEthernet0/2 on VLAN0010.' },
+    { t:L('之后','Later'), set:{}, uni:true, say:['光纤修好、BPDU 回来后，端口自动恢复。另一个工具 <b>UDLD</b>（aggressive 模式）能在物理层直接发现单向链路并 err-disable 它。','Once the fiber is fixed and BPDUs return, the port recovers on its own. Another tool, <b>UDLD</b> (aggressive mode), detects unidirectional links at the physical layer and err-disables them.'], ok:true } ] : [
+    { t:'0 s', set:{}, uni:true, say:['SW2 → SW3 方向的那根光纤坏了（单向链路）：SW3 的 Gi0/2 再也收不到 SW2 的 BPDU，但链路灯还亮着。','The SW2 → SW3 fiber strand fails (a unidirectional link): SW3 Gi0/2 stops hearing SW2\'s BPDUs, yet the link light stays on.'] },
+    { t:'6 s', set:{'L3:b':'PDIS'}, uni:true, say:['3 个 Hello 没收到 → SW3 的旧信息老化作废，Gi0/2 变成 <b>DP</b>，发 Proposal 想快速转发。可是 SW2 的回复走的正是坏掉的那个方向，<b>Agreement 永远到不了</b>。所以还不能转发，只能退回慢速模式：Discarding 15 秒 → Learning 15 秒。','3 Hellos missed → SW3\'s old info ages out and Gi0/2 becomes a <b>DP</b>, sending a Proposal to forward quickly. But SW2\'s reply travels the broken direction, so <b>the Agreement never arrives</b>. It can\'t forward yet and falls back to the slow path: discarding 15 s → learning 15 s.'], bad:true },
+    { t:'21 s', set:{'L3:b':'LRN'}, uni:true, say:['Forward Delay 15 秒到了 → <b>Learning</b>。还没转发，但离出事只剩 15 秒。','Forward Delay (15 s) expires → <b>learning</b>. Not forwarding yet, but trouble is 15 s away.'], bad:true },
+    { t:'36 s', set:{'L3:b':'FWD'}, uni:true, storm:true, say:['又过 15 秒 → SW3 的 Gi0/2 开始 <b>Forwarding</b>。可 SW2 那端本来就在转发 → 环路 SW1 → SW3 → SW2 → SW1 出现，<b>广播风暴</b>！💥','Another 15 s → SW3 Gi0/2 starts <b>forwarding</b>. SW2\'s end was forwarding all along → a loop SW1 → SW3 → SW2 → SW1 appears: a <b>broadcast storm</b>! 💥'], bad:true, log:'%SW_MATM-4-MACFLAP_NOTIF: Host 00a1.b2c3.0909 in vlan 10 is flapping between port Gi0/1 and port Gi0/2' },
+    { t:L('修法','Fix'), set:{}, uni:true, storm:true, say:['在 Alternate / 根口上配 <code>spanning-tree guard loop</code>（或全局 <code>spanning-tree loopguard default</code>）。打开 Loop Guard 再试一次。','Configure <code>spanning-tree guard loop</code> on root / alternate ports (or global <code>spanning-tree loopguard default</code>). Turn Loop Guard on and try again.'], bad:true } ];
+  return { base, root0, ev };
+}
+function gState(){
+  const { base, root0, ev } = gEvents(); const st = { ...base }; let root = root0, storm = false, uni = false;
+  for (let i=0;i<=GD.step && i<ev.length;i++){ Object.assign(st, ev[i].set); if (ev[i].root) root = ev[i].root; storm = !!ev[i].storm; uni = !!ev[i].uni; }
+  return { st, root, storm, uni, ev };
+}
+const LED = { FWD:['#16a34a','FWD'], PDIS:['#f59e0b','DP·DIS'], ALT:['#ea580c','BLK'], LIS:['#f59e0b','LIS'], LRN:['#3b82f6','LRN'], ERR:['#dc2626','err-dis'], INC:['#b91c1c','inconsist'], down:['#cbd5e1','down'] };
+function drawGuard(t){
+  sizeCanvas(); const S = GSC[GD.sc], { st, root, storm, uni } = gState();
+  Object.entries(S.links).forEach(([id,[a,pa,b,pb]]) => {
+    const A = S.nodes[a], B = S.nodes[b], sa = st[`${id}:a`], sb = st[`${id}:b`];
+    const dead = sa === 'down' || sb === 'down', blk = [sa,sb].some(s => ['ALT','ERR','INC'].includes(s));
+    ctx.save(); ctx.lineWidth = 5; ctx.strokeStyle = dead ? '#e2e8f0' : blk ? '#fdba74' : '#94a3b8'; if (blk || dead) ctx.setLineDash([9,7]);
+    if (uni && id === 'L3'){ ctx.strokeStyle = '#fbbf24'; }
+    ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.stroke(); ctx.restore();
+    if (uni && id === 'L3'){ const mx = (A[0]+B[0])/2, my = (A[1]+B[1])/2; pill(L('SW2→SW3 方向断了','SW2→SW3 strand dead'), mx, my - 22, '#fef3c7', '#92400e', 11); text('→ ✖', mx, my, 16, '#dc2626', 'center', '800'); }
+    [['a',A,B,pa,sa],['b',B,A,pb,sb]].forEach(([side,F,T2,pn,s]) => { if (!s) return; const dx = T2[0]-F[0], dy = T2[1]-F[1], d = Math.hypot(dx,dy), ex = Math.min(Math.abs(dx) > .01 ? 95/Math.abs(dx) : 1e9, Math.abs(dy) > .01 ? 28/Math.abs(dy) : 1e9)*d + 34, x = F[0] + dx/d*ex, y = F[1] + dy/d*ex, [c,lab] = LED[s];
+      ctx.beginPath(); ctx.arc(x,y,10,0,Math.PI*2); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      mono(pn, x, y - 20, 10.5, '#475569'); pill(lab, x, y + 21, c, '#fff', 10); });
+  });
+  if (storm){ const pts = [S.nodes.SW1, S.nodes.SW3, S.nodes.SW2]; for (let k=0;k<26;k++){ const p = ((t*1.6 + k/26) % 1)*3, i = Math.floor(p), f = p - i, A = pts[i%3], B = pts[(i+1)%3]; ctx.beginPath(); ctx.arc(A[0] + (B[0]-A[0])*f + Math.sin(k)*8, A[1] + (B[1]-A[1])*f + Math.cos(k)*8, 5, 0, Math.PI*2); ctx.fillStyle = '#ef4444'; ctx.fill(); }
+    pill(L('🌀 广播风暴：帧在环里无限转圈，CPU 100%','🌀 Broadcast storm: frames circle forever, CPU at 100%'), 550, 250, '#fee2e2', '#991b1b', 14); }
+  Object.entries(S.nodes).forEach(([id,[x,y,ic,lab]]) => { const isR = root === id, w = 190, h = 56; rr(x-w/2, y-h/2, w, h, 11); ctx.fillStyle = isR ? '#fef9c3' : '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = isR ? '#ca8a04' : ['RG','PT'].includes(id) ? '#dc2626' : '#0d9488'; ctx.stroke(); text(`${isR ? '👑' : ic} ${TX(lab)}`, x, y, 14, '#111827', 'center', '800'); });
+  if (GD.step < 0) pill(L('按 ▶ 开始','Press ▶ Start'), 550, 520, '#F2F2F0', '#141414', 14);
+}
+function tickGuard(dt){ if (!GD.playing) return; GD.acc += dt; if (GD.acc > 2.6){ GD.acc = 0; const n = gEvents().ev.length; if (GD.step < n-1){ GD.step++; renderAll(); } else { GD.playing = false; renderAll(); } } }
+
+// ================= panels per tab =================
+function renderAll(){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('sel', t.dataset.t === tab));
+  document.title = L('STP 生成树实验室 · CCNA 互动实验室','STP Lab · CCNA Interactive Lab');
+  if (tab === 'elect'){
+    elect(); electControls(); const [m,c] = electNarr(); $('narr').innerHTML = m; $('narr').className = 'narr ' + c;
+    $('legend').innerHTML = `<span><i style="background:${ROLEC.RP}"></i>${L('根口 RP（Forwarding）','Root port RP (forwarding)')}</span><span><i style="background:${ROLEC.DP}"></i>${L('指定口 DP（Forwarding）','Designated port DP (forwarding)')}</span><span><i style="background:${ROLEC.ALT}"></i>${E.ver==='rstp'?L('Alternate（Discarding）','Alternate (discarding)'):L('Blocking','Blocking')}</span>`;
+    $('hint').innerHTML = L('提示：点链路中间的标签换带宽（10M → 100M → 1G → 10G）；打开"🔧 故障模式"后点链路或交换机就把它弄坏。','Tip: click a link\'s label to change its speed (10M → 100M → 1G → 10G). With "🔧 Fault mode" on, clicking a link or switch breaks it.');
+    $('info').innerHTML = electInfo(); $('rightTitle').innerHTML = E.quiz ? `🎯 ${L('得分','Score')}` : `📊 ${L('选举过程','How the election went')}`; $('right').innerHTML = electRight();
+  } else if (tab === 'timer'){
+    const Sx = SC(), S = Sx[TM.ev];
+    $('ctlArea').innerHTML = `<div class="ctl"><label>${L('版本','Version')}</label><div class="seg"><button data-tv="stp" class="${TM.ver==='stp'?'sel':''}">802.1D / PVST+</button><button data-tv="rstp" class="${TM.ver==='rstp'?'sel':''}">RSTP / Rapid PVST+</button></div></div><div class="ctl"><label>${L('发生了什么','What happens')}</label><div class="seg">${Object.keys(Sx).map(k => `<button data-te="${k}" class="${TM.ev===k?'sel':''}">${TX(Sx[k].name)}</button>`).join('')}</div></div><div class="ctl"><label>${L('播放','Play')}</label><div style="display:flex;gap:6px"><button class="b go" id="tPlay">${TM.playing ? '⏸' : '▶'} ${L('播放（4 倍速）','Play (4×)')}</button><button class="b" id="tReset">↺</button></div></div>`;
+    $('ctlArea').querySelectorAll('[data-tv]').forEach(b => b.onclick = () => { TM.ver = b.dataset.tv; TM.t = 0; TM.playing = true; renderAll(); });
+    $('ctlArea').querySelectorAll('[data-te]').forEach(b => b.onclick = () => { TM.ev = b.dataset.te; TM.t = 0; TM.playing = true; renderAll(); });
+    $('tPlay').onclick = () => { if (TM.t >= 60) TM.t = 0; TM.playing = !TM.playing; renderAll(); };
+    $('tReset').onclick = () => { TM.t = 0; TM.playing = false; renderAll(); };
+    $('narr').innerHTML = TX(S.say); $('narr').className = 'narr ' + (S.seg.find(s => s[0]==='FWD')[1] >= 20 ? 'warn' : S.seg.find(s => s[0]==='FWD')[1] >= 5 ? 'amber' : 'ok');
+    $('legend').innerHTML = Object.keys(STC).filter(k => TM.ver === 'stp' ? k !== 'DIS' : !['BLK','LIS'].includes(k)).map(k => `<span><i style="background:${STC[k]}"></i>${TX(STN[k])}</span>`).join('');
+    $('hint').innerHTML = L('提示：同一个故障，切换 802.1D / RSTP 对比。四个场景里最该记住的是"间接故障 802.1D = 50 秒"。','Tip: compare the same failure under 802.1D and RSTP. The one to remember: "indirect failure under 802.1D = 50 s".');
+    $('info').innerHTML = `<h3>⏱️ ${L('三个计时器','The three timers')}</h3><table><tr><th>${L('计时器','Timer')}</th><th>${L('默认','Default')}</th><th>${L('干什么','Job')}</th></tr><tr><td>Hello</td><td>2 s</td><td>${L('根桥多久发一次 BPDU','How often the root sends BPDUs')}</td></tr><tr><td>Max Age</td><td>20 s</td><td>${L('802.1D：存的 BPDU 多久收不到新的就作废（RSTP 改成 3 × Hello = 6 s）','802.1D: how long a stored BPDU lasts without a refresh (RSTP: 3 × Hello = 6 s)')}</td></tr><tr><td>Forward Delay</td><td>15 s</td><td>${L('Listening 和 Learning 各待多久','Time spent in listening and in learning')}</td></tr></table><p style="font-size:14px">${L('<b>为什么 Learning 不能省？</b>先学 15 秒 MAC 再转发，可以少一点"不知道往哪发就全部泛洪"。<b>为什么 Listening 不能省？</b>那段时间在确认自己不会造成环路。','<b>Why not skip learning?</b> Learning MACs for 15 s first means less "flood everything because I don\'t know where it goes". <b>Why not skip listening?</b> That\'s when the port confirms it won\'t create a loop.')}</p>`;
+    $('rightTitle').innerHTML = `📊 ${L('四种情况对比','All four cases')}`;
+    const all = (v) => { const keep = TM.ver; TM.ver = v; const r = SC(); TM.ver = keep; return r; }, d = all('stp'), r = all('rstp');
+    $('right').innerHTML = `<table><tr><th></th><th>802.1D</th><th>RSTP</th></tr>${Object.keys(d).map(k => { const f = x => { const v = x[k].seg.find(s=>s[0]==='FWD')[1]; return v < 1 ? (v === 0 ? '0 s' : '< 1 s') : v + ' s'; }; return `<tr class="${k===TM.ev?'win':''}"><td>${TX(d[k].name)}</td><td>${f(d)}</td><td>${f(r)}</td></tr>`; }).join('')}</table><p style="font-size:13.5px;color:#6b7280">${L('边缘口那一行假设配了 PortFast（RSTP）；802.1D 没配 PortFast。','The edge row assumes PortFast under RSTP and no PortFast under 802.1D.')}</p>`;
+  } else {
+    const S = GSC[GD.sc], { ev } = gState();
+    $('ctlArea').innerHTML = `<div class="ctl"><label>${L('场景','Scenario')}</label><div class="seg">${Object.keys(GSC).map(k => `<button data-gs="${k}" class="${GD.sc===k?'sel':''}">${TX(GSC[k].name)}</button>`).join('')}</div></div><div class="ctl"><label>${L('开关','Switch')}</label><div class="seg"><button data-gon="0" class="${!GD.on?'sel':''}">${L('关','Off')}</button><button data-gon="1" class="${GD.on?'sel':''}">${TX(S.feat)}</button></div></div><div class="ctl"><label>${L('播放','Play')}</label><div style="display:flex;gap:6px"><button class="b go" id="gPlay">▶ ${L('开始','Start')}</button><button class="b" id="gNext">⏭ ${L('下一步','Next')}</button></div></div>`;
+    $('ctlArea').querySelectorAll('[data-gs]').forEach(b => b.onclick = () => { GD.sc = b.dataset.gs; GD.on = false; GD.step = -1; GD.playing = false; renderAll(); });
+    $('ctlArea').querySelectorAll('[data-gon]').forEach(b => b.onclick = () => { GD.on = b.dataset.gon === '1'; GD.step = -1; GD.playing = false; renderAll(); });
+    $('gPlay').onclick = () => { GD.step = 0; GD.acc = 0; GD.playing = true; renderAll(); };
+    $('gNext').onclick = () => { GD.playing = false; if (GD.step < ev.length - 1) GD.step++; renderAll(); };
+    const e = ev[GD.step];
+    $('narr').innerHTML = e ? `<b>[t = ${e.t}]</b> ${TX(e.say)}` : { pf:L('PC 插到一个接入口上。没有 PortFast 要等多久才能上网？','A PC plugs into an access port. Without PortFast, how long until it\'s online?'), bg:L('员工从家里带来一台交换机，插在桌下的网口上。','An employee brings a switch from home and plugs it into a desk port.'), rg:L('ACC-2 连着一个厂商的交换机，对方不小心把 priority 配成了 0。','ACC-2 links to a vendor\'s switch, which was accidentally set to priority 0.'), lg:L('SW3 的 Gi0/2 是 Alternate（阻塞）。现在 SW2 → SW3 方向那根光纤坏了。','SW3 Gi0/2 is an Alternate (blocked). Now the SW2 → SW3 fiber strand fails.') }[GD.sc];
+    $('narr').className = 'narr ' + (e ? (e.ok ? 'ok' : e.bad ? 'warn' : '') : '');
+    $('legend').innerHTML = Object.entries(LED).map(([k,[c,l]]) => `<span><i style="background:${c}"></i>${l}</span>`).join('');
+    $('hint').innerHTML = L('提示：每个场景先"关"着跑一遍看出什么事，再"开"着跑一遍看它怎么救场。','Tip: run each scenario with the feature off to see what goes wrong, then on to see how it saves the day.');
+    $('info').innerHTML = `<h3>🛡️ ${L('四个保护功能怎么分','Telling the four apart')}</h3><table><tr><th>${L('功能','Feature')}</th><th>${L('放在哪','Where')}</th><th>${L('触发条件','Trigger')}</th><th>${L('结果','Result')}</th></tr>
+      <tr class="${GD.sc==='pf'?'win':''}"><td>PortFast</td><td>${L('接终端的口','End-device ports')}</td><td>—</td><td>${L('跳过 Listening/Learning，立刻转发','Skip listening/learning, forward at once')}</td></tr>
+      <tr class="${GD.sc==='bg'?'win':''}"><td>BPDU Guard</td><td>${L('PortFast 口','PortFast ports')}</td><td>${L('收到<b>任何</b> BPDU','<b>Any</b> BPDU')}</td><td>err-disabled（${L('人工恢复','manual recovery')}）</td></tr>
+      <tr class="${GD.sc==='rg'?'win':''}"><td>Root Guard</td><td>${L('根桥不该出现的方向（往下的口）','Where the root must never be (downlinks)')}</td><td>${L('收到<b>更优</b> BPDU','A <b>superior</b> BPDU')}</td><td>root-inconsistent（${L('自动恢复','auto-recovers')}）</td></tr>
+      <tr class="${GD.sc==='lg'?'win':''}"><td>Loop Guard</td><td>${L('根口 / Alternate 口','Root / Alternate ports')}</td><td>${L('本该收到的 BPDU <b>没了</b>','Expected BPDUs <b>stop</b>')}</td><td>loop-inconsistent（${L('自动恢复','auto-recovers')}）</td></tr>
+      <tr><td>BPDU Filter</td><td>${L('PortFast 口','PortFast ports')}</td><td>—</td><td>${L('不发（接口级：也不收）BPDU。危险，可能造成环路','Stops sending (interface-level: also ignores) BPDUs. Risky; can cause loops')}</td></tr></table>`;
+    $('rightTitle').innerHTML = `📟 ${L('交换机日志','Switch log')}`;
+    const logs = ev.slice(0, GD.step + 1).filter(x => x.log).map(x => x.log.split('\n').map(l => `<span class="${/BLOCK|ERR_DISABLE|ROOTCHANGE|FLAP/.test(l)?'e':''}">${l}</span>`).join('\n')).join('\n');
+    $('right').innerHTML = `<div class="log">${logs || L('（还没有日志）','(no log yet)')}</div><p style="font-size:14px;margin-top:8px">${L('配置','Config')}:</p><pre class="cfg">interface ${({pf:'FastEthernet0/5',bg:'FastEthernet0/7',rg:'GigabitEthernet0/24',lg:'GigabitEthernet0/2'})[GD.sc]}\n${GD.sc === 'bg' ? ' spanning-tree portfast\n' : ''}${GD.on ? ' ' + S.cmd : ' ! (' + L('没配','not configured') + ') ' + S.cmd}</pre>`;
+  }
+}
+
+// ================= input =================
+cv.addEventListener('click', ev => {
+  const r = cv.getBoundingClientRect(), mx = (ev.clientX - r.left) * W / r.width, my = (ev.clientY - r.top) * H / r.height;
+  if (tab !== 'elect') return;
+  const h = HITS.slice().reverse().find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+  if (!h){ return; }
+  const [kind, ...rest] = h.k.split(':'), key = rest.join(':');
+  if (kind === 'port'){
+    if (E.quiz && !E.revealed){ const order = [undefined,'RP','DP','ALT'], cur = order.indexOf(E.guess[key]); E.guess[key] = order[(cur+1) % 4]; if (!E.guess[key]) delete E.guess[key]; }
+    E.sel = 'port:' + key; renderAll(); return;
+  }
+  if (kind === 'spd'){
+    if (E.fault){ E.broken.has(key) ? E.broken.delete(key) : E.broken.add(key); }
+    else if (!(E.quiz && !E.revealed)){ const seq = [10,100,1000,10000], k2 = `${E.topo}:${key}`, curS = E.speed[k2] || 1000; E.speed[k2] = seq[(seq.indexOf(curS)+1) % 4]; }
+    renderAll(); return;
+  }
+  if (kind === 'sw'){ if (E.fault && !E.quiz){ E.broken.has(key) ? E.broken.delete(key) : E.broken.add(key); } E.sel = E.broken.has(key) ? null : 'sw:' + key; renderAll(); }
+});
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { tab = t.dataset.t; if (tab === 'timer'){ TM.t = 0; TM.playing = true; } renderAll(); });
+const t0 = performance.now(); let last = t0, ui = 0;
+function loop(now){
+  const dt = Math.min(.05, (now - last)/1000); last = now; const t = (now - t0)/1000;
+  if (tab === 'elect') drawElect(t);
+  else if (tab === 'timer'){ const was = TM.playing; tickTimer(dt); drawTimer(t); if (was){ ui += dt; if (ui > .25){ ui = 0; const b = $('tPlay'); if (b) b.textContent = `${TM.playing ? '⏸' : '▶'} ${L('播放（4 倍速）','Play (4×)')}`; } } }
+  else { tickGuard(dt); drawGuard(t); }
+  requestAnimationFrame(loop);
+}
+window.addEventListener('resize', () => {});
+initLang(() => renderAll());
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

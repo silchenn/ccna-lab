@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTP // TFTP 数据包慢镜头 · Packet Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#05060f; --panel:#0b0e1f; --line:#1c2246; --ink:#d7e3ff; --muted:#7a86b8;
+    --cyan:#00f0ff; --mag:#ff2bd6; --yel:#ffe600; --lime:#39ff14; --orange:#ff8a00; --red:#ff3860;
+    --mono:"Share Tech Mono",ui-monospace,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;
+    --disp:"Orbitron","Share Tech Mono","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--mono);line-height:1.55;
+    background-image:radial-gradient(ellipse at 50% -10%,rgba(255,43,214,.18),transparent 55%),radial-gradient(ellipse at 100% 100%,rgba(0,240,255,.12),transparent 50%);
+    min-height:100vh}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);z-index:9}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--cyan);text-decoration:none}
+  .topbar a:hover{text-shadow:0 0 8px var(--cyan)}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--cyan);overflow:hidden;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+  .lang button{border:none;background:transparent;padding:5px 14px;cursor:pointer;font:13px var(--mono);color:var(--cyan)}
+  .lang button.sel{background:var(--cyan);color:#000}
+  h1{font-family:var(--disp);font-weight:900;font-size:clamp(24px,4vw,40px);margin:16px 0 4px;letter-spacing:2px;color:#fff;
+     text-shadow:0 0 6px var(--mag),0 0 18px var(--mag),2px 0 0 var(--cyan),-2px 0 0 var(--mag);position:relative}
+  h1 .glitch{animation:glitch 3.5s infinite steps(1)}
+  @keyframes glitch{0%,92%,100%{transform:none;opacity:1}93%{transform:translateX(3px) skewX(8deg);opacity:.8}95%{transform:translateX(-3px);opacity:1}97%{transform:translateX(1px) skewX(-6deg)}}
+  .sub{color:var(--muted);margin:0 0 16px;max-width:900px;font-size:14.5px}
+  .panel{background:linear-gradient(180deg,rgba(17,21,48,.92),rgba(8,10,26,.92));border:1px solid var(--line);position:relative;padding:12px 14px;
+    clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+  .panel::before{content:"";position:absolute;left:0;top:0;width:60px;height:2px;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+  .ptitle{font-family:var(--disp);font-size:12px;letter-spacing:3px;color:var(--cyan);margin-bottom:8px;text-transform:uppercase}
+  .ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{font:600 13.5px var(--disp);letter-spacing:1px;padding:8px 14px;border:1px solid var(--line);background:#0a0d22;color:var(--muted);cursor:pointer;
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);transition:.2s}
+  .tab:hover{color:#fff}
+  .tab.sel{color:#000;background:var(--yel);border-color:var(--yel);box-shadow:0 0 18px rgba(255,230,0,.5)}
+  .tab small{font-family:var(--mono);font-size:12px}
+  .btn{font:15px var(--mono);padding:7px 13px;border:1px solid var(--cyan);background:transparent;color:var(--cyan);cursor:pointer;transition:.15s}
+  .btn:hover{background:rgba(0,240,255,.12);box-shadow:0 0 12px rgba(0,240,255,.4)}
+  .btn.play{background:var(--cyan);color:#000;font-weight:700;min-width:110px}
+  .btn.sel{background:var(--mag);border-color:var(--mag);color:#fff;box-shadow:0 0 12px rgba(255,43,214,.5)}
+  .stepno{font-family:var(--disp);font-size:14px;color:var(--yel);letter-spacing:2px;text-shadow:0 0 8px rgba(255,230,0,.6)}
+  .scrub{display:flex;gap:3px;flex:1 1 260px;min-width:200px}
+  .scrub i{flex:1;height:10px;background:#1a1f42;cursor:pointer;transition:.2s}
+  .scrub i.done{background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+  .scrub i.cur{background:var(--yel);box-shadow:0 0 10px var(--yel)}
+  .scrub i:hover{background:var(--mag)}
+  .narr{font-size:17px;min-height:64px;padding:12px 16px;margin-bottom:12px;border-left:3px solid var(--mag);background:linear-gradient(90deg,rgba(255,43,214,.12),transparent 70%);color:#fff}
+  .narr .cursor{display:inline-block;width:9px;height:18px;background:var(--mag);vertical-align:-3px;margin-left:3px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .stage{padding:6px}
+  canvas{width:100%;display:block;background:#04050d}
+  .grid3{display:grid;grid-template-columns:1.15fr 1fr 1.1fr;gap:12px;margin-top:12px}
+  @media (max-width:980px){.grid3{grid-template-columns:1fr}}
+  .layer{display:grid;grid-template-columns:78px 1fr;gap:8px;padding:7px 8px;margin-bottom:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:13.5px}
+  .layer .tag{font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:1px;display:flex;align-items:center}
+  .layer .f{display:flex;flex-wrap:wrap;gap:4px 14px}
+  .layer .f span b{color:#fff;font-weight:400}
+  .layer .f span{color:var(--muted)}
+  .l3 .tag{color:var(--cyan)} .l4 .tag{color:var(--orange)} .l7 .tag{color:var(--mag)}
+  .l3{border-left:3px solid var(--cyan)} .l4{border-left:3px solid var(--orange)} .l7{border-left:3px solid var(--mag)}
+  .flag{display:inline-block;padding:0 6px;margin-right:3px;border:1px solid var(--orange);color:var(--orange);font-size:12px}
+  .flag.on{background:var(--orange);color:#000}
+  .payload{color:var(--yel)!important;word-break:break-all}
+  .empty{color:var(--muted);font-size:13px}
+  table.ns{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.ns th{color:var(--muted);text-align:left;font-weight:400;border-bottom:1px solid var(--line);padding:3px 4px}
+  table.ns td{padding:3px 4px;border-bottom:1px dashed #151a38;white-space:nowrap}
+  .side{font-family:var(--disp);font-size:11px;letter-spacing:2px;margin:8px 0 2px}
+  .s-LISTEN{color:var(--yel)} .s-ESTABLISHED{color:var(--lime)} .s-SYN_SENT,.s-SYN_RECEIVED{color:var(--orange)}
+  .s-FIN_WAIT,.s-CLOSE_WAIT,.s-LAST_ACK,.s-TIME_WAIT{color:var(--red)} .s-UDP{color:var(--cyan)}
+  .log{font-size:12.5px;max-height:262px;overflow:auto}
+  .log div{display:grid;grid-template-columns:24px 66px 1fr;gap:6px;padding:2px 4px;border-bottom:1px dashed #151a38;white-space:nowrap}
+  .log div.new{background:rgba(255,230,0,.12)}
+  .log .p-TCP{color:var(--orange)} .log .p-FTP{color:var(--cyan)} .log .p-FTP-DATA{color:var(--mag)} .log .p-TFTP{color:var(--yel)}
+  .log span:last-child{overflow:hidden;text-overflow:ellipsis}
+  .ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  @media (max-width:900px){.ideas{grid-template-columns:1fr}}
+  .ideas h3{font-family:var(--disp);font-size:14px;letter-spacing:1px;margin:0 0 8px}
+  .ideas p{font-size:14px;margin:6px 0;color:#c3cdf0}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);margin-top:8px;padding:0 6px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{width:22px;height:6px;display:inline-block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← CCNA 互动实验室</span><span class="en">← CCNA Interactive Lab</span></a>
+      <a href="ftp-tftp.html"><span class="zh">⚡ 去看 FTP vs TFTP 传输比赛</span><span class="en">⚡ See the FTP vs TFTP race</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="glitch">FTP // TFTP</span> :: PACKET&nbsp;FLOW</h1>
+  <p class="sub"><span class="zh">把时间放慢一万倍。每个数据包从哪个端口出发、到哪个端口、头部里写了什么、连接怎么接通又怎么拆掉，全部摊开给你看。</span><span class="en">Time slowed down ten thousand times. Watch every packet: which port it leaves from, where it lands, what its headers say, and how connections are built and torn down.</span></p>
+
+  <div class="panel ctrl">
+    <div class="tabs" id="tabs">
+      <button class="tab" data-m="active">FTP <small class="zh">主动模式</small><small class="en">ACTIVE</small></button>
+      <button class="tab" data-m="passive">FTP <small class="zh">被动模式</small><small class="en">PASSIVE</small></button>
+      <button class="tab" data-m="tftp">TFTP</button>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button class="btn" id="prev" title="prev">⏮</button>
+      <button class="btn play" id="play"></button>
+      <button class="btn" id="next" title="next">⏭</button>
+    </div>
+    <div style="display:flex;gap:4px">
+      <button class="btn sp" data-s="0.5">0.5×</button><button class="btn sp sel" data-s="1">1×</button><button class="btn sp" data-s="2">2×</button>
+    </div>
+    <span class="stepno" id="stepno"></span>
+    <div class="scrub" id="scrub"></div>
+  </div>
+
+  <div class="narr" id="narr"></div>
+
+  <div class="panel stage"><canvas id="cv"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></i><span class="zh">控制连接 / 命令</span><span class="en">Control connection / commands</span></span>
+      <span><i style="background:var(--mag);box-shadow:0 0 8px var(--mag)"></i><span class="zh">数据连接 / 文件数据</span><span class="en">Data connection / file data</span></span>
+      <span><i style="background:var(--orange)"></i><span class="zh">TCP 握手 / 拆线（SYN、FIN）</span><span class="en">TCP setup / teardown (SYN, FIN)</span></span>
+      <span><i style="background:var(--lime)"></i>ACK</span>
+      <span><i style="background:var(--yel)"></i><span class="zh">TFTP（UDP）/ 正在监听的端口</span><span class="en">TFTP (UDP) / listening port</span></span>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="panel"><div class="ptitle">// Packet Inspector</div><div id="insp"></div></div>
+    <div class="panel"><div class="ptitle">// netstat</div><div id="netstat"></div></div>
+    <div class="panel"><div class="ptitle">// Capture Log</div><div class="log" id="log"></div></div>
+  </div>
+
+  <div class="ideas">
+    <div class="panel"><h3 style="color:var(--cyan)"><span class="zh">两条线，两种活</span><span class="en">Two lines, two jobs</span></h3>
+      <p class="zh">FTP 先接通一条<b style="color:var(--cyan)">控制连接</b>（到 21 号端口），只用来说话：登录、下命令、报结果。</p>
+      <p class="zh">每次真正要搬文件，才另外接通一条<b style="color:var(--mag)">数据连接</b>，搬完就拆掉。控制连接一直保持到你说 QUIT。</p>
+      <p class="en">FTP first opens a <b style="color:var(--cyan)">control connection</b> (to port 21) that is only for talking: logging in, giving commands, reporting results.</p>
+      <p class="en">Each time a file actually moves, a separate <b style="color:var(--mag)">data connection</b> is opened, then torn down when done. The control connection stays up until QUIT.</p></div>
+    <div class="panel"><h3 style="color:var(--mag)"><span class="zh">主动还是被动？看谁敲门</span><span class="en">Active or passive? Who knocks?</span></h3>
+      <p class="zh"><b>主动</b>：客户端开门等着，<b>服务器</b>从 20 号口来敲门。</p>
+      <p class="zh"><b>被动</b>：服务器开一扇新门（随机端口），<b>客户端</b>自己去敲。客户端躲在 NAT/防火墙后面时，只有被动模式能通。</p>
+      <p class="en"><b>Active</b>: the client opens a door and waits; the <b>server</b> knocks from port 20.</p>
+      <p class="en"><b>Passive</b>: the server opens a new door (random port) and the <b>client</b> knocks. Behind NAT or a firewall, only passive mode gets through.</p></div>
+    <div class="panel"><h3 style="color:var(--yel)"><span class="zh">TFTP：没有线，只有纸条</span><span class="en">TFTP: no line, just notes</span></h3>
+      <p class="zh">TFTP 用 UDP，<b>没有握手、没有连接、没有拆线</b>。每块数据 512 字节，必须等到对方回 ACK 才发下一块。</p>
+      <p class="zh">哪块不满 512 字节，就说明文件结束了。</p>
+      <p class="en">TFTP uses UDP: <b>no handshake, no connection, no teardown</b>. Each data block is 512 bytes, and the next one waits for an ACK.</p>
+      <p class="en">A block shorter than 512 bytes means the file is finished.</p></div>
+  </div>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG;
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const COL = { cyan:'#00f0ff', mag:'#ff2bd6', yel:'#ffe600', lime:'#39ff14', orange:'#ff8a00', red:'#ff3860', gray:'#3a4170' };
+const CIP = '10.0.0.1', SIP = '10.0.0.2';
+const FILE = 'notes.txt', FSIZE = 2600;
+
+// ================= scenario builders =================
+function tcpConn(cPort, sPort, cISN, sISN, role){ return { cPort, sPort, seq:{c:cISN, s:sISN}, role }; }
+function seg(conn, from, flags, o = {}){
+  const to = from === 'c' ? 's' : 'c';
+  const payload = o.text ?? null;
+  const len = payload ? payload.length + 2 : (o.len || 0);
+  const fl = flags.split(',');
+  const p = { from, sp: from === 'c' ? conn.cPort : conn.sPort, dp: from === 'c' ? conn.sPort : conn.cPort,
+    proto:'TCP', flags:fl, seq:conn.seq[from], ack: fl.includes('ACK') ? conn.seq[to] : null, len, text:payload, role:conn.role, at:o.at || 0 };
+  conn.seq[from] += len + (fl.includes('SYN') || fl.includes('FIN') ? 1 : 0);
+  if (payload){ p.app = 'FTP'; p.label = payload.length > 18 ? payload.slice(0,16)+'…' : payload; p.color = COL.cyan; }
+  else if (o.data){ p.app = 'FTP-DATA'; p.label = `DATA ${len}B`; p.color = COL.mag; p.data = o.data; }
+  else { p.label = fl.join('+'); p.color = (fl.includes('SYN') || fl.includes('FIN')) ? COL.orange : COL.lime; }
+  return p;
+}
+const sockKey = (side, local, foreign) => `${side}|${local}|${foreign}`;
+function setSock(st, side, port, fport, state, proto = 'TCP'){
+  const local = (side === 'c' ? CIP : SIP) + ':' + port;
+  const foreign = fport === null ? '*:*' : (side === 'c' ? SIP : CIP) + ':' + fport;
+  st.net[sockKey(side, local, foreign)] = { side, proto, local, foreign, state };
+}
+function delSock(st, side, port, fport){
+  const local = (side === 'c' ? CIP : SIP) + ':' + port;
+  const foreign = fport === null ? '*:*' : (side === 'c' ? SIP : CIP) + ':' + fport;
+  delete st.net[sockKey(side, local, foreign)];
+}
+
+function buildFTP(passive){
+  const steps = [];
+  const C = tcpConn(50001, 21, 100, 300, 'ctrl');
+  const dataSPort = passive ? 50219 : 20;
+  const D = tcpConn(50002, dataSPort, 800, 5000, 'data');
+  const add = (say, pkts, fx) => steps.push({ say, pkts: pkts || [], fx });
+
+  add(['服务器早就在 21 号端口"开着门"等客人（LISTEN）。客户端随手挑了个临时端口 50001，当作这次通话的"门牌号"。',
+       'The server has been waiting at port 21 with its door open (LISTEN). The client picks a random temporary port, 50001, as its "door number" for this conversation.'],
+      [], st => { setSock(st,'s',21,null,'LISTEN'); });
+  add(['① 敲门！SYN 的意思是"我想和你建立连接"，顺便报上我的起始编号 Seq=100。',
+       '① Knock knock! SYN means "I want to connect", and it announces the client\'s starting number, Seq=100.'],
+      [seg(C,'c','SYN')], st => { setSock(st,'c',50001,21,'SYN_SENT'); setSock(st,'s',21,50001,'SYN_RECEIVED'); st.tun.ctrl = 'hs'; });
+  add(['② 服务器回 SYN+ACK："你的 100 号我收到了（Ack=101），我这边从 300 开始编号。"',
+       '② The server replies SYN+ACK: "Got your 100 (Ack=101). I\'ll start numbering from 300."'],
+      [seg(C,'s','SYN,ACK')], st => { setSock(st,'c',50001,21,'ESTABLISHED'); });
+  add(['③ 客户端回 ACK。三次握手完成，青色的控制隧道接通！这条线只用来"说话"，不运文件。',
+       '③ The client sends ACK. Three-way handshake done: the cyan control tunnel is up! This line is only for talking, never for file data.'],
+      [seg(C,'c','ACK')], st => { setSock(st,'s',21,50001,'ESTABLISHED'); st.tun.ctrl = 'up'; });
+  add(['服务器先打招呼：220 = "我准备好了"。FTP 的回复都是 3 位数字开头，像暗号一样。',
+       'The server says hello first: 220 = "ready for you". Every FTP reply starts with a 3-digit code.'],
+      [seg(C,'s','PSH,ACK',{text:'220 Welcome to NEON-FTP'})]);
+  add(['登录第一步：报用户名 USER kid。注意看下面的检查器：整句话就这么明晃晃地写在包里。',
+       'Login step 1: USER kid. Check the inspector below: the words are sitting right there in the packet.'],
+      [seg(C,'c','PSH,ACK',{text:'USER kid'})]);
+  add(['331 = "用户名收到，请给密码"。', '331 = "Username OK, now the password."'],
+      [seg(C,'s','PSH,ACK',{text:'331 Password required'})]);
+  add(['PASS neon42：密码也是明文！线路上任何偷听的人都能读到。这就是为什么要用 SFTP。',
+       'PASS neon42: the password is plain text too! Anyone tapping the wire can read it. That\'s why SFTP exists.'],
+      [seg(C,'c','PSH,ACK',{text:'PASS neon42'})]);
+  add(['230 = 登录成功。到现在为止，一个字节的文件都还没传。', '230 = logged in. So far, not a single byte of the file has moved.'],
+      [seg(C,'s','PSH,ACK',{text:'230 Login successful'})]);
+
+  if (!passive){
+    add(['主动模式：客户端在 50002 号端口再开一扇门（LISTEN），等服务器来送货。',
+         'Active mode: the client opens a second door at port 50002 (LISTEN) and waits for the server to deliver.'],
+        [], st => { setSock(st,'c',50002,null,'LISTEN'); });
+    add(['PORT 10,0,0,1,195,82 = "我的地址 10.0.0.1，端口 195×256+82 = 50002，来这里找我。"',
+         'PORT 10,0,0,1,195,82 = "My address is 10.0.0.1, port 195×256+82 = 50002. Come find me there."'],
+        [seg(C,'c','PSH,ACK',{text:'PORT 10,0,0,1,195,82'})]);
+    add(['200 = "地址记下了"。', '200 = "Got your address."'], [seg(C,'s','PSH,ACK',{text:'200 PORT command successful'})]);
+    add(['RETR notes.txt = "把这个文件给我"。命令还是走控制隧道。', 'RETR notes.txt = "Send me this file." Commands still travel on the control tunnel.'],
+        [seg(C,'c','PSH,ACK',{text:'RETR '+FILE})]);
+    add(['150 = "好的，我这就开数据连接"。', '150 = "OK, opening the data connection now."'],
+        [seg(C,'s','PSH,ACK',{text:`150 Opening data connection (${FSIZE} bytes)`})]);
+    add(['看方向！这次是<b>服务器从 20 号端口</b>去敲客户端 50002 的门。服务器主动出击，所以叫"主动模式"。',
+         'Look at the direction! This time the <b>server knocks from port 20</b> on the client\'s door 50002. The server takes the initiative, hence "active mode".'],
+        [seg(D,'s','SYN')], st => { setSock(st,'s',20,50002,'SYN_SENT'); setSock(st,'c',50002,20,'SYN_RECEIVED'); st.tun.data = 'hs'; });
+    add(['客户端回 SYN+ACK。', 'The client replies SYN+ACK.'], [seg(D,'c','SYN,ACK')], st => { setSock(st,'s',20,50002,'ESTABLISHED'); });
+    add(['服务器回 ACK：粉色的数据隧道接通！现在两条隧道同时存在。',
+         'The server sends ACK: the pink data tunnel is up! Now two tunnels exist at the same time.'],
+        [seg(D,'s','ACK')], st => { setSock(st,'c',50002,20,'ESTABLISHED'); delSock(st,'c',50002,null); st.tun.data = 'up'; });
+  } else {
+    add(['被动模式：客户端说 PASV = "你开个门，我过去找你"。', 'Passive mode: the client says PASV = "You open a door, I\'ll come to you."'],
+        [seg(C,'c','PSH,ACK',{text:'PASV'})]);
+    add(['服务器随机开了一扇新门：50219 号端口（LISTEN）。', 'The server opens a new random door: port 50219 (LISTEN).'],
+        [], st => { setSock(st,'s',50219,null,'LISTEN'); });
+    add(['227 告诉客户端门牌：(10,0,0,2,196,43) = 10.0.0.2 的 196×256+43 = 50219 号口。',
+         '227 tells the client where: (10,0,0,2,196,43) = 10.0.0.2 port 196×256+43 = 50219.'],
+        [seg(C,'s','PSH,ACK',{text:'227 Entering Passive Mode (10,0,0,2,196,43)'})]);
+    add(['看方向！这次是<b>客户端</b>从 50002 主动去敲服务器 50219 的门。从里往外连，NAT 和防火墙都放行。',
+         'Look at the direction! This time the <b>client</b> knocks from 50002 on the server\'s door 50219. Connecting from inside out sails through NAT and firewalls.'],
+        [seg(D,'c','SYN')], st => { setSock(st,'c',50002,50219,'SYN_SENT'); setSock(st,'s',50219,50002,'SYN_RECEIVED'); st.tun.data = 'hs'; });
+    add(['服务器回 SYN+ACK。', 'The server replies SYN+ACK.'], [seg(D,'s','SYN,ACK')], st => { setSock(st,'c',50002,50219,'ESTABLISHED'); });
+    add(['客户端回 ACK：粉色的数据隧道接通！', 'The client sends ACK: the pink data tunnel is up!'],
+        [seg(D,'c','ACK')], st => { setSock(st,'s',50219,50002,'ESTABLISHED'); delSock(st,'s',50219,null); st.tun.data = 'up'; });
+    add(['数据线准备好了，客户端在控制隧道上发 RETR notes.txt。', 'With the data line ready, the client sends RETR notes.txt on the control tunnel.'],
+        [seg(C,'c','PSH,ACK',{text:'RETR '+FILE})]);
+    add(['150 = "开始送货"。', '150 = "Starting delivery."'], [seg(C,'s','PSH,ACK',{text:`150 Opening data connection (${FSIZE} bytes)`})]);
+  }
+
+  add(['货物上路！文件 2600 字节被切成两个 TCP 段（1460 + 1140）<b>连着发</b>，不用一个一个等。客户端一个 ACK 就把两段一起签收（累计确认）。',
+       'Cargo on the move! The 2600-byte file becomes two TCP segments (1460 + 1140) sent <b>back to back</b>, no waiting in between. One ACK from the client signs for both (cumulative ACK).'],
+      [seg(D,'s','PSH,ACK',{len:1460, data:1460}), seg(D,'s','PSH,ACK',{len:1140, data:1140, at:0.3}), seg(D,'c','ACK',{at:1.35})],
+      st => { st.recv = FSIZE; });
+  add(['文件送完，服务器拆掉数据隧道：FIN → FIN+ACK → ACK。每传一个文件就新开一条数据连接，用完即拆。',
+       'File delivered, so the server tears down the data tunnel: FIN → FIN+ACK → ACK. Every file gets a fresh data connection that is thrown away afterwards.'],
+      [seg(D,'s','FIN,ACK'), seg(D,'c','FIN,ACK',{at:1.05}), seg(D,'s','ACK',{at:2.1})],
+      st => { Object.keys(st.net).forEach(k => { const v = st.net[k]; if (v.local.endsWith(':50002') || v.foreign.endsWith(':50002')) delete st.net[k]; });
+              setSock(st, 's', dataSPort, 50002, 'TIME_WAIT'); st.tun.data = 'down'; });
+  add(['控制隧道还在！服务器在上面报告：226 = "传输完成"。', 'The control tunnel is still alive! The server reports on it: 226 = "Transfer complete".'],
+      [seg(C,'s','PSH,ACK',{text:'226 Transfer complete'})]);
+  add(['客户端说 QUIT，服务器回 221 再见。', 'The client says QUIT; the server answers 221 Goodbye.'],
+      [seg(C,'c','PSH,ACK',{text:'QUIT'}), seg(C,'s','PSH,ACK',{text:'221 Goodbye',at:1.05})]);
+  add(['最后拆掉控制隧道：FIN → FIN+ACK → ACK。服务器的 21 号口继续 LISTEN，等下一位客人。',
+       'Finally the control tunnel comes down: FIN → FIN+ACK → ACK. Port 21 keeps listening for the next visitor.'],
+      [seg(C,'s','FIN,ACK'), seg(C,'c','FIN,ACK',{at:1.05}), seg(C,'s','ACK',{at:2.1})],
+      st => { delSock(st,'c',50001,21); delSock(st,'s',21,50001); setSock(st,'s',21,50001,'TIME_WAIT'); st.tun.ctrl = 'down'; });
+  add([`完成！一共用了 <b>2 条 TCP 连接</b>、${''}<b>3 次握手 ×2</b>、一堆命令，真正运货只用了 2 个包。FTP 的"手续"比货物还多，但货物一多它就很高效。`,
+       `Done! That took <b>2 TCP connections</b>, <b>2 three-way handshakes</b> and a pile of commands, yet the cargo itself was just 2 packets. FTP has more paperwork than cargo, but it shines when there is a lot of cargo.`], []);
+  return steps;
+}
+
+function udp(from, sp, dp, op, o = {}){
+  const p = { from, sp, dp, proto:'UDP', app:'TFTP', op, at:o.at || 0 };
+  if (op === 'RRQ'){ p.len = 2 + FILE.length + 1 + 5 + 1; p.label = 'RRQ '+FILE; p.color = COL.yel; p.text = `Read Request: ${FILE}, mode octet`; }
+  if (op === 'DATA'){ p.block = o.block; p.dlen = o.dlen; p.len = 4 + o.dlen; p.label = `DATA #${o.block} ${o.dlen}B`; p.color = COL.yel; p.data = o.dlen; }
+  if (op === 'ACK'){ p.block = o.block; p.len = 4; p.label = `ACK #${o.block}`; p.color = COL.lime; }
+  return p;
+}
+function buildTFTP(){
+  const steps = [], add = (say, pkts, fx) => steps.push({ say, pkts: pkts || [], fx });
+  add(['服务器在 UDP 69 号端口等请求。UDP 没有"LISTEN / ESTABLISHED"这些状态，也不握手，直接开口说话。',
+       'The server waits on UDP port 69. UDP has no LISTEN / ESTABLISHED states and no handshake: you just start talking.'],
+      [], st => { setSock(st,'s',69,null,'UDP','UDP'); setSock(st,'c',50003,null,'UDP','UDP'); });
+  add(['RRQ（读请求）= "我要 notes.txt，用 octet 二进制模式"。一个包就把事说完了，没有用户名、没有密码。',
+       'RRQ (Read Request) = "Give me notes.txt in octet (binary) mode." One packet says it all: no username, no password.'],
+      [udp('c',50003,69,'RRQ')]);
+  add(['服务器为这次传输<b>换了一个新端口 51000</b>（叫 TID）。69 号口继续空着，等下一个人。',
+       'The server picks a <b>new port, 51000</b>, just for this transfer (called a TID). Port 69 stays free for the next request.'],
+      [], st => { setSock(st,'s',51000,null,'UDP','UDP'); });
+  const sizes = [512,512,512,512,512,40];
+  sizes.forEach((sz, i) => {
+    const n = i + 1, last = n === sizes.length;
+    const say = n === 1 ? ['第 1 块：DATA #1 带 512 字节从 51000 飞出；客户端回 ACK #1。<b>没收到 ACK，服务器就一直停着不发下一块。</b>',
+                           'Block 1: DATA #1 carries 512 bytes out of port 51000; the client answers ACK #1. <b>Until that ACK arrives, the server will not send the next block.</b>']
+            : last ? ['第 6 块只有 40 字节，<b>不满 512</b> → 客户端立刻明白：文件结束了。回最后一个 ACK #6。',
+                      'Block 6 is only 40 bytes, <b>less than 512</b>, so the client knows the file is complete. It sends the final ACK #6.']
+            : [`第 ${n} 块：发一块，等一个 ACK，再发下一块。一来一回，像打乒乓球。`, `Block ${n}: send one block, wait for one ACK, send the next. Back and forth like ping-pong.`];
+    add(say, [udp('s',51000,50003,'DATA',{block:n, dlen:sz}), udp('c',50003,51000,'ACK',{block:n, at:1.05})], st => { st.recv += sz; });
+  });
+  add(['完成！TFTP 没有拆线这一步，因为<b>从来就没有"线"</b>。2600 字节用了 6 个来回；同样的文件，FTP 的数据连接 2 个包就送完了。',
+       'Done! TFTP has no teardown because <b>there was never a line</b>. 2600 bytes took 6 round trips; FTP\'s data connection delivered the same file in 2 packets.'],
+      [], st => { delSock(st,'s',51000,null); });
+  return steps;
+}
+
+// ================= layout =================
+const W = 1100, H = 520;
+const CL = { x0:40, x1:210 }, SV = { x0:890, x1:1060 };
+const LAYOUT = {
+  active:  { c:[{p:50001,y:175,r:'ctrl'},{p:50002,y:345,r:'data'}], s:[{p:21,y:175,r:'ctrl'},{p:20,y:345,r:'data'}] },
+  passive: { c:[{p:50001,y:175,r:'ctrl'},{p:50002,y:345,r:'data'}], s:[{p:21,y:175,r:'ctrl'},{p:50219,y:345,r:'data'}] },
+  tftp:    { c:[{p:50003,y:260,r:'udp'}], s:[{p:69,y:190,r:'udp'},{p:51000,y:330,r:'udp'}] },
+};
+
+// ================= player state =================
+let mode = 'active', steps = [], cur = 0, stepT = 0, playing = false, speed = 1;
+let state, typed = 0, lastSay = '', flashes = [], t0 = performance.now();
+const TR = 1.25;     // seconds for a packet to cross
+const HOLD = 1.1;    // pause after a step in auto-play
+
+function initState(){ return { net:{}, tun:{ctrl:'none', data:'none'}, recv:0 }; }
+function stateAt(i){ const st = initState(); for (let k = 0; k < i; k++) steps[k].fx && steps[k].fx(st); return st; }
+function stepDur(s){ return s.pkts.length ? (Math.max(...s.pkts.map(p => p.at)) + 1) * TR : 1.4; }
+function load(m){
+  mode = m; steps = m === 'tftp' ? buildTFTP() : buildFTP(m === 'passive');
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('sel', t.dataset.m === m));
+  $('scrub').innerHTML = steps.map((_,i) => `<i data-i="${i}"></i>`).join('');
+  $('scrub').querySelectorAll('i').forEach(el => el.onclick = () => go(+el.dataset.i));
+  go(0); playing = false; refreshButtons();
+}
+function go(i){
+  cur = Math.max(0, Math.min(steps.length - 1, i)); stepT = 0.0001; state = stateAt(cur); typed = 0; flashes = [];
+  renderPanels(); renderScrub();
+}
+function finishStep(){
+  const s = steps[cur]; if (s.fx) s.fx(state);
+  stepT = stepDur(s) + 0.001;
+}
+
+// ================= ticking =================
+function tick(dt){
+  const s = steps[cur], dur = stepDur(s);
+  const before = stepT;
+  stepT += dt * speed;
+  s.pkts.forEach(p => {
+    const arrive = (p.at + 1) * TR;
+    if (before < arrive && stepT >= arrive) flashes.push({ side: p.from === 'c' ? 's' : 'c', port: p.dp, t: 0, color: p.color });
+    const st = p.at * TR;
+    if (before < st && stepT >= st) renderLog();
+  });
+  if (before < dur && stepT >= dur){ s.fx && s.fx(state); renderPanels(); }
+  if (playing && stepT >= dur + HOLD){
+    if (cur < steps.length - 1){ cur++; stepT = 0; typed = 0; renderPanels(); renderScrub(); }
+    else { playing = false; refreshButtons(); }
+  }
+  flashes.forEach(f => f.t += dt); flashes = flashes.filter(f => f.t < 0.7);
+}
+
+// ================= drawing =================
+const cv = $('cv'), ctx = cv.getContext('2d');
+function portPos(side, port){
+  const arr = LAYOUT[mode][side], e = arr.find(x => x.p === port);
+  return { x: side === 'c' ? CL.x1 : SV.x0, y: e ? e.y : 260 };
+}
+function glow(color, blur){ ctx.shadowColor = color; ctx.shadowBlur = blur; }
+function txt(s, x, y, size, color, align = 'center', font = 'mono', weight = '400'){
+  ctx.font = `${weight} ${size}px ${font === 'disp' ? '"Orbitron","Share Tech Mono"' : '"Share Tech Mono",ui-monospace,Menlo'},"PingFang SC","Microsoft YaHei",monospace`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+function chamfer(x, y, w, h, c){
+  ctx.beginPath(); ctx.moveTo(x+c,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+h-c); ctx.lineTo(x+w-c,y+h); ctx.lineTo(x,y+h); ctx.lineTo(x,y+c); ctx.closePath();
+}
+function drawBG(t){
+  ctx.fillStyle = '#04050d'; ctx.fillRect(0,0,W,H);
+  // synthwave floor grid
+  ctx.save(); ctx.strokeStyle = 'rgba(255,43,214,.16)'; ctx.lineWidth = 1;
+  const hz = 300;
+  for (let i = -14; i <= 14; i++){ ctx.beginPath(); ctx.moveTo(W/2 + i*12, hz); ctx.lineTo(W/2 + i*110, H); ctx.stroke(); }
+  const off = (t * 22) % 30;
+  for (let k = 0; k < 9; k++){ const yy = hz + Math.pow(k*30 + off, 1.18) * 0.62; if (yy > H) break; ctx.globalAlpha = Math.min(1, (yy-hz)/120); ctx.beginPath(); ctx.moveTo(0,yy); ctx.lineTo(W,yy); ctx.stroke(); }
+  ctx.restore();
+  // horizon glow
+  const g = ctx.createLinearGradient(0, hz-60, 0, hz+10); g.addColorStop(0,'rgba(255,43,214,0)'); g.addColorStop(1,'rgba(255,43,214,.10)');
+  ctx.fillStyle = g; ctx.fillRect(0, hz-60, W, 70);
+  // drifting bits
+  ctx.save(); ctx.globalAlpha = .18;
+  for (let i = 0; i < 26; i++){ const x = (i*97 + t*14*(1+i%3)) % W, y = (i*53) % 280 + 20; txt(i%2?'1':'0', x, y, 11, i%3?COL.cyan:COL.mag); }
+  ctx.restore();
+}
+function drawNode(side, t){
+  const n = side === 'c' ? CL : SV, x = n.x0, w = n.x1 - n.x0, y = 70, h = 380;
+  ctx.save(); glow(side === 'c' ? COL.cyan : COL.mag, 18);
+  chamfer(x, y, w, h, 16); ctx.fillStyle = 'rgba(10,14,34,.92)'; ctx.fill();
+  ctx.strokeStyle = side === 'c' ? COL.cyan : COL.mag; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+  txt(side === 'c' ? 'CLIENT' : 'SERVER', x + w/2, y + 24, 16, '#fff', 'center', 'disp', '900');
+  txt(side === 'c' ? CIP : SIP, x + w/2, y + 46, 14, side === 'c' ? COL.cyan : COL.mag);
+  txt(side === 'c' ? L('（路由器 R1）','(router R1)') : (mode === 'tftp' ? L('TFTP 服务器','TFTP server') : L('FTP 服务器','FTP server')), x + w/2, y + 66, 12, '#7a86b8');
+  // file meter on client
+  if (side === 'c'){
+    const pct = state.recv / FSIZE;
+    txt('📄 ' + FILE, x + w/2, y + h - 52, 13, '#d7e3ff');
+    ctx.fillStyle = '#1a1f42'; ctx.fillRect(x+16, y+h-36, w-32, 10);
+    ctx.save(); glow(COL.mag, 12); ctx.fillStyle = COL.mag; ctx.fillRect(x+16, y+h-36, (w-32)*pct, 10); ctx.restore();
+    txt(`${state.recv} / ${FSIZE} B`, x + w/2, y + h - 16, 12, pct >= 1 ? COL.lime : '#7a86b8');
+  }
+  // ports
+  LAYOUT[mode][side].forEach(pt => {
+    const px = side === 'c' ? n.x1 : n.x0, st = portState(side, pt.p);
+    let color = COL.gray, label = '';
+    if (st === 'LISTEN'){ color = COL.yel; label = 'LISTEN'; }
+    else if (st === 'UDP'){ color = COL.yel; label = 'UDP'; }
+    else if (st === 'ESTABLISHED'){ color = pt.r === 'ctrl' ? COL.cyan : COL.mag; label = 'ESTABLISHED'; }
+    else if (st && st.startsWith('SYN')){ color = COL.orange; label = st; }
+    else if (st === 'TIME_WAIT'){ color = COL.red; label = 'TIME_WAIT'; }
+    const pulse = (st === 'LISTEN' || st === 'UDP') ? 4 + Math.sin(t*4)*3 : 0;
+    ctx.save(); glow(color, color === COL.gray ? 0 : 16 + pulse*2);
+    ctx.beginPath(); ctx.arc(px, pt.y, 13 + pulse*0.4, 0, Math.PI*2); ctx.fillStyle = '#04050d'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.arc(px, pt.y, 5, 0, Math.PI*2); ctx.fillStyle = color; ctx.fill();
+    const tx = side === 'c' ? px - 22 : px + 22, al = side === 'c' ? 'right' : 'left';
+    txt(':' + pt.p, tx, pt.y - 8, 15, color === COL.gray ? '#5b648f' : '#fff', al, 'disp', '700');
+    txt(label || (pt.r === 'ctrl' ? L('控制','control') : pt.r === 'data' ? L('数据','data') : ''), tx, pt.y + 11, 10.5, color === COL.gray ? '#4a5380' : color, al);
+  });
+}
+function portState(side, port){
+  const rank = s => s === 'ESTABLISHED' ? 5 : s.startsWith('SYN') ? 4 : s === 'LISTEN' || s === 'UDP' ? 3 : 1;
+  let best = null;
+  for (const k in state.net){
+    const v = state.net[k]; if (v.side !== side || !v.local.endsWith(':' + port)) continue;
+    if (!best || rank(v.state) > rank(best)) best = v.state;
+  }
+  return best;
+}
+function drawTunnel(role, t){
+  const s = state.tun[role]; if (!s || s === 'none' || s === 'down') return;
+  const L_ = LAYOUT[mode], y = L_.c.find(p => p.r === role).y, color = role === 'ctrl' ? COL.cyan : COL.mag;
+  const x0 = CL.x1 + 14, x1 = SV.x0 - 14;
+  ctx.save();
+  if (s === 'hs'){
+    ctx.setLineDash([6,8]); ctx.lineWidth = 2; ctx.strokeStyle = COL.orange; ctx.globalAlpha = .6;
+    ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x1,y); ctx.stroke();
+  } else {
+    glow(color, 22); ctx.globalAlpha = .22; ctx.lineWidth = 26; ctx.strokeStyle = color; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x1,y); ctx.stroke();
+    ctx.globalAlpha = .9; ctx.lineWidth = 2;
+    [-13, 13].forEach(d => { ctx.beginPath(); ctx.moveTo(x0,y+d); ctx.lineTo(x1,y+d); ctx.stroke(); });
+    ctx.setLineDash([2,16]); ctx.lineDashOffset = -t * 60; ctx.lineWidth = 3; ctx.globalAlpha = .8;
+    ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x1,y); ctx.stroke();
+  }
+  ctx.restore();
+  const label = s === 'hs' ? L('握手中…','HANDSHAKING…') : (role === 'ctrl' ? L('控制连接 · CONTROL','CONTROL CONNECTION') : L('数据连接 · DATA','DATA CONNECTION'));
+  txt(label, (x0+x1)/2, y - 30, 12, s === 'hs' ? COL.orange : color, 'center', 'disp', '700');
+}
+function drawWires(){
+  // faint guide wires for every port pair that could talk
+  ctx.save(); ctx.strokeStyle = 'rgba(122,134,184,.14)'; ctx.lineWidth = 1; ctx.setLineDash([2,6]);
+  const lay = LAYOUT[mode];
+  lay.c.forEach(c => lay.s.forEach(s => { if (mode === 'tftp' || c.r === s.r){ ctx.beginPath(); ctx.moveTo(CL.x1+14, c.y); ctx.lineTo(SV.x0-14, s.y); ctx.stroke(); } }));
+  ctx.restore();
+  if (mode === 'tftp') txt(L('UDP：没有隧道，包自己飞','UDP: no tunnel, packets fly on their own'), W/2, 120, 13, 'rgba(255,230,0,.7)', 'center', 'disp', '700');
+}
+function pktPos(p){
+  const a = portPos(p.from, p.sp), b = portPos(p.from === 'c' ? 's' : 'c', p.dp);
+  return { a, b };
+}
+function drawPackets(t){
+  const s = steps[cur];
+  s.pkts.forEach(p => {
+    const start = p.at * TR, prog = (stepT - start) / TR;
+    if (prog <= 0 || prog >= 1) return;
+    const { a, b } = pktPos(p), e = prog < .5 ? 2*prog*prog : 1 - Math.pow(-2*prog+2,2)/2;
+    const x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e;
+    const dir = Math.sign(b.x - a.x);
+    // trail
+    for (let k = 1; k <= 10; k++){
+      const pe = Math.max(0, prog - k*0.018), ee = pe < .5 ? 2*pe*pe : 1 - Math.pow(-2*pe+2,2)/2;
+      const tx = a.x + (b.x-a.x)*ee, ty = a.y + (b.y-a.y)*ee;
+      ctx.globalAlpha = (1 - k/11) * .55; ctx.fillStyle = p.color; ctx.fillRect(tx-2, ty-2, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+    // bits sparks for data
+    if (p.data){ for (let k = 0; k < 6; k++){ const ox = -dir*(10 + k*9), oy = Math.sin(t*20 + k)*7; txt((k+Math.floor(t*12))%2 ? '1':'0', x+ox, y+oy+20, 10, p.color); } }
+    // capsule
+    ctx.font = '700 13px "Share Tech Mono",ui-monospace,monospace';
+    const label = p.label, w = Math.max(54, ctx.measureText(label).width + 22), h = 24;
+    ctx.save(); glow(p.color, 22);
+    chamfer(x - w/2, y - h/2, w, h, 7); ctx.fillStyle = 'rgba(4,5,13,.9)'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = p.color; ctx.stroke(); ctx.restore();
+    txt(label, x, y + 1, 13, p.color, 'center');
+    txt(dir > 0 ? '▶' : '◀', x + dir*(w/2 + 9), y, 11, p.color);
+  });
+  flashes.forEach(f => {
+    const pos = portPos(f.side, f.port), r = 14 + f.t * 70;
+    ctx.save(); ctx.globalAlpha = 1 - f.t/0.7; ctx.strokeStyle = f.color; ctx.lineWidth = 2; glow(f.color, 14);
+    ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+  });
+}
+function draw(){
+  const now = (performance.now() - t0) / 1000;
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio || 1, sc = cw / W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W) + 'px'; }
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0);
+  drawBG(now); drawWires(); drawTunnel('ctrl', now); drawTunnel('data', now);
+  drawNode('c', now); drawNode('s', now); drawPackets(now);
+}
+
+// ================= HTML panels =================
+function focusPacket(){
+  const s = steps[cur];
+  const started = s.pkts.filter(p => stepT >= p.at * TR);
+  return started.length ? started[started.length - 1] : null;
+}
+function renderInspector(){
+  const p = focusPacket(), el = $('insp');
+  if (!p){ el.innerHTML = `<div class="empty">${L('这一步没有数据包，是设备内部发生的变化。看看右边 netstat 里端口状态的变化。','No packet in this step: something changed inside a device. Watch the port states in netstat.')}</div>`; return; }
+  const srcIP = p.from === 'c' ? CIP : SIP, dstIP = p.from === 'c' ? SIP : CIP;
+  const fl = ['SYN','ACK','PSH','FIN'].map(f => `<span class="flag ${p.flags && p.flags.includes(f) ? 'on' : ''}">${f}</span>`).join('');
+  let l4, l7;
+  if (p.proto === 'TCP'){
+    l4 = `<span>PORT <b>${p.sp} → ${p.dp}</b></span><span>${fl}</span><span>SEQ <b>${p.seq}</b></span><span>ACK <b>${p.ack ?? '—'}</b></span><span>LEN <b>${p.len}</b></span>`;
+    if (p.app === 'FTP') l7 = `<span>FTP ${L('命令/回复','command/reply')}</span><span class="payload">"${p.text}"</span>`;
+    else if (p.app === 'FTP-DATA') l7 = `<span>FTP-DATA</span><span class="payload">${L(`${p.data} 字节的文件内容（明文）`,`${p.data} bytes of file content (plain text)`)}</span>`;
+    else l7 = `<span class="empty">${L('没有应用层数据：这是纯 TCP 控制包（开门、关门或签收）。','No application data: a pure TCP control packet (open, close or acknowledge).')}</span>`;
+  } else {
+    l4 = `<span>PORT <b>${p.sp} → ${p.dp}</b></span><span>LEN <b>${p.len + 8}</b></span><span class="empty">${L('UDP 没有 SEQ / ACK / 标志位','UDP has no SEQ / ACK / flags')}</span>`;
+    if (p.op === 'RRQ') l7 = `<span>OPCODE <b>1 (RRQ)</b></span><span class="payload">FILE "${FILE}" · MODE "octet"</span>`;
+    else if (p.op === 'DATA') l7 = `<span>OPCODE <b>3 (DATA)</b></span><span>BLOCK <b>#${p.block}</b></span><span class="payload">${p.dlen} ${L('字节','bytes')}${p.dlen < 512 ? L('（< 512 = 最后一块）',' (< 512 = last block)') : ''}</span>`;
+    else l7 = `<span>OPCODE <b>4 (ACK)</b></span><span>BLOCK <b>#${p.block}</b></span><span class="payload">${L(`"第 ${p.block} 块收到了"`,`"got block ${p.block}"`)}</span>`;
+  }
+  el.innerHTML = `
+    <div class="layer l3"><div class="tag">L3 · IP</div><div class="f"><span>SRC <b>${srcIP}</b></span><span>DST <b>${dstIP}</b></span><span>PROTO <b>${p.proto === 'TCP' ? '6 (TCP)' : '17 (UDP)'}</b></span></div></div>
+    <div class="layer l4"><div class="tag">L4 · ${p.proto}</div><div class="f">${l4}</div></div>
+    <div class="layer l7"><div class="tag">L7 · ${p.app || '—'}</div><div class="f">${l7}</div></div>`;
+}
+function renderNetstat(){
+  const rows = side => Object.values(state.net).filter(v => v.side === side)
+    .sort((a,b) => a.local.localeCompare(b.local))
+    .map(v => `<tr><td>${v.proto}</td><td>${v.local}</td><td>${v.foreign}</td><td class="s-${v.state}">${v.state === 'UDP' ? '—' : v.state}</td></tr>`).join('')
+    || `<tr><td colspan="4" class="empty">${L('（没有打开的端口）','(no open sockets)')}</td></tr>`;
+  const head = `<tr><th>Proto</th><th>Local</th><th>Foreign</th><th>State</th></tr>`;
+  $('netstat').innerHTML = `<div class="side" style="color:var(--cyan)">CLIENT ${CIP}</div><table class="ns">${head}${rows('c')}</table>
+    <div class="side" style="color:var(--mag)">SERVER ${SIP}</div><table class="ns">${head}${rows('s')}</table>`;
+}
+function logEntries(){
+  const out = [];
+  for (let i = 0; i <= cur; i++){
+    steps[i].pkts.forEach(p => { if (i < cur || stepT >= p.at * TR) out.push({p, i}); });
+  }
+  return out;
+}
+function info(p){
+  if (p.proto === 'UDP'){
+    const pre = `${p.sp}→${p.dp} `;
+    if (p.op === 'RRQ') return pre + `Read Request, File: ${FILE}, Mode: octet`;
+    if (p.op === 'DATA') return pre + `Data Packet, Block: ${p.block}${p.dlen < 512 ? ' (last)' : ''}`;
+    return pre + `Acknowledgement, Block: ${p.block}`;
+  }
+  const pre = `${p.sp}→${p.dp} `;
+  if (p.app === 'FTP') return pre + (p.from === 'c' ? 'Request: ' : 'Response: ') + p.text;
+  if (p.app === 'FTP-DATA') return pre + `FTP Data: ${p.len} bytes`;
+  return pre + `[${p.flags.join(', ')}] Seq=${p.seq}${p.ack !== null ? ' Ack=' + p.ack : ''} Len=${p.len}`;
+}
+function renderLog(){
+  const es = logEntries(), el = $('log');
+  el.innerHTML = es.map(({p, i}, n) => {
+    const proto = p.proto === 'UDP' ? 'TFTP' : (p.app || 'TCP');
+    return `<div class="${i === cur ? 'new' : ''}"><span>${n+1}</span><span class="p-${proto}">${proto}</span><span title="${p.from === 'c' ? CIP+' → '+SIP : SIP+' → '+CIP}  ${info(p)}">${info(p)}</span></div>`;
+  }).join('') || `<div><span></span><span></span><span class="empty">${L('还没抓到包','No packets captured yet')}</span></div>`;
+  el.scrollTop = el.scrollHeight;
+}
+function renderScrub(){
+  $('scrub').querySelectorAll('i').forEach((el, i) => { el.className = i < cur ? 'done' : i === cur ? 'cur' : ''; });
+  $('stepno').textContent = `STEP ${String(cur+1).padStart(2,'0')} / ${String(steps.length).padStart(2,'0')}`;
+}
+function renderPanels(){ renderNetstat(); renderLog(); renderInspector(); }
+function renderNarr(){
+  const full = TX(steps[cur].say);
+  if (full !== lastSay){ lastSay = full; }
+  const plain = full.replace(/<[^>]+>/g,'');
+  const n = Math.min(plain.length, Math.floor(typed));
+  if (n >= plain.length){ $('narr').innerHTML = full; return; }
+  $('narr').innerHTML = plain.slice(0, n) + '<span class="cursor"></span>';
+}
+function refreshButtons(){
+  $('play').textContent = playing ? L('⏸ 暂停','⏸ PAUSE') : (cur === steps.length - 1 && stepT >= stepDur(steps[cur]) ? L('↺ 重播','↺ REPLAY') : L('▶ 播放','▶ PLAY'));
+  document.title = L('FTP // TFTP 数据包慢镜头 · CCNA 互动实验室','FTP // TFTP Packet Flow · CCNA Interactive Lab');
+}
+
+// ================= loop & controls =================
+let last = performance.now(), insT = 0;
+function loop(t){
+  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  const s = steps[cur];
+  if (playing || stepT < stepDur(s)) tick(dt);
+  typed += dt * 55 * speed;
+  draw(); renderNarr();
+  insT += dt; if (insT > 0.1){ insT = 0; renderInspector(); refreshButtons(); }
+  requestAnimationFrame(loop);
+}
+$('play').onclick = () => {
+  if (cur === steps.length - 1 && stepT >= stepDur(steps[cur])){ go(0); playing = true; }
+  else { playing = !playing; if (playing && stepT === 0) stepT = 0.0001; }
+  refreshButtons();
+};
+$('next').onclick = () => {
+  const s = steps[cur];
+  if (stepT < stepDur(s)){ finishStep(); renderPanels(); flashes = []; typed = 1e9; }
+  else if (cur < steps.length - 1){ cur++; stepT = 0.0001; typed = 0; renderPanels(); renderScrub(); }
+  refreshButtons();
+};
+$('prev').onclick = () => { playing = false; go(stepT > 0.6 ? cur : cur - 1); refreshButtons(); };
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => load(t.dataset.m));
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('sel', x === b)); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') $('next').click();
+  else if (e.key === 'ArrowLeft') $('prev').click();
+  else if (e.key === ' '){ e.preventDefault(); $('play').click(); }
+});
+window.addEventListener('resize', draw);
+
+load('active');
+initLang(() => { lastSay = ''; typed = 1e9; renderPanels(); refreshButtons(); });
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

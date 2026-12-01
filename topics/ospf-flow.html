@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSPF // ADJACENCY · 邻居建立慢镜头</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#05060f;--line:#1c2246;--ink:#d7e3ff;--muted:#7a86b8;--cyan:#00f0ff;--mag:#ff2bd6;--yel:#ffe600;--lime:#39ff14;--orange:#ff8a00;--red:#ff3860;--violet:#a855f7;
+    --mono:"Share Tech Mono",ui-monospace,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;--disp:"Orbitron","Share Tech Mono","PingFang SC","Microsoft YaHei",sans-serif}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--mono);line-height:1.55;min-height:100vh;
+    background-image:radial-gradient(ellipse at 50% -10%,rgba(168,85,247,.2),transparent 55%),radial-gradient(ellipse at 100% 100%,rgba(0,240,255,.12),transparent 50%)}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);z-index:9}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--cyan);text-decoration:none} .topbar a:hover{text-shadow:0 0 8px var(--cyan)}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--cyan);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+  .lang button{border:none;background:transparent;padding:5px 14px;cursor:pointer;font:13px var(--mono);color:var(--cyan)}
+  .lang button.sel{background:var(--cyan);color:#000}
+  h1{font-family:var(--disp);font-weight:900;font-size:clamp(24px,4vw,40px);margin:16px 0 4px;letter-spacing:2px;color:#fff;
+     text-shadow:0 0 6px var(--violet),0 0 18px var(--violet),2px 0 0 var(--cyan),-2px 0 0 var(--mag)}
+  h1 .glitch{display:inline-block;animation:glitch 3.4s infinite steps(1)}
+  @keyframes glitch{0%,91%,100%{transform:none}92%{transform:translateX(3px) skewX(8deg)}94%{transform:translateX(-3px)}96%{transform:translateX(1px) skewX(-6deg)}}
+  .sub{color:var(--muted);margin:0 0 16px;max-width:920px;font-size:14.5px}
+  .panel{background:linear-gradient(180deg,rgba(17,21,48,.92),rgba(8,10,26,.92));border:1px solid var(--line);position:relative;padding:12px 14px;
+    clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+  .panel::before{content:"";position:absolute;left:0;top:0;width:60px;height:2px;background:var(--violet);box-shadow:0 0 10px var(--violet)}
+  .ptitle{font-family:var(--disp);font-size:12px;letter-spacing:3px;color:var(--violet);margin-bottom:8px;text-transform:uppercase}
+  .ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{font:600 13px var(--disp);letter-spacing:.5px;padding:8px 12px;border:1px solid var(--line);background:#0a0d22;color:var(--muted);cursor:pointer;
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+  .tab:hover{color:#fff}
+  .tab.sel{color:#000;background:var(--yel);border-color:var(--yel);box-shadow:0 0 18px rgba(255,230,0,.5)}
+  .btn{font:15px var(--mono);padding:7px 13px;border:1px solid var(--cyan);background:transparent;color:var(--cyan);cursor:pointer}
+  .btn:hover{background:rgba(0,240,255,.12);box-shadow:0 0 12px rgba(0,240,255,.4)}
+  .btn.play{background:var(--cyan);color:#000;font-weight:700;min-width:110px}
+  .btn.sel{background:var(--mag);border-color:var(--mag);color:#fff}
+  .stepno{font-family:var(--disp);font-size:14px;color:var(--yel);letter-spacing:2px;text-shadow:0 0 8px rgba(255,230,0,.6)}
+  .scrub{display:flex;gap:3px;flex:1 1 240px;min-width:180px}
+  .scrub i{flex:1;height:10px;background:#1a1f42;cursor:pointer}
+  .scrub i.done{background:var(--cyan);box-shadow:0 0 6px var(--cyan)} .scrub i.cur{background:var(--yel);box-shadow:0 0 10px var(--yel)} .scrub i:hover{background:var(--mag)}
+  .narr{font-size:17px;min-height:64px;padding:12px 16px;margin-bottom:12px;border-left:3px solid var(--violet);background:linear-gradient(90deg,rgba(168,85,247,.14),transparent 70%);color:#fff}
+  .narr b{color:var(--yel);font-weight:400}
+  .narr .cursor{display:inline-block;width:9px;height:18px;background:var(--violet);vertical-align:-3px;margin-left:3px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  canvas{width:100%;display:block;background:#04050d}
+  .grid3{display:grid;grid-template-columns:1.15fr 1fr 1.05fr;gap:12px;margin-top:12px}
+  @media (max-width:1000px){.grid3{grid-template-columns:1fr}}
+  .grid3>*{min-width:0}
+  .layer{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:7px 8px;margin-bottom:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:13px}
+  .layer .tag{font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:1px;display:flex;align-items:center}
+  .layer .f{display:flex;flex-wrap:wrap;gap:3px 14px}
+  .layer .f span{color:var(--muted)} .layer .f span b{color:#fff;font-weight:400}
+  .layer .f span.key b{color:#000;background:var(--yel);padding:0 4px}
+  .l3{border-left:3px solid var(--cyan)} .l3 .tag{color:var(--cyan)}
+  .lh{border-left:3px solid var(--violet)} .lh .tag{color:var(--violet)}
+  .lb{border-left:3px solid var(--mag)} .lb .tag{color:var(--mag)}
+  .reject{border:1px solid var(--red);color:var(--red);padding:6px 8px;font-size:13px;margin-top:6px;background:rgba(255,56,96,.08)}
+  .empty{color:var(--muted);font-size:13px}
+  .rt{font-family:var(--disp);font-size:12px;letter-spacing:2px;margin:8px 0 3px}
+  table.tb{width:100%;border-collapse:collapse;font-size:12px}
+  table.tb th{color:var(--muted);text-align:left;font-weight:400;border-bottom:1px solid var(--line);padding:3px 4px}
+  table.tb td{padding:3px 4px;border-bottom:1px dashed #151a38;white-space:nowrap}
+  .st-FULL{color:var(--lime)} .st-DOWN{color:var(--red)} .st-INIT,.st-2WAY{color:var(--yel)} .st-EXSTART,.st-EXCHANGE,.st-LOADING{color:var(--orange)}
+  .lsa{font-size:12.5px;padding:2px 0;border-bottom:1px dashed #151a38}
+  .lsa.new{color:var(--yel)}
+  .route{font-size:12.5px;color:var(--lime)}
+  .log{font-size:12px;color:var(--red);margin-top:4px;word-break:break-all}
+  .ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  @media (max-width:900px){.ideas{grid-template-columns:1fr}}
+  .ideas h3{font-family:var(--disp);font-size:14px;letter-spacing:1px;margin:0 0 8px}
+  .ideas p,.ideas li{font-size:14px;margin:5px 0;color:#c3cdf0}
+  .ideas ul{padding-left:18px;margin:4px 0}
+  .ideas code{color:var(--yel)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← CCNA 互动实验室</span><span class="en">← CCNA Interactive Lab</span></a>
+      <a href="ospf.html"><span class="zh">🗺️ 回到 OSPF 实验室</span><span class="en">🗺️ Back to the OSPF Lab</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="glitch">OSPF</span> // ADJACENCY</h1>
+  <p class="sub"><span class="zh">两台路由器从"互不认识"到"地图完全一样"，中间到底发了哪些包？Hello、DBD、LSR、LSU、LSAck 五种 OSPF 报文，一个一个拆开给你看。左右两边的竖条是邻居状态台阶，看它们怎么一级一级往上爬，或者卡在哪一级。</span><span class="en">Two routers go from strangers to holding identical maps. Which packets does it take? All five OSPF packet types (Hello, DBD, LSR, LSU, LSAck), unpacked one at a time. The bars on each side are the neighbor-state ladders: watch them climb step by step, or get stuck.</span></p>
+
+  <div class="panel ctrl">
+    <div class="tabs" id="tabs"></div>
+    <div style="display:flex;gap:6px;align-items:center"><button class="btn" id="prev">⏮</button><button class="btn play" id="play"></button><button class="btn" id="next">⏭</button></div>
+    <div style="display:flex;gap:4px"><button class="btn sp" data-s="0.5">0.5×</button><button class="btn sp sel" data-s="1">1×</button><button class="btn sp" data-s="2">2×</button></div>
+    <span class="stepno" id="stepno"></span>
+    <div class="scrub" id="scrub"></div>
+  </div>
+
+  <div class="narr" id="narr"></div>
+  <div class="panel" style="padding:6px"><canvas id="cv"></canvas></div>
+
+  <div class="grid3">
+    <div class="panel"><div class="ptitle">// Packet Inspector</div><div id="insp"></div></div>
+    <div class="panel"><div class="ptitle">// show ip ospf neighbor</div><div id="nbr"></div></div>
+    <div class="panel"><div class="ptitle">// LSDB &amp; Routes</div><div id="db"></div></div>
+  </div>
+
+  <div class="ideas">
+    <div class="panel"><h3 style="color:var(--violet)"><span class="zh">5 种 OSPF 报文</span><span class="en">The 5 OSPF packet types</span></h3>
+      <ul class="zh"><li><b>1 Hello</b>：打招呼、发现邻居、保活、选 DR</li><li><b>2 DBD</b>：地图"目录"（只有 LSA 头）</li><li><b>3 LSR</b>："这几条我没有，请发给我"</li><li><b>4 LSU</b>：真正的地图内容（完整 LSA）</li><li><b>5 LSAck</b>："收到了"</li></ul>
+      <ul class="en"><li><b>1 Hello</b>: greet, discover neighbors, keepalive, elect the DR</li><li><b>2 DBD</b>: the map's "table of contents" (LSA headers only)</li><li><b>3 LSR</b>: "I'm missing these, please send them"</li><li><b>4 LSU</b>: the actual map content (full LSAs)</li><li><b>5 LSAck</b>: "got it"</li></ul></div>
+    <div class="panel"><h3 style="color:var(--cyan)"><span class="zh">两个组播地址</span><span class="en">Two multicast addresses</span></h3>
+      <p class="zh"><code>224.0.0.5</code> = 所有 OSPF 路由器（Hello 发这里；DR 洪泛也发这里）。</p>
+      <p class="zh"><code>224.0.0.6</code> = 只给 DR 和 BDR（DROTHER 有变化时先报告给这里）。</p>
+      <p class="zh">OSPF 直接跑在 IP 上，协议号 <code>89</code>，TTL = 1（只给直连邻居，不出这个网段）。</p>
+      <p class="en"><code>224.0.0.5</code> = all OSPF routers (Hellos go here; so does the DR's flooding).</p>
+      <p class="en"><code>224.0.0.6</code> = DR and BDR only (a DROTHER reports changes here first).</p>
+      <p class="en">OSPF rides directly on IP, protocol <code>89</code>, TTL = 1 (direct neighbors only, never leaves the segment).</p></div>
+    <div class="panel"><h3 style="color:var(--yel)"><span class="zh">卡住了？看卡在哪一级</span><span class="en">Stuck? Check which step</span></h3>
+      <ul class="zh"><li><b>DOWN / 没有邻居</b>：Hello 被拒：子网、Area、计时器、认证、passive</li><li><b>INIT</b>：只有一边收得到（单向问题、ACL 挡了组播）</li><li><b>2WAY</b>：两台都是 DROTHER 时<b>正常</b>；两边 priority 都是 0 就是故障</li><li><b>EXSTART / EXCHANGE</b>：MTU 不一致</li><li><b>FULL 但没路由</b>：网络类型不一致</li></ul>
+      <ul class="en"><li><b>DOWN / no neighbor</b>: Hellos rejected: subnet, area, timers, auth, passive</li><li><b>INIT</b>: only one side hears the other (one-way issue, an ACL blocking multicast)</li><li><b>2WAY</b>: <b>normal</b> between two DROTHERs; a fault if both priorities are 0</li><li><b>EXSTART / EXCHANGE</b>: MTU mismatch</li><li><b>FULL but no routes</b>: network type mismatch</li></ul></div>
+  </div>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const COL = { cyan:'#00f0ff', mag:'#ff2bd6', yel:'#ffe600', lime:'#39ff14', orange:'#ff8a00', red:'#ff3860', violet:'#a855f7' };
+const TYPECOL = { Hello:COL.yel, DBD:COL.cyan, LSR:COL.orange, LSU:COL.mag, LSAck:COL.lime };
+const TYPENUM = { Hello:1, DBD:2, LSR:3, LSU:4, LSAck:5 };
+const STATES = ['DOWN','INIT','2WAY','EXSTART','EXCHANGE','LOADING','FULL'];
+const R = { R1:{ rid:'1.1.1.1', ip:'10.0.12.1', lan:'10.1.1.0/24' }, R2:{ rid:'2.2.2.2', ip:'10.0.12.2', lan:'10.2.2.0/24' } };
+const LSA = {
+  r1: { t:'Router', id:'1.1.1.1', adv:'1.1.1.1', seq:'0x80000001', body:['transit 10.0.12.0 (DR 10.0.12.2) cost 1','stub 10.1.1.0/24 cost 1'] },
+  r2: { t:'Router', id:'2.2.2.2', adv:'2.2.2.2', seq:'0x80000001', body:['transit 10.0.12.0 (DR 10.0.12.2) cost 1','stub 10.2.2.0/24 cost 1'] },
+  n2: { t:'Network', id:'10.0.12.2', adv:'2.2.2.2', seq:'0x80000001', body:['mask /24','attached: 2.2.2.2, 1.1.1.1'] },
+  r2b:{ t:'Router', id:'2.2.2.2', adv:'2.2.2.2', seq:'0x80000002', body:['transit 10.0.12.0 (DR 10.0.12.2) cost 1','(10.2.2.0/24 removed: G0/1 down)'] },
+};
+const lsaHdr = l => `${l.t} ${l.id} ${l.seq}`;
+
+// ---------- state helpers ----------
+function base(full){
+  const s = { R1:{ nbr:null, role:null, lsdb:['r1'], routes:[], log:null, hello:10, dead:40, mtu:1500 }, R2:{ nbr:null, role:null, lsdb:['r2'], routes:[], log:null, hello:10, dead:40, mtu:1500 }, fresh:[] };
+  if (full){
+    s.R1.nbr = 'FULL'; s.R2.nbr = 'FULL'; s.R1.role = 'BDR'; s.R2.role = 'DR';
+    s.R1.lsdb = ['r1','r2','n2']; s.R2.lsdb = ['r1','r2','n2'];
+    s.R1.routes = ['O    10.2.2.0/24 [110/2] via 10.0.12.2, Gi0/0']; s.R2.routes = ['O    10.1.1.0/24 [110/2] via 10.0.12.1, Gi0/0'];
+  }
+  return s;
+}
+const HELLO = (from, o) => ({ from, type:'Hello', dst:'224.0.0.5', ...o });
+const helloBody = (me, s, o = {}) => ({ 'Network Mask':'255.255.255.0', 'Hello / Dead': `${o.hello ?? 10} / ${o.dead ?? 40}`, 'Priority':'1', 'DR': o.dr || '0.0.0.0', 'BDR': o.bdr || '0.0.0.0', 'Neighbors': o.nbrs || L('（空）','(none)') });
+
+function scenarios(){
+  const S = {};
+  const intro = { pkt:null, say:['两台路由器刚在 G0/0（10.0.12.0/24 以太网）上启用了 OSPF。各自手里只有自己那一小块地图：一条自己的 Router LSA。邻居表是空的。','Both routers just enabled OSPF on G0/0 (Ethernet 10.0.12.0/24). Each holds only its own tiny piece of the map, one Router LSA of its own. The neighbor tables are empty.'] };
+  const hello1 = { pkt:HELLO('R1', { key:['Neighbors'], body: () => helloBody('R1') }),
+    say:['① R1 向 <b>224.0.0.5</b>（所有 OSPF 路由器）喊 Hello。R2 收到后逐项核对：掩码、Area、Hello/Dead、认证都一样 ✔ → 把 R1 记成 <b>INIT</b>：我看见你了，但你还不知道我。','① R1 shouts a Hello to <b>224.0.0.5</b> (all OSPF routers). R2 checks it item by item: mask, area, Hello/Dead, auth all match ✔ → R2 lists R1 as <b>INIT</b>: I can see you, but you don\'t know me yet.'],
+    fx: s => { s.R2.nbr = 'INIT'; } };
+  const hello2 = { pkt:HELLO('R2', { key:['Neighbors'], body: () => helloBody('R2', null, { nbrs:'1.1.1.1' }) }),
+    say:['② R2 的 Hello 里写着"我看到的邻居：<b>1.1.1.1</b>"。R1 在名单里看到了自己 → 直接跳到 <b>2-WAY</b>：双向确认。','② R2\'s Hello says "neighbors I see: <b>1.1.1.1</b>". R1 finds itself on the list → jumps straight to <b>2-WAY</b>: two-way confirmed.'],
+    fx: s => { s.R1.nbr = '2WAY'; } };
+  const hello3 = { pkt:HELLO('R1', { key:['Neighbors'], body: () => helloBody('R1', null, { nbrs:'2.2.2.2' }) }),
+    say:['③ R1 的下一个 Hello 里也写上了 2.2.2.2 → R2 也进入 <b>2-WAY</b>。到这一步，两边确认对方是"自己人"了。','③ R1\'s next Hello lists 2.2.2.2 too → R2 also reaches <b>2-WAY</b>. Both now accept each other as teammates.'],
+    fx: s => { s.R2.nbr = '2WAY'; } };
+  const elect = { pkt:null, ev:['R1','R2'],
+    say:['④ 以太网是广播网络，要选 <b>DR / BDR</b>（Wait 计时器到期后，在 2-WAY 阶段选）。priority 都是默认的 1 → 比 Router ID：2.2.2.2 更大，<b>R2 当 DR，R1 当 BDR</b>。和 DR/BDR 之间要交换完整地图 → 双方进入 <b>EXSTART</b>。','④ Ethernet is a broadcast network, so a <b>DR / BDR</b> is elected (in 2-WAY, once the wait timer expires). Both priorities are the default 1 → compare router IDs: 2.2.2.2 is higher, so <b>R2 is DR and R1 is BDR</b>. Full maps must be swapped with the DR/BDR → both move to <b>EXSTART</b>.'],
+    fx: s => { s.R1.role = 'BDR'; s.R2.role = 'DR'; s.R1.nbr = 'EXSTART'; s.R2.nbr = 'EXSTART'; } };
+  const dbd = (from, o) => ({ from, type:'DBD', dst: from === 'R1' ? R.R2.ip : R.R1.ip, ...o });
+
+  S.full = { label:['从 DOWN 到 FULL','DOWN to FULL'], init:() => base(false), steps:[
+    intro, hello1, hello2, hello3, elect,
+    { pkt:dbd('R1', { key:['Flags'], body:{ 'Interface MTU':'1500', 'Flags':'I M MS', 'DD Sequence':'5000', 'LSA Headers':L('（空）','(none)') } }),
+      say:['⑤ <b>EXSTART</b>：先定谁当老大。R1 发一个空的 DBD，标志位 MS=1："我是 master"，序列号 5000。','⑤ <b>EXSTART</b>: first decide who\'s in charge. R1 sends an empty DBD with MS=1, "I\'m master", sequence 5000.'] },
+    { pkt:dbd('R2', { key:['Flags'], body:{ 'Interface MTU':'1500', 'Flags':'I M MS', 'DD Sequence':'9000', 'LSA Headers':L('（空）','(none)') } }),
+      say:['⑥ R2 也说"我是 master"。比 Router ID：<b>2.2.2.2 更大 → R2 是 master</b>，R1 退一步当 slave，并改用 master 的序列号 9000。R1 进入 <b>EXCHANGE</b>。','⑥ R2 also claims master. Router IDs decide: <b>2.2.2.2 is higher → R2 is master</b>. R1 steps down to slave and adopts the master\'s sequence 9000. R1 enters <b>EXCHANGE</b>.'],
+      fx: s => { s.R1.nbr = 'EXCHANGE'; } },
+    { pkt:dbd('R1', { key:['LSA Headers'], body:{ 'Interface MTU':'1500', 'Flags':'M (slave)', 'DD Sequence':'9000', 'LSA Headers': lsaHdr(LSA.r1) } }),
+      say:['⑦ <b>EXCHANGE</b>：R1 把自己地图的"<b>目录</b>"发过去——只有 LSA 头（类型、ID、序列号），没有具体内容。R2 也进入 EXCHANGE。','⑦ <b>EXCHANGE</b>: R1 sends its map\'s <b>table of contents</b>, LSA headers only (type, ID, sequence), no details. R2 enters EXCHANGE too.'],
+      fx: s => { s.R2.nbr = 'EXCHANGE'; } },
+    { pkt:dbd('R2', { key:['LSA Headers'], body:{ 'Interface MTU':'1500', 'Flags':'MS (master)', 'DD Sequence':'9001', 'LSA Headers': `${lsaHdr(LSA.r2)} · ${lsaHdr(LSA.n2)}` } }),
+      say:['⑧ R2 也发目录：它有自己的 Router LSA，还有一条 <b>Network LSA</b>（只有 DR 才生成，描述"这个以太网段上有谁"）。','⑧ R2 sends its contents too: its own Router LSA plus a <b>Network LSA</b> (only the DR creates one; it lists who\'s on this Ethernet segment).'] },
+    { pkt:dbd('R1', { body:{ 'Flags':L('（slave 确认，目录发完）','(slave ack, contents done)'), 'DD Sequence':'9001', 'LSA Headers':L('（空）','(none)') } }),
+      say:['⑨ 目录交换完毕。双方对照：R1 发现自己缺 2 条（R2 的 Router LSA 和 Network LSA），R2 发现缺 1 条（R1 的 Router LSA）→ 双方进入 <b>LOADING</b>。','⑨ Contents swapped. Comparing: R1 is missing 2 LSAs (R2\'s Router LSA and the Network LSA), R2 is missing 1 (R1\'s Router LSA) → both enter <b>LOADING</b>.'],
+      fx: s => { s.R1.nbr = 'LOADING'; s.R2.nbr = 'LOADING'; } },
+    { pkt:{ from:'R1', type:'LSR', dst:R.R2.ip, key:['Requests'], body:{ 'Requests': `${LSA.r2.t} ${LSA.r2.id} · ${LSA.n2.t} ${LSA.n2.id}` } },
+      say:['⑩ <b>LSR</b>（Link State Request）：R1 说"这两条我没有，请发给我"。','⑩ <b>LSR</b> (Link State Request): R1 says "I don\'t have these two, please send them".'] },
+    { pkt:{ from:'R2', type:'LSU', dst:R.R1.ip, key:['LSAs'], body:{ 'LSAs': `${lsaHdr(LSA.r2)} [${LSA.r2.body.join('; ')}] · ${lsaHdr(LSA.n2)} [${LSA.n2.body.join('; ')}]` } },
+      say:['⑪ <b>LSU</b>（Link State Update）：R2 把完整的 LSA 发过来，这才是真正的地图内容：链路、网段、cost。R1 把它们存进 LSDB。','⑪ <b>LSU</b> (Link State Update): R2 sends the full LSAs, the real map content: links, subnets, costs. R1 stores them in its LSDB.'],
+      fx: s => { s.R1.lsdb = ['r1','r2','n2']; s.fresh = ['R1:r2','R1:n2']; } },
+    { pkt:{ from:'R1', type:'LSAck', dst:R.R2.ip, body:{ 'Acked': `${lsaHdr(LSA.r2)} · ${lsaHdr(LSA.n2)}` } },
+      say:['⑫ <b>LSAck</b>：R1 回"收到了"。OSPF 的 LSU 必须被确认，没确认会重发：可靠传输是 OSPF 自己做的（它不用 TCP）。R1 要的都拿到了 → R1 这边 <b>FULL</b>。','⑫ <b>LSAck</b>: R1 says "got it". Every LSU must be acknowledged or it\'s resent: OSPF does its own reliability (no TCP). R1 has everything it asked for → <b>FULL</b> on R1\'s side.'],
+      fx: s => { s.R1.nbr = 'FULL'; s.fresh = []; } },
+    { pkt:{ from:'R2', type:'LSR', dst:R.R1.ip, key:['Requests'], body:{ 'Requests': `${LSA.r1.t} ${LSA.r1.id}` } },
+      say:['⑬ 反方向也一样：R2 用 LSR 要 R1 的 Router LSA。','⑬ Same in reverse: R2 asks for R1\'s Router LSA with an LSR.'] },
+    { pkt:{ from:'R1', type:'LSU', dst:R.R2.ip, key:['LSAs'], body:{ 'LSAs': `${lsaHdr(LSA.r1)} [${LSA.r1.body.join('; ')}]` } },
+      say:['⑭ R1 用 LSU 发过去。','⑭ R1 sends it in an LSU.'], fx: s => { s.R2.lsdb = ['r1','r2','n2']; s.fresh = ['R2:r1']; } },
+    { pkt:{ from:'R2', type:'LSAck', dst:R.R1.ip, body:{ 'Acked': lsaHdr(LSA.r1) } },
+      say:['⑮ R2 确认收到 → 两边都是 <b>FULL</b>！','⑮ R2 acknowledges → both sides are <b>FULL</b>!'], fx: s => { s.R2.nbr = 'FULL'; s.fresh = []; } },
+    { pkt:null, ev:['R1','R2'],
+      say:['⑯ 现在两台路由器的 LSDB <b>一模一样</b>（3 条 LSA）。各自在这张地图上运行 <b>SPF（Dijkstra）</b>，算出到对方局域网的最短路：<b>O 10.2.2.0/24 [110/2]</b>——110 是 AD，2 是 cost（G0/0 的 1 + 对方局域网接口的 1）。','⑯ Both LSDBs are now <b>identical</b> (3 LSAs). Each router runs <b>SPF (Dijkstra)</b> on the map and finds the shortest path to the other LAN: <b>O 10.2.2.0/24 [110/2]</b>. 110 is the AD; 2 is the cost (1 for G0/0 + 1 for the far LAN interface).'],
+      fx: s => { s.R1.routes = ['O    10.2.2.0/24 [110/2] via 10.0.12.2, Gi0/0']; s.R2.routes = ['O    10.1.1.0/24 [110/2] via 10.0.12.1, Gi0/0']; } },
+    { pkt:HELLO('R2', { key:['DR','BDR'], body: () => helloBody('R2', null, { nbrs:'1.1.1.1', dr:'10.0.12.2', bdr:'10.0.12.1' }) }),
+      say:['⑰ 之后每 <b>10 秒</b>继续发 Hello 保持联系（现在里面写着 DR、BDR 是谁）。如果 <b>40 秒</b>（Dead 时间）都没收到，就宣布邻居死亡，重新算路由。','⑰ From now on Hellos keep flowing every <b>10 seconds</b> (now naming the DR and BDR). If nothing arrives for <b>40 seconds</b> (the dead interval), the neighbor is declared dead and routes are recalculated.'] },
+  ]};
+
+  S.mtu = { label:['MTU 不一致','MTU mismatch'], init:() => { const s = base(false); s.R2.mtu = 1400; return s; }, steps:[
+    { pkt:null, say:['这次 R2 的 G0/0 接口 MTU 是 <b>1400</b>，R1 是 1500。看看会卡在哪。','This time R2\'s G0/0 MTU is <b>1400</b> while R1\'s is 1500. Let\'s see where it gets stuck.'] },
+    { ...hello1, say:['Hello 里<b>没有 MTU 字段</b>，所以 Hello 不会被拒。R2 → INIT。','Hellos carry <b>no MTU field</b>, so they aren\'t rejected. R2 → INIT.'] },
+    { ...hello2, say:['R1 → 2-WAY。','R1 → 2-WAY.'] }, { ...hello3, say:['R2 → 2-WAY。一切看起来都正常……','R2 → 2-WAY. Everything looks fine so far…'] },
+    elect,
+    { pkt:dbd('R1', { key:['Interface MTU'], reject:['R2：DBD 里的 MTU 1500 > 我的 1400 → 拒收！','R2: the DBD says MTU 1500 > my 1400 → rejected!'], body:{ 'Interface MTU':'1500', 'Flags':'I M MS', 'DD Sequence':'5000' } }),
+      say:['R1 的 DBD 里写着 <b>Interface MTU 1500</b>。R2 一看：比我的 1400 大，我收不了这么大的包 → <b>丢弃</b>。','R1\'s DBD says <b>Interface MTU 1500</b>. R2 checks: bigger than my 1400, I can\'t take packets that large → <b>dropped</b>.'],
+      fx: s => { s.R2.log = 'OSPF: Nbr 1.1.1.1 has larger interface MTU'; } },
+    { pkt:dbd('R2', { key:['Interface MTU'], body:{ 'Interface MTU':'1400', 'Flags':'I M MS', 'DD Sequence':'9000' } }),
+      say:['R2 的 DBD 写着 MTU 1400，R1 能接受（比自己小没关系）。R1 认 R2 当 master，进入 EXCHANGE。','R2\'s DBD says MTU 1400, which R1 accepts (smaller is fine). R1 accepts R2 as master and enters EXCHANGE.'],
+      fx: s => { s.R1.nbr = 'EXCHANGE'; } },
+    { pkt:dbd('R1', { key:['Interface MTU'], reject:['R2：又是 MTU 1500 → 拒收！','R2: MTU 1500 again → rejected!'], body:{ 'Interface MTU':'1500', 'Flags':'M (slave)', 'DD Sequence':'9000', 'LSA Headers':lsaHdr(LSA.r1) } }),
+      say:['R1 回复目录，可是 R2 <b>又</b>拒收了。R2 一直等不到 slave 的回应，只能不停重发自己的 DBD。','R1 replies with its contents, but R2 rejects it <b>again</b>. R2 never hears back from its slave and keeps resending its DBD.'] },
+    { pkt:dbd('R2', { body:{ 'Interface MTU':'1400', 'Flags':'I M MS', 'DD Sequence':'9000 (retransmit)' } }), say:['R2 重传……','R2 retransmits…'] },
+    { pkt:null, ev:['R1','R2'],
+      say:['重传太多次，邻居被宣布 DOWN，然后 Hello 又把它拉回来，<b>永远在 EXSTART / EXCHANGE 打转</b>。修复：两边接口设成一样的 MTU（<b>ip mtu</b>），或者用 <b>ip ospf mtu-ignore</b> 让 OSPF 不检查 MTU。','After too many retransmissions the neighbor is declared DOWN, then Hellos bring it back, <b>looping forever through EXSTART / EXCHANGE</b>. Fix: give both interfaces the same MTU (<b>ip mtu</b>), or use <b>ip ospf mtu-ignore</b> so OSPF skips the MTU check.'],
+      fx: s => { s.R2.nbr = 'EXSTART'; s.R1.log = '%OSPF-5-ADJCHG: Process 1, Nbr 2.2.2.2 on Gi0/0 from EXCHANGE to DOWN, Neighbor Down: Too many retransmissions'; } },
+  ]};
+
+  S.hello = { label:['Hello 计时器不一致','Hello timer mismatch'], init:() => { const s = base(false); s.R2.hello = 5; s.R2.dead = 20; return s; }, steps:[
+    { pkt:null, say:['R1 用默认计时器 Hello 10 / Dead 40；有人把 R2 改成了 <b>Hello 5 / Dead 20</b>。','R1 uses the default Hello 10 / Dead 40; someone set R2 to <b>Hello 5 / Dead 20</b>.'] },
+    { pkt:HELLO('R1', { key:['Hello / Dead'], reject:['R2：Hello/Dead 是 10/40，我的是 5/20 → 拒收！','R2: Hello/Dead is 10/40, mine is 5/20 → rejected!'], body: () => helloBody('R1') }),
+      say:['R1 的 Hello 写着 10 / 40。R2 核对时发现和自己的 5 / 20 不一样 → <b>直接丢弃</b>。OSPF 不会商量、不会妥协。','R1\'s Hello says 10 / 40. R2 sees it doesn\'t match its own 5 / 20 → <b>dropped</b>. OSPF never negotiates or compromises.'],
+      fx: s => { s.R2.log = '%OSPF-4-ERRRCV: Received invalid packet: Mismatched hello parameters from 10.0.12.1'; } },
+    { pkt:HELLO('R2', { key:['Hello / Dead'], reject:['R1：5/20 和我的 10/40 不一样 → 拒收！','R1: 5/20 doesn\'t match my 10/40 → rejected!'], body: () => helloBody('R2', null, { hello:5, dead:20 }) }),
+      say:['反过来也一样：R1 拒收 R2 的 Hello。','Same the other way: R1 rejects R2\'s Hello.'],
+      fx: s => { s.R1.log = '%OSPF-4-ERRRCV: Received invalid packet: Mismatched hello parameters from 10.0.12.2'; } },
+    { pkt:HELLO('R2', { key:['Hello / Dead'], reject:['R1：还是拒收。','R1: rejected again.'], body: () => helloBody('R2', null, { hello:5, dead:20 }) }), say:['R2 每 5 秒喊一次，次次被拒。','R2 calls every 5 seconds and gets rejected every time.'] },
+    { pkt:null, ev:['R1','R2'],
+      say:['结果：邻居表<b>永远是空的</b>（停在 DOWN），连 INIT 都到不了。排障：两边 <b>show ip ospf interface</b> 对比 Timer intervals。修复：<b>ip ospf hello-interval 10</b>（改 Hello 时 IOS 会自动把 Dead 设成 4 倍）。','Result: the neighbor table stays <b>empty forever</b> (DOWN), never even INIT. Troubleshoot by comparing Timer intervals in <b>show ip ospf interface</b> on both sides. Fix: <b>ip ospf hello-interval 10</b> (IOS sets dead to 4× hello automatically).'] },
+  ]};
+
+  S.flood = { label:['链路故障：LSA 洪泛','Link failure: LSA flooding'], init:() => base(true), steps:[
+    { pkt:null, say:['一切正常：两台都是 FULL，地图一样，都有到对方局域网的路由。','All good: both FULL, identical maps, routes to each other\'s LAN.'] },
+    { pkt:null, ev:['R2'],
+      say:['💥 R2 的 G0/1（10.2.2.0/24 局域网）网线被拔了！R2 立刻生成<b>新版本</b>的 Router LSA：去掉了这个网段，序列号从 0x80000001 变成 <b>0x80000002</b>（序列号越大越新）。','💥 R2\'s G0/1 cable (LAN 10.2.2.0/24) is pulled! R2 immediately creates a <b>new version</b> of its Router LSA without that subnet, sequence 0x80000001 → <b>0x80000002</b> (higher = newer).'],
+      fx: s => { s.R2.lsdb = ['r1','r2b','n2']; s.fresh = ['R2:r2b']; s.R2.log = '%LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down'; } },
+    { pkt:{ from:'R2', type:'LSU', dst:'224.0.0.5', key:['LSAs'], body:{ 'LSAs': `${lsaHdr(LSA.r2b)} [${LSA.r2b.body.join('; ')}]` } },
+      say:['R2 是 DR，直接把新 LSA <b>洪泛</b>到 224.0.0.5（所有 OSPF 路由器）。（如果是 DROTHER 发现变化，它先发给 224.0.0.6 告诉 DR/BDR，再由 DR 洪泛给大家。）','R2 is the DR, so it <b>floods</b> the new LSA straight to 224.0.0.5 (all OSPF routers). (If a DROTHER had spotted the change, it would first tell the DR/BDR on 224.0.0.6, and the DR would flood it to everyone.)'],
+      fx: s => { s.R1.lsdb = ['r1','r2b','n2']; s.fresh = ['R1:r2b']; } },
+    { pkt:{ from:'R1', type:'LSAck', dst:'224.0.0.6', body:{ 'Acked': lsaHdr(LSA.r2b) } },
+      say:['R1 看到序列号 0x80000002 比自己存的大 → 用新的替换旧的，然后回 <b>LSAck</b> 确认。','R1 sees sequence 0x80000002 is newer than what it has → replaces the old copy, then confirms with an <b>LSAck</b>.'] },
+    { pkt:null, ev:['R1'],
+      say:['地图变了 → R1 <b>重新运行 SPF</b>，到 10.2.2.0/24 的路由消失了。整个过程通常不到一秒：这就是链路状态协议<b>收敛快</b>的原因。注意：OSPF 只在<b>有变化时</b>才发 LSU（另外每 30 分钟刷新一次），不像 RIP 每 30 秒广播整张表。','The map changed → R1 <b>reruns SPF</b> and the route to 10.2.2.0/24 disappears. The whole thing usually takes under a second: that\'s why link-state protocols <b>converge fast</b>. Note OSPF only sends LSUs <b>when something changes</b> (plus a refresh every 30 minutes), unlike RIP broadcasting its whole table every 30 seconds.'],
+      fx: s => { s.R1.routes = []; s.fresh = []; } },
+  ]};
+  return S;
+}
+
+// ================= player =================
+let SC = scenarios(), key = 'full', steps = [], cur = 0, stepT = 0, playing = false, speed = 1, typed = 0, state, flashes = [];
+const TR = 1.5, HOLD = 1.4, EV = 1.6, t0 = performance.now();
+const dur = s => s.pkt ? TR : EV;
+function stateAt(i){ const st = SC[key].init(); for (let k=0;k<i;k++) steps[k].fx && steps[k].fx(st); return st; }
+function buildTabs(){
+  $('tabs').innerHTML = Object.entries(SC).map(([k,v]) => `<button class="tab ${k===key?'sel':''}" data-k="${k}">${TX(v.label)}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => load(b.dataset.k));
+}
+function load(k){
+  key = k; steps = SC[k].steps; buildTabs();
+  $('scrub').innerHTML = steps.map((_,i) => `<i data-i="${i}"></i>`).join('');
+  $('scrub').querySelectorAll('i').forEach(el => el.onclick = () => { playing = false; go(+el.dataset.i); });
+  playing = false; go(0);
+}
+function go(i){ cur = Math.max(0, Math.min(steps.length-1, i)); stepT = .0001; typed = 0; flashes = []; state = stateAt(cur); renderPanels(); renderScrub(); refreshButtons(); }
+function tick(dt){
+  const s = steps[cur], d = dur(s), before = stepT;
+  stepT += dt*speed;
+  if (s.pkt && before < TR && stepT >= TR) flashes.push({ who: s.pkt.from === 'R1' ? 'R2' : 'R1', t:0, c: s.pkt.reject ? COL.red : TYPECOL[s.pkt.type] });
+  if (!s.pkt && s.ev && before < .05 && stepT >= .05) s.ev.forEach(w => flashes.push({ who:w, t:0, c:COL.violet }));
+  if (before < d && stepT >= d){ s.fx && s.fx(state); renderPanels(); }
+  if (playing && stepT >= d + HOLD){
+    if (cur < steps.length-1){ cur++; stepT = .0001; typed = 0; renderPanels(); renderScrub(); } else playing = false;
+    refreshButtons();
+  }
+  flashes.forEach(f => f.t += dt); flashes = flashes.filter(f => f.t < .8);
+}
+
+// ================= canvas =================
+const W = 1100, H = 500, cv = $('cv'), ctx = cv.getContext('2d');
+const POS = { R1:{x:360,y:215}, R2:{x:740,y:215} };
+function glow(c,b){ ctx.shadowColor = c; ctx.shadowBlur = b; }
+function txt(s,x,y,size,color,align='center',font='mono',weight='400'){
+  ctx.font = `${weight} ${size}px ${font==='disp'?'"Orbitron","Share Tech Mono"':'"Share Tech Mono",ui-monospace,Menlo'},"PingFang SC","Microsoft YaHei",monospace`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function chamfer(x,y,w,h,c){ ctx.beginPath(); ctx.moveTo(x+c,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+h-c); ctx.lineTo(x+w-c,y+h); ctx.lineTo(x,y+h); ctx.lineTo(x,y+c); ctx.closePath(); }
+function ladder(who, x){
+  const st = state[who].nbr, idx = st ? STATES.indexOf(st) : 0, stuck = key !== 'full' && key !== 'flood' && cur === steps.length-1 && stepT >= dur(steps[cur]);
+  txt(who === 'R1' ? L('R1 看 R2','R1 → R2') : L('R2 看 R1','R2 → R1'), x+60, 42, 12, '#7a86b8', 'center', 'disp', '700');
+  STATES.slice().reverse().forEach((s, ri) => {
+    const i = STATES.length-1-ri, y = 62 + ri*52, on = i <= idx && st !== null, top = i === idx && st !== null;
+    const c = top && stuck ? COL.red : on ? (i === 6 ? COL.lime : COL.violet) : '#1a1f42';
+    ctx.save(); if (on) glow(c, top ? 22 : 8);
+    chamfer(x, y, 120, 40, 8); ctx.fillStyle = on ? (top ? c : 'rgba(168,85,247,.25)') : 'rgba(10,14,34,.9)'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = on ? c : '#232a55'; ctx.stroke(); ctx.restore();
+    txt(s, x+60, y+20, 14, top ? '#000' : on ? '#fff' : '#3b4370', 'center', 'disp', '700');
+  });
+  if (st === null) txt(L('（无邻居）','(no neighbor)'), x+60, 62 + 6*52 + 20 + 30, 12, COL.red);
+}
+function draw(){
+  const t = (performance.now()-t0)/1000, cw = cv.clientWidth, dpr = window.devicePixelRatio||1, sc = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0);
+  ctx.fillStyle = '#04050d'; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.strokeStyle = 'rgba(168,85,247,.06)'; for (let x=0;x<W;x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); } for (let y=0;y<H;y+=40){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); } ctx.restore();
+  ctx.save(); ctx.globalAlpha = .13; for (let i=0;i<22;i++){ const x = (i*137 + t*16*(1+i%3)) % W, y = (i*67) % H; txt(i%2?'1':'0', x, y, 11, i%3?COL.violet:COL.cyan); } ctx.restore();
+  ladder('R1', 30); ladder('R2', W-150);
+  const A = POS.R1, B = POS.R2, full = state.R1.nbr === 'FULL' && state.R2.nbr === 'FULL';
+  // link
+  ctx.save(); glow(full ? COL.lime : COL.cyan, full ? 20 : 8); ctx.strokeStyle = full ? COL.lime : 'rgba(0,240,255,.5)'; ctx.lineWidth = full ? 4 : 2.5;
+  if (full){ ctx.setLineDash([3,12]); ctx.lineDashOffset = -t*40; }
+  ctx.beginPath(); ctx.moveTo(A.x+60, A.y); ctx.lineTo(B.x-60, B.y); ctx.stroke(); ctx.restore();
+  txt('ETHERNET 10.0.12.0/24 · BROADCAST', (A.x+B.x)/2, A.y-44, 12, 'rgba(0,240,255,.8)', 'center', 'disp', '700');
+  txt(`.1 G0/0`, A.x+70, A.y+22, 12, '#7a86b8', 'left'); txt(`G0/0 .2`, B.x-70, B.y+22, 12, '#7a86b8', 'right');
+  // LANs
+  [['R1',A],['R2',B]].forEach(([w,p]) => {
+    const down = w === 'R2' && state.R2.log && state.R2.log.includes('UPDOWN');
+    ctx.save(); ctx.strokeStyle = down ? COL.red : 'rgba(57,255,20,.5)'; ctx.lineWidth = 2; if (down) ctx.setLineDash([4,6]); ctx.beginPath(); ctx.moveTo(p.x, p.y+40); ctx.lineTo(p.x, p.y+150); ctx.stroke(); ctx.restore();
+    chamfer(p.x-70, p.y+150, 140, 40, 8); ctx.fillStyle = 'rgba(10,14,34,.9)'; ctx.fill(); ctx.strokeStyle = down ? COL.red : COL.lime; ctx.lineWidth = 1.5; ctx.stroke();
+    txt((down ? '✖ ' : '💻 ') + R[w].lan, p.x, p.y+170, 13, down ? COL.red : COL.lime);
+    txt('G0/1', p.x+8, p.y+95, 11, '#7a86b8', 'left');
+  });
+  // routers
+  [['R1',A],['R2',B]].forEach(([w,p]) => {
+    const role = state[w].role;
+    ctx.save(); glow(COL.violet, 22); chamfer(p.x-60, p.y-36, 120, 72, 12); ctx.fillStyle = 'rgba(16,12,40,.95)'; ctx.fill(); ctx.strokeStyle = COL.violet; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore();
+    txt(w, p.x, p.y-12, 20, '#fff', 'center', 'disp', '900');
+    txt(`RID ${R[w].rid}`, p.x, p.y+14, 12.5, COL.violet);
+    if (role){ ctx.save(); glow(role === 'DR' ? COL.mag : COL.cyan, 14); chamfer(p.x-30, p.y-66, 60, 22, 6); ctx.fillStyle = role === 'DR' ? COL.mag : COL.cyan; ctx.fill(); ctx.restore(); txt(role, p.x, p.y-55, 13, '#000', 'center', 'disp', '900'); }
+  });
+  // packet
+  const s = steps[cur];
+  if (s.pkt && stepT < TR){
+    const p = stepT/TR, e = p < .5 ? 2*p*p : 1 - Math.pow(-2*p+2,2)/2, fromA = s.pkt.from === 'R1';
+    const x0 = fromA ? A.x+60 : B.x-60, x1 = fromA ? B.x-60 : A.x+60, x = x0 + (x1-x0)*e, y = A.y + (fromA ? -18 : 18);
+    const c = TYPECOL[s.pkt.type], rej = s.pkt.reject && p > .85;
+    for (let k=1;k<=12;k++){ const pe = Math.max(0, p-k*.02), ee = pe < .5 ? 2*pe*pe : 1 - Math.pow(-2*pe+2,2)/2; ctx.globalAlpha = (1-k/13)*.6; ctx.fillStyle = c; ctx.fillRect(x0+(x1-x0)*ee-2.5, y-2.5, 5, 5); }
+    ctx.globalAlpha = 1;
+    const label = `${s.pkt.type.toUpperCase()} → ${s.pkt.dst}`;
+    ctx.font = '700 13px "Share Tech Mono",monospace'; const w = ctx.measureText(label).width + 24;
+    ctx.save(); glow(rej ? COL.red : c, 24); chamfer(x-w/2, y-13, w, 26, 7); ctx.fillStyle = 'rgba(4,5,13,.92)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = rej ? COL.red : c; ctx.stroke(); ctx.restore();
+    txt(label, x, y+1, 13, rej ? COL.red : c);
+    if (rej){ txt('✖', x + (fromA ? w/2+14 : -w/2-14), y, 22, COL.red, 'center', 'disp', '900'); }
+  }
+  if (s.pkt && s.pkt.reject && stepT >= TR){ const p = s.pkt.from === 'R1' ? B : A; txt('✖ DROP', p.x, p.y - (state[s.pkt.from === 'R1' ? 'R2' : 'R1'].role ? 86 : 60), 15, COL.red, 'center', 'disp', '900'); }
+  flashes.forEach(f => { const p = POS[f.who]; ctx.save(); ctx.globalAlpha = 1 - f.t/.8; ctx.strokeStyle = f.c; ctx.lineWidth = 2.5; glow(f.c, 16); ctx.beginPath(); ctx.ellipse(p.x, p.y, 64 + f.t*90, 40 + f.t*55, 0, 0, Math.PI*2); ctx.stroke(); ctx.restore(); });
+}
+
+// ================= panels =================
+function renderInspector(){
+  const s = steps[cur], el = $('insp');
+  if (!s.pkt){ el.innerHTML = `<div class="empty">${L('这一步没有发包：是路由器内部在做事（选举、算 SPF、接口状态变化）。看看右边两个面板的变化。','No packet this step: something is happening inside a router (an election, SPF, an interface change). Watch the two panels on the right.')}</div>`; return; }
+  const p = s.pkt, src = R[p.from].ip, body = typeof p.body === 'function' ? p.body() : p.body, keys = p.key || [];
+  el.innerHTML = `
+    <div class="layer l3"><div class="tag">IP</div><div class="f"><span>SRC <b>${src}</b></span><span class="${p.dst.startsWith('224') ? 'key' : ''}">DST <b>${p.dst}</b></span><span>PROTO <b>89 (OSPF)</b></span><span>TTL <b>1</b></span></div></div>
+    <div class="layer lh"><div class="tag">OSPF HDR</div><div class="f"><span>VER <b>2</b></span><span class="key">TYPE <b>${TYPENUM[p.type]} (${p.type})</b></span><span>ROUTER ID <b>${R[p.from].rid}</b></span><span>AREA <b>0.0.0.0</b></span></div></div>
+    <div class="layer lb"><div class="tag">${p.type.toUpperCase()}</div><div class="f">${Object.entries(body).map(([k,v]) => `<span class="${keys.includes(k) ? 'key' : ''}">${k} <b>${v}</b></span>`).join('')}</div></div>
+    ${p.reject && stepT >= TR*.85 ? `<div class="reject">✖ ${TX(p.reject)}</div>` : ''}`;
+}
+function renderNbr(){
+  const row = (who) => {
+    const other = who === 'R1' ? 'R2' : 'R1', st = state[who].nbr, r = state[other].role;
+    const t = st ? `<tr><td>${R[other].rid}</td><td>1</td><td class="st-${st}">${st}/${r || ' -'}</td><td>00:00:3${who === 'R1' ? 7 : 4}</td><td>${R[other].ip}</td></tr>` : `<tr><td colspan="5" class="empty">${L('（空）','(empty)')}</td></tr>`;
+    return `<div class="rt" style="color:${COL.violet}">${who}#</div><table class="tb"><tr><th>Neighbor ID</th><th>Pri</th><th>State</th><th>Dead</th><th>Address</th></tr>${t}</table>
+      <div class="empty" style="font-size:12px">Hello ${state[who].hello} / Dead ${state[who].dead} · MTU ${state[who].mtu}</div>${state[who].log ? `<div class="log">${state[who].log}</div>` : ''}`;
+  };
+  $('nbr').innerHTML = row('R1') + row('R2');
+}
+function renderDB(){
+  const box = who => {
+    const lsdb = state[who].lsdb.map(k => `<div class="lsa ${state.fresh.includes(who+':'+k) ? 'new' : ''}">${LSA[k].t.padEnd(8)} ${LSA[k].id.padEnd(10)} adv ${LSA[k].adv} ${LSA[k].seq}</div>`).join('');
+    const rt = state[who].routes.length ? state[who].routes.map(r => `<div class="route">${r}</div>`).join('') : `<div class="empty">${L('（没有 OSPF 路由）','(no OSPF routes)')}</div>`;
+    return `<div class="rt" style="color:${COL.violet}">${who} · LSDB (${state[who].lsdb.length})</div>${lsdb}<div class="rt" style="color:${COL.lime}">${who}# show ip route ospf</div>${rt}`;
+  };
+  $('db').innerHTML = box('R1') + box('R2');
+}
+function renderPanels(){ renderInspector(); renderNbr(); renderDB(); }
+function renderScrub(){
+  $('scrub').querySelectorAll('i').forEach((el,i) => el.className = i < cur ? 'done' : i === cur ? 'cur' : '');
+  $('stepno').textContent = `STEP ${String(cur+1).padStart(2,'0')} / ${String(steps.length).padStart(2,'0')}`;
+}
+function renderNarr(){
+  const full = TX(steps[cur].say), plain = full.replace(/<[^>]+>/g,''), n = Math.min(plain.length, Math.floor(typed));
+  $('narr').innerHTML = n >= plain.length ? full : plain.slice(0,n) + '<span class="cursor"></span>';
+}
+function refreshButtons(){
+  const end = cur === steps.length-1 && stepT >= dur(steps[cur]);
+  $('play').textContent = playing ? L('⏸ 暂停','⏸ PAUSE') : end ? L('↺ 重播','↺ REPLAY') : L('▶ 播放','▶ PLAY');
+  document.title = L('OSPF 邻居建立慢镜头 · CCNA 互动实验室','OSPF Adjacency Slow-Mo · CCNA Interactive Lab');
+}
+
+// ================= loop & controls =================
+let last = performance.now(), ui = 0;
+function loop(t){
+  const dt = Math.min(.05, (t-last)/1000); last = t;
+  if (playing || stepT < dur(steps[cur])) tick(dt);
+  typed += dt*55*speed; draw(); renderNarr();
+  ui += dt; if (ui > .12){ ui = 0; renderInspector(); refreshButtons(); }
+  requestAnimationFrame(loop);
+}
+$('play').onclick = () => { if (cur === steps.length-1 && stepT >= dur(steps[cur])){ go(0); playing = true; } else playing = !playing; refreshButtons(); };
+$('next').onclick = () => {
+  const s = steps[cur];
+  if (stepT < dur(s)){ s.fx && s.fx(state); stepT = dur(s) + .001; typed = 1e9; flashes = []; renderPanels(); }
+  else if (cur < steps.length-1){ cur++; stepT = .0001; typed = 0; renderPanels(); renderScrub(); }
+  refreshButtons();
+};
+$('prev').onclick = () => { playing = false; go(stepT > .6 ? cur : cur-1); };
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('sel', x === b)); });
+document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click(); else if (e.key === ' '){ e.preventDefault(); $('play').click(); } });
+window.addEventListener('resize', draw);
+load('full');
+initLang(() => { SC = scenarios(); steps = SC[key].steps; buildTabs(); typed = 1e9; renderPanels(); refreshButtons(); });
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VLAN 与 Trunk 实验室 · VLAN & Trunk Lab</title>
+<style>
+  :root{--bg:#fff;--card:#fff;--ink:#141414;--muted:#5C5C5C;--line:#E2E2E2;--accent:#141414;--good:#0B7A3E;--bad:#B42318;--amber:#B45309}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0}
+  .wrap{max-width:1120px;margin:0 auto}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .lang{display:flex;overflow:hidden} .lang button{border:none;background:none;cursor:pointer}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;margin-bottom:12px}
+  .ctl{display:flex;flex-direction:column;gap:5px}
+  .seg{display:flex;flex-wrap:wrap} .seg button{cursor:pointer}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+  button.b{cursor:pointer;padding:8px 12px;font-size:14px}
+  select{font:15px var(--sans,system-ui);padding:8px 10px;border:1px solid #BDBDBD;background:#fff;color:var(--ink);border-radius:0;min-height:40px}
+  .narr{padding:10px 14px;min-height:46px;display:flex;align-items:center;margin-bottom:10px}
+  canvas{width:100%;display:block;cursor:pointer}
+  .grid{display:grid;grid-template-columns:1.15fr 1fr;margin-top:18px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .chip{padding:6px 11px;font-size:13px;cursor:pointer}
+  .chip.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .chip.c{font-family:var(--mono,monospace);font-size:12.5px}
+  .term{background:#141414;color:#EDEDED;padding:12px 14px;min-height:260px;max-height:440px;overflow:auto;white-space:pre;margin:0;font-size:12.5px;line-height:1.55}
+  .term .p{color:#9BE3B5} .term .log{color:#FCA5A5}
+  .trace{list-style:none;margin:0;padding:0;counter-reset:h;font-size:14.5px}
+  .trace li{counter-increment:h;display:grid;grid-template-columns:28px 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+  .trace li::before{content:counter(h);font:700 13px var(--mono,monospace);color:var(--muted);padding-top:2px}
+  .trace li.cur{background:#F6F6F4} .trace li.bad b.r{color:var(--bad)} .trace li.leak b.r{color:var(--amber)}
+  .trace .tag{display:inline-block;font:600 12px var(--mono,monospace);padding:1px 6px;color:#fff;margin-right:4px}
+  .mu{color:var(--muted)} .ok{color:var(--good);font-weight:700} .no{color:var(--bad);font-weight:700}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14.5px;align-items:center;margin:8px 0}
+  .kv>span:nth-child(odd){color:var(--muted)}
+  .side{border-top:1px solid var(--line);padding:10px 0}
+  .side h4{margin:0 0 6px;font:700 15px var(--head,system-ui)}
+  .cmd{font-family:var(--mono,monospace);font-size:13px;background:#F0F0EE;padding:6px 8px;margin:6px 0;white-space:pre-wrap}
+  .mini{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+  .mini button{font:13px var(--mono,monospace);padding:7px 9px;border:1px solid #BDBDBD;background:#fff;cursor:pointer;min-height:38px}
+  .mini button:hover{border-color:var(--ink)}
+  .vdb{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0}
+  .vdb label{display:inline-flex;gap:6px;align-items:center;font:14px var(--mono,monospace);min-height:36px}
+  .swatch{display:inline-block;width:10px;height:10px;margin-right:4px}
+  .tabpane{display:none} .tabpane.on{display:block}
+  .dtpgrid td,.dtpgrid th{text-align:center;font-family:var(--mono,monospace);font-size:13px}
+  .dtpgrid td.hit{background:#141414;color:#fff}
+  .res{font:800 30px/1.15 var(--head,system-ui);margin:10px 0}
+  .fr{display:flex;flex-wrap:nowrap;margin:18px 0 8px;font:12px var(--mono,monospace);overflow-x:auto}
+  .fr>div{border:1px solid var(--ink);border-right:0;padding:10px 6px;text-align:center;min-width:64px;background:#fff}
+  .fr>div:last-child{border-right:1px solid var(--ink)}
+  .fr .q{background:#FFF4D6} .fr b{display:block;font-size:13px}
+  .bits{display:flex;flex-wrap:wrap;gap:2px;margin:8px 0;font:13px var(--mono,monospace)}
+  .bits span{width:26px;text-align:center;padding:5px 0;border:1px solid #BDBDBD}
+  .bits span.p{background:#EDE9FE} .bits span.d{background:#F0F0EE} .bits span.v{background:#DBEAFE} .bits span.one{font-weight:700}
+  .quiz .q{font-size:16px;font-weight:700;margin:6px 0}
+  .opts{display:grid;gap:6px;margin-top:8px}
+  .opt{text-align:left;padding:10px 12px;font-size:14.5px;cursor:pointer}
+  .opt.right{background:#DCF3E6!important;border-color:var(--good)!important} .opt.wrong{background:#FDE2E2!important;border-color:var(--bad)!important}
+  .why{margin-top:10px;padding:10px 12px;background:#F6F6F4;font-size:14.5px}
+  .learn{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr)}
+  @media (max-width:820px){.learn{grid-template-columns:1fr}}
+  details{margin-top:24px} summary{cursor:pointer;font-weight:700}
+  pre.cfg{background:#141414;color:#EDEDED;padding:12px 14px;font-size:13px;overflow:auto}
+  table{border-collapse:collapse;width:100%}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div style="display:flex;gap:18px;flex-wrap:wrap"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="vlan-flow.html"><span class="zh">看每一帧的慢镜头（夜间版）</span><span class="en">Frame-by-frame slow-mo (night edition)</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">VLAN 与 Trunk：一台交换机切成几台，一根线跑好几个 VLAN</span><span class="en">VLANs & Trunks: one switch split into several, one cable carrying many VLANs</span></h1>
+  <p class="sub">
+    <span class="zh">把 VLAN 想成一栋写字楼里的不同公司：大家共用电梯和走廊（同一台交换机），但每家公司的广播只在自己楼层喊。<b>access 口</b>是某家公司自己的门，进来的帧不带记号。两栋楼之间只有一根连廊（<b>trunk</b>），所以每个帧过连廊时都要别上一张 <b>802.1Q 工牌</b>写明自己是哪家公司；只有 <b>native VLAN</b> 不别工牌。不同公司之间要说话，必须经过前台：<b>路由器</b>或<b>三层交换机</b>。</span>
+    <span class="en">Think of VLANs as different companies in one office building: they share the lifts and corridors (one switch), but each company's broadcasts stay on its own floor. An <b>access port</b> is one company's own door, and frames come through it unmarked. Between two buildings there is a single skybridge (the <b>trunk</b>), so every frame crossing it wears an <b>802.1Q badge</b> saying which company it belongs to; only the <b>native VLAN</b> goes without a badge. Companies can only talk to each other through reception: a <b>router</b> or a <b>Layer 3 switch</b>.</span>
+  </p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-t="lab"><span class="zh">① 实验台</span><span class="en">① The bench</span></button>
+    <button class="tab" data-t="dtp"><span class="zh">② DTP 谈判表</span><span class="en">② DTP negotiation</span></button>
+    <button class="tab" data-t="tag"><span class="zh">③ 802.1Q 标签放大镜</span><span class="en">③ The 802.1Q tag up close</span></button>
+  </div>
+
+  <!-- ============ TAB 1: LAB ============ -->
+  <div class="tabpane on" id="pane-lab">
+    <div class="card controls">
+      <div class="ctl"><label><span class="zh">发一个帧</span><span class="en">Send a frame</span></label><div class="btns" id="flows"></div></div>
+      <div class="ctl"><label><span class="zh">VLAN 之间怎么互通</span><span class="en">Inter-VLAN routing</span></label>
+        <div class="seg" id="ivrSeg"><button data-v="none"><span class="zh">没有路由</span><span class="en">None</span></button><button data-v="roas" class="sel"><span class="zh">单臂路由 R1</span><span class="en">Router on a stick</span></button><button data-v="l3"><span class="zh">三层交换机 SW1</span><span class="en">L3 switch SW1</span></button></div></div>
+      <div class="ctl"><label><span class="zh">故障场景</span><span class="en">Fault scenario</span></label>
+        <div class="btns"><select id="preset"></select><button class="b fault" id="rand"></button><button class="b" id="reveal"></button><button class="b" id="reset">↺ <span class="zh">全部复原</span><span class="en">Restore all</span></button></div></div>
+      <div class="ctl"><label><span class="zh">播放速度</span><span class="en">Speed</span></label><div class="seg" id="spSeg"><button data-v="0.5"><span class="zh">慢</span><span class="en">Slow</span></button><button data-v="1" class="sel"><span class="zh">正常</span><span class="en">Normal</span></button><button data-v="2"><span class="zh">快</span><span class="en">Fast</span></button></div></div>
+    </div>
+    <div class="narr" id="narr"></div>
+    <div class="card" style="padding:0;border-top:0"><canvas id="cv"></canvas></div>
+    <p class="mu" style="font-size:13.5px;margin:8px 0 0"><span class="zh">点设备 / 线 / 电脑来改配置。帧上的颜色 = 它属于哪个 VLAN；写着 VID 的是带 802.1Q 标签的帧。</span><span class="en">Click a device, link or PC to change its config. A frame's colour = its VLAN; "VID" means it carries an 802.1Q tag.</span></p>
+
+    <div class="grid">
+      <div class="card">
+        <h3><span class="zh">逐跳解说</span><span class="en">Hop by hop</span></h3>
+        <ol class="trace" id="trace"></ol>
+      </div>
+      <div class="card">
+        <h3 id="infoTitle"></h3>
+        <div id="info"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h3><span class="zh">终端：在设备上敲命令</span><span class="en">Terminal: run commands on a device</span></h3>
+      <div class="row" id="devPick"></div>
+      <div class="row" id="cmds"></div>
+      <pre class="term" id="term"></pre>
+    </div>
+  </div>
+
+  <!-- ============ TAB 2: DTP ============ -->
+  <div class="tabpane" id="pane-dtp">
+    <p class="sub" style="margin-bottom:16px"><span class="zh">两台交换机之间那根线会不会变成 trunk，是两端"谈"出来的（DTP，Cisco 私有）。选两端的模式，看结果。</span><span class="en">Whether the link between two switches becomes a trunk is negotiated by both ends (DTP, Cisco-proprietary). Pick each end's mode and see the result.</span></p>
+    <div class="card controls">
+      <div class="ctl"><label>SW1 Gi0/24</label><div class="seg" id="dtpA"></div></div>
+      <div class="ctl"><label>SW2 Gi0/24</label><div class="seg" id="dtpB"></div></div>
+    </div>
+    <div class="res" id="dtpRes"></div>
+    <p id="dtpWhy" style="max-width:820px;font-size:16px"></p>
+    <div class="card" style="overflow-x:auto"><table class="dtpgrid" id="dtpGrid"></table></div>
+    <p class="mu" style="font-size:14px"><span class="zh">注意：2960 这类交换机口的默认是 <code>dynamic auto</code>，所以两台新交换机直接连起来，<b>不会</b>自动变成 trunk。生产环境的最佳做法：交换机互联口写死 <code>switchport mode trunk</code> 再加 <code>switchport nonegotiate</code>；接电脑的口写死 <code>switchport mode access</code>。</span><span class="en">Note: switches like the 2960 default to <code>dynamic auto</code>, so two new switches cabled together do <b>not</b> form a trunk on their own. Best practice: hard-code inter-switch links with <code>switchport mode trunk</code> plus <code>switchport nonegotiate</code>, and PC ports with <code>switchport mode access</code>.</span></p>
+  </div>
+
+  <!-- ============ TAB 3: 802.1Q ============ -->
+  <div class="tabpane" id="pane-tag">
+    <p class="sub" style="margin-bottom:12px"><span class="zh">802.1Q 标签只有 4 个字节，插在<b>源 MAC 后面</b>。因为帧的内容变了，交换机要<b>重新计算 FCS</b>。改改下面的值看看。</span><span class="en">The 802.1Q tag is just 4 bytes, inserted <b>after the source MAC</b>. Because the frame changes, the switch must <b>recompute the FCS</b>. Play with the values below.</span></p>
+    <div class="card controls">
+      <div class="ctl"><label>VLAN ID (VID)</label><input id="vid" type="number" min="0" max="4095" value="10" style="font:16px var(--mono,monospace);padding:8px;width:120px;border:1px solid #BDBDBD"></div>
+      <div class="ctl"><label><span class="zh">优先级 PCP（CoS）</span><span class="en">Priority PCP (CoS)</span></label><select id="pcp"></select></div>
+      <div class="ctl"><label><span class="zh">这个 VLAN 是 trunk 的 native 吗？</span><span class="en">Is this the trunk's native VLAN?</span></label><div class="seg" id="natSeg"><button data-v="0" class="sel"><span class="zh">不是（带标签）</span><span class="en">No (tagged)</span></button><button data-v="1"><span class="zh">是（不带标签）</span><span class="en">Yes (untagged)</span></button></div></div>
+    </div>
+    <div class="fr" id="frame"></div>
+    <div id="bitsBox"></div>
+    <p id="tagWhy" style="max-width:860px;font-size:16px"></p>
+  </div>
+
+  <div class="grid">
+    <div class="card quiz">
+      <h3><span class="zh">考考你（一次一题）</span><span class="en">Quiz me (one at a time)</span> <span class="mu" id="score" style="font-size:13px;font-weight:500"></span></h3>
+      <div id="quiz"></div>
+      <div class="btns" style="margin-top:12px"><button class="b go" id="newQ"></button></div>
+    </div>
+    <div class="card">
+      <h3><span class="zh">一张表记住</span><span class="en">One table to remember</span></h3>
+      <table class="zh">
+        <tr><th></th><th>access 口</th><th>trunk 口</th></tr>
+        <tr><td>属于几个 VLAN</td><td>1 个（可再加 1 个 voice VLAN）</td><td>很多个（allowed 列表）</td></tr>
+        <tr><td>帧带不带标签</td><td>不带（voice VLAN 的帧带）</td><td>带，<b>native VLAN 除外</b></td></tr>
+        <tr><td>接什么</td><td>电脑、打印机、IP 电话</td><td>交换机、路由器子接口、AP（自治 / FlexConnect）</td></tr>
+        <tr><td>关键命令</td><td><code>switchport mode access</code><br><code>switchport access vlan 10</code><br><code>switchport voice vlan 30</code></td><td><code>switchport mode trunk</code><br><code>switchport trunk native vlan 99</code><br><code>switchport trunk allowed vlan add 30</code></td></tr>
+      </table>
+      <table class="en">
+        <tr><th></th><th>Access port</th><th>Trunk port</th></tr>
+        <tr><td>VLANs carried</td><td>1 (plus an optional voice VLAN)</td><td>Many (the allowed list)</td></tr>
+        <tr><td>Tagged frames?</td><td>No (voice VLAN frames are)</td><td>Yes, <b>except the native VLAN</b></td></tr>
+        <tr><td>Connects to</td><td>PCs, printers, IP phones</td><td>Switches, router subinterfaces, autonomous / FlexConnect APs</td></tr>
+        <tr><td>Key commands</td><td><code>switchport mode access</code><br><code>switchport access vlan 10</code><br><code>switchport voice vlan 30</code></td><td><code>switchport mode trunk</code><br><code>switchport trunk native vlan 99</code><br><code>switchport trunk allowed vlan add 30</code></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="learn">
+    <div class="card">
+      <h3><span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <p class="zh">VLAN 把一台交换机在二层切成几台互相看不见的交换机：广播出不了自己的 VLAN，不同 VLAN 之间只能靠<b>三层</b>（路由）互通。</p>
+      <p class="en">A VLAN splits one switch into several switches that can't see each other at Layer 2: broadcasts never leave their VLAN, and different VLANs can only talk through <b>Layer 3</b> (routing).</p>
+    </div>
+    <div class="card">
+      <h3><span class="zh">三个最容易踩的坑</span><span class="en">Three classic traps</span></h3>
+      <p class="zh"><b>allowed 覆盖</b>：<code>allowed vlan 30</code> 会把列表<b>换成</b>只有 30；要加用 <code>allowed vlan add 30</code>。<br><b>native 不一致</b>：无标签帧会被对面归进<b>对面的</b> native VLAN，VLAN 之间悄悄串了。<br><b>VLAN 没创建</b>：口配了 <code>access vlan 20</code> 但交换机上没有 VLAN 20，口是 inactive。</p>
+      <p class="en"><b>Allowed overwrite</b>: <code>allowed vlan 30</code> <b>replaces</b> the list with just 30; to add, use <code>allowed vlan add 30</code>.<br><b>Native mismatch</b>: untagged frames land in the <b>other side's</b> native VLAN, quietly leaking between VLANs.<br><b>VLAN not created</b>: a port with <code>access vlan 20</code> on a switch with no VLAN 20 is inactive.</p>
+    </div>
+    <div class="card">
+      <h3><span class="zh">动手做 5 个小实验</span><span class="en">Try these 5 experiments</span></h3>
+      <ol class="zh" style="padding-left:20px;margin:6px 0">
+        <li>点"PC-A 发广播"：谁收到了？PC-B 为什么没收到？</li>
+        <li>点 trunk 线，在 SW1 那端点 <code>allowed vlan 10</code>，再让 PC-B 找 PC-D。然后用 <code>add 20</code> 修好。</li>
+        <li>把 SW1 那端的 native 改成 10，再让 PC-A 发广播：PC-C 还收得到吗？看终端里的报警。</li>
+        <li>切到"三层交换机"，在 SW1 上关掉 <code>ip routing</code>，再试 PC-A → PC-D。</li>
+        <li>点 🎲 随机故障，只用终端和发帧找出问题，再点揭晓对答案。</li>
+      </ol>
+      <ol class="en" style="padding-left:20px;margin:6px 0">
+        <li>Click "PC-A broadcast": who receives it? Why not PC-B?</li>
+        <li>Click the trunk, press <code>allowed vlan 10</code> on SW1's end, then try PC-B → PC-D. Fix it with <code>add 20</code>.</li>
+        <li>Set SW1's native VLAN to 10, then send PC-A's broadcast: does PC-C still get it? Check the terminal for the warning.</li>
+        <li>Switch to "L3 switch", turn off <code>ip routing</code> on SW1, then try PC-A → PC-D.</li>
+        <li>Press 🎲 random fault, find the problem using only the terminal and test frames, then reveal.</li>
+      </ol>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">给老师的补充：CCNA 考点（考纲 2.1 VLAN、2.2 trunk 与 802.1Q、1.x 设备角色）</span><span class="en">Teacher notes: CCNA exam points (2.1 VLANs, 2.2 trunks and 802.1Q)</span></summary>
+    <div class="zh">
+      <table>
+        <tr><th>知识点</th><th>要记住的</th></tr>
+        <tr><td>VLAN 范围</td><td>1–1005 普通范围（1002–1005 是老的 FDDI / Token Ring，不能删）；1006–4094 扩展范围；0 和 4095 保留。VLAN 1 是默认 VLAN，不能删，所有口默认都在 VLAN 1。</td></tr>
+        <tr><td>802.1Q 标签</td><td>4 字节：TPID 0x8100（2 字节）+ TCI（PCP 3 位 + DEI 1 位 + VID 12 位）。插在源 MAC 后面，FCS 要重算。ISL 是 Cisco 老协议（封装整个帧，已淘汰）。</td></tr>
+        <tr><td>native VLAN</td><td>trunk 上唯一不打标签的 VLAN，默认 1。两端必须一致，否则无标签帧会落进对端的 native VLAN；CDP 会报 <code>%CDP-4-NATIVE_VLAN_MISMATCH</code>。安全做法：native 改成一个不用的 VLAN（如 99）。</td></tr>
+        <tr><td>show interfaces trunk</td><td>三段 VLAN 列表：allowed（配置的）→ allowed and active（交换机上真实存在的）→ STP forwarding 且没被修剪的。某 VLAN 在第一段有、第二段没有 = 这台交换机上没创建这个 VLAN。</td></tr>
+        <tr><td>单臂路由</td><td>路由器一个物理口接 trunk，每个 VLAN 一个子接口：<code>encapsulation dot1Q 10</code> + <code>ip address</code>。native VLAN 的子接口要写 <code>encapsulation dot1Q 99 native</code>（或把 IP 直接配在物理口上）。同一根线进出，带宽打对折，路由器和这根线都是单点故障。</td></tr>
+        <tr><td>三层交换机</td><td><code>ip routing</code> + 每个 VLAN 一个 SVI（<code>interface vlan 10</code>）。SVI up/up 需要：VLAN 存在 + 至少一个 up 的口在这个 VLAN 里（access 口，或放行这个 VLAN 的 trunk）+ SVI 没被 shutdown。用 ASIC 硬件转发，比单臂路由快。</td></tr>
+        <tr><td>voice VLAN</td><td>同一个口：电脑的帧无标签走 access VLAN，电话的帧带 802.1Q 标签走 voice VLAN（CoS 5）。电话是通过 CDP / LLDP-MED 学到 voice VLAN 号的。</td></tr>
+        <tr><td>动画的简化</td><td>MAC 表假设已经学好（单播直接走到目的地，不画泛洪）；回程和 ARP 过程省略；trunk 一端变成 access 时假设它的 access VLAN 是 1；SW1 的 Gi0/23 接 R1，固定为 trunk、native 1、放行全部；没有画 VTP 和 STP。</td></tr>
+      </table>
+      <p><b>IOS 配置</b></p>
+<pre class="cfg">! ---- 建 VLAN ----
+SW1(config)# vlan 10
+SW1(config-vlan)# name USERS
+! ---- access 口 + voice VLAN ----
+SW1(config)# interface g0/3
+SW1(config-if)# switchport mode access
+SW1(config-if)# switchport access vlan 10
+SW1(config-if)# switchport voice vlan 30
+! ---- trunk ----
+SW1(config)# interface g0/24
+SW1(config-if)# switchport trunk encapsulation dot1q   ! 只有同时支持 ISL 的老型号（如 3560）才需要
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# switchport nonegotiate
+SW1(config-if)# switchport trunk native vlan 99
+SW1(config-if)# switchport trunk allowed vlan 10,20,30,99
+SW1(config-if)# switchport trunk allowed vlan add 40      ! 只加，不覆盖
+SW1(config-if)# switchport trunk allowed vlan remove 40
+! ---- 单臂路由 ----
+R1(config)# interface g0/0
+R1(config-if)# no shutdown
+R1(config)# interface g0/0.10
+R1(config-subif)# encapsulation dot1Q 10
+R1(config-subif)# ip address 192.168.10.1 255.255.255.0
+R1(config)# interface g0/0.99
+R1(config-subif)# encapsulation dot1Q 99 native
+! ---- 三层交换机 ----
+SW1(config)# ip routing
+SW1(config)# interface vlan 10
+SW1(config-if)# ip address 192.168.10.1 255.255.255.0
+SW1(config-if)# no shutdown
+! ---- 验证 ----
+SW1# show vlan brief
+SW1# show interfaces trunk
+SW1# show interfaces g0/24 switchport
+SW1# show ip interface brief</pre>
+    </div>
+    <div class="en">
+      <table>
+        <tr><th>Topic</th><th>What to remember</th></tr>
+        <tr><td>VLAN ranges</td><td>1–1005 normal range (1002–1005 are legacy FDDI / Token Ring and can't be deleted); 1006–4094 extended; 0 and 4095 reserved. VLAN 1 is the default VLAN, can't be deleted, and every port starts in it.</td></tr>
+        <tr><td>802.1Q tag</td><td>4 bytes: TPID 0x8100 (2 bytes) + TCI (3-bit PCP + 1-bit DEI + 12-bit VID). Inserted after the source MAC; the FCS is recomputed. ISL is Cisco's old, obsolete protocol (encapsulates the whole frame).</td></tr>
+        <tr><td>Native VLAN</td><td>The only untagged VLAN on a trunk, VLAN 1 by default. Both ends must match, or untagged frames land in the far side's native VLAN; CDP reports <code>%CDP-4-NATIVE_VLAN_MISMATCH</code>. Safer: make the native an unused VLAN (e.g. 99).</td></tr>
+        <tr><td>show interfaces trunk</td><td>Three VLAN lists: allowed (configured) → allowed and active (actually exist on the switch) → STP forwarding and not pruned. In the first list but missing from the second = the VLAN isn't created on this switch.</td></tr>
+        <tr><td>Router on a stick</td><td>One router port on a trunk, one subinterface per VLAN: <code>encapsulation dot1Q 10</code> + <code>ip address</code>. The native VLAN's subinterface needs <code>encapsulation dot1Q 99 native</code> (or put that IP on the physical interface). Traffic goes in and out the same link, halving bandwidth, and the router and that link are single points of failure.</td></tr>
+        <tr><td>Layer 3 switch</td><td><code>ip routing</code> + one SVI per VLAN (<code>interface vlan 10</code>). An SVI is up/up when the VLAN exists, at least one up port is in it (an access port, or a trunk allowing it) and the SVI isn't shut down. Hardware (ASIC) forwarding, faster than router on a stick.</td></tr>
+        <tr><td>Voice VLAN</td><td>On one port: the PC's frames are untagged in the access VLAN; the phone's frames carry an 802.1Q tag in the voice VLAN (CoS 5). The phone learns its voice VLAN via CDP / LLDP-MED.</td></tr>
+        <tr><td>Simplifications</td><td>MAC tables are assumed learned (unicast goes straight to the destination, no flooding drawn); return traffic and ARP are omitted; a trunk end that ends up as access is assumed to be in access VLAN 1; SW1 Gi0/23 to R1 is a fixed trunk, native 1, all VLANs allowed; VTP and STP are not drawn.</td></tr>
+      </table>
+      <p><b>IOS configuration</b></p>
+<pre class="cfg">! ---- create a VLAN ----
+SW1(config)# vlan 10
+SW1(config-vlan)# name USERS
+! ---- access port + voice VLAN ----
+SW1(config)# interface g0/3
+SW1(config-if)# switchport mode access
+SW1(config-if)# switchport access vlan 10
+SW1(config-if)# switchport voice vlan 30
+! ---- trunk ----
+SW1(config)# interface g0/24
+SW1(config-if)# switchport trunk encapsulation dot1q   ! only on older ISL-capable models (e.g. 3560)
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# switchport nonegotiate
+SW1(config-if)# switchport trunk native vlan 99
+SW1(config-if)# switchport trunk allowed vlan 10,20,30,99
+SW1(config-if)# switchport trunk allowed vlan add 40      ! adds, doesn't overwrite
+SW1(config-if)# switchport trunk allowed vlan remove 40
+! ---- router on a stick ----
+R1(config)# interface g0/0
+R1(config-if)# no shutdown
+R1(config)# interface g0/0.10
+R1(config-subif)# encapsulation dot1Q 10
+R1(config-subif)# ip address 192.168.10.1 255.255.255.0
+R1(config)# interface g0/0.99
+R1(config-subif)# encapsulation dot1Q 99 native
+! ---- Layer 3 switch ----
+SW1(config)# ip routing
+SW1(config)# interface vlan 10
+SW1(config-if)# ip address 192.168.10.1 255.255.255.0
+SW1(config-if)# no shutdown
+! ---- verify ----
+SW1# show vlan brief
+SW1# show interfaces trunk
+SW1# show interfaces g0/24 switchport
+SW1# show ip interface brief</pre>
+    </div>
+  </details>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const VC = { 1:'#141414', 10:'#2563EB', 20:'#C2410C', 30:'#7C3AED', 99:'#0F766E' };
+const vc = v => VC[v] || '#B42318';
+const VNAME = { 1:'default', 10:'USERS', 20:'SALES', 30:'VOICE', 99:'NATIVE' };
+const ALLV = [1, 10, 20, 30, 99];
+const W = 1000, H = 520;
+
+// ---------------- topology ----------------
+const NODES = {
+  R1:{ x:520, y:62, kind:'rtr', label:'R1' },
+  SW1:{ x:330, y:225, kind:'sw', label:'SW1' },
+  SW2:{ x:720, y:225, kind:'sw', label:'SW2' },
+  PCA:{ x:140, y:430, kind:'pc', label:'PC-A', ip:'192.168.10.11', sw:'SW1', port:'Gi0/1' },
+  PCB:{ x:310, y:452, kind:'pc', label:'PC-B', ip:'192.168.20.12', sw:'SW1', port:'Gi0/2' },
+  PH: { x:480, y:430, kind:'ph', label:'IP Phone', ip:'192.168.30.13', sw:'SW1', port:'Gi0/3' },
+  PCC:{ x:660, y:430, kind:'pc', label:'PC-C', ip:'192.168.10.21', sw:'SW2', port:'Gi0/1' },
+  PCD:{ x:850, y:452, kind:'pc', label:'PC-D', ip:'192.168.20.22', sw:'SW2', port:'Gi0/2' },
+};
+const EDGES = [
+  { a:'PCA', pa:'eth0', b:'SW1', pb:'Gi0/1' },
+  { a:'PCB', pa:'eth0', b:'SW1', pb:'Gi0/2' },
+  { a:'PH',  pa:'eth0', b:'SW1', pb:'Gi0/3' },
+  { a:'SW1', pa:'Gi0/24', b:'SW2', pb:'Gi0/24', trunk:true },
+  { a:'R1',  pa:'Gi0/0', b:'SW1', pb:'Gi0/23', rtr:true },
+  { a:'PCC', pa:'eth0', b:'SW2', pb:'Gi0/1' },
+  { a:'PCD', pa:'eth0', b:'SW2', pb:'Gi0/2' },
+];
+const isHost = n => NODES[n].kind === 'pc' || NODES[n].kind === 'ph';
+const net = ip => ip.split('.').slice(0,3).join('.');
+const edgesOf = n => EDGES.filter(e => (e.a === n || e.b === n) && (!e.rtr || S.ivr === 'roas'));
+const other = (e, n) => e.a === n ? e.b : e.a;
+const portOn = (e, n) => e.a === n ? e.pa : e.pb;
+const edgeOf = (x, y) => EDGES.find(e => (e.a === x && e.b === y) || (e.a === y && e.b === x));
+function pathBetween(s, t){
+  const prev = { [s]:null }, q = [s];
+  while (q.length){ const n = q.shift(); if (n === t) break; for (const e of edgesOf(n)){ const o = other(e, n); if (!(o in prev)){ prev[o] = n; q.push(o); } } }
+  if (!(t in prev)) return null;
+  const p = []; for (let n = t; n !== null; n = prev[n]) p.unshift(n); return p;
+}
+
+// ---------------- state ----------------
+let S;
+const fresh = () => ({
+  vl:{ SW1:[...ALLV], SW2:[...ALLV] },
+  port:{ SW1:{ 'Gi0/1':{ v:10 }, 'Gi0/2':{ v:20 }, 'Gi0/3':{ v:10, voice:30 } }, SW2:{ 'Gi0/1':{ v:10 }, 'Gi0/2':{ v:20 } } },
+  tr:{ SW1:{ mode:'trunk', native:1, allowed:'all' }, SW2:{ mode:'trunk', native:1, allowed:'all' } },
+  ivr:'roas',
+  subs:[{ n:10, vid:10, ip:'192.168.10.1' }, { n:20, vid:20, ip:'192.168.20.1' }, { n:30, vid:30, ip:'192.168.30.1' }],
+  iprouting:true,
+});
+const has = (sw, v) => S.vl[sw].includes(v);
+const allowedHas = (sw, v) => { const a = S.tr[sw].allowed; return a === 'all' || (Array.isArray(a) ? a.includes(v) : !a.ex.includes(v)); };
+const fmtList = a => { if (!a.length) return 'none'; const s = [...a].sort((x,y) => x-y), out = []; let i = 0; while (i < s.length){ let j = i; while (j+1 < s.length && s[j+1] === s[j]+1) j++; out.push(j > i ? `${s[i]}-${s[j]}` : `${s[i]}`); i = j+1; } return out.join(','); };
+const fmtAllowed = sw => { const a = S.tr[sw].allowed; if (a === 'all') return '1-4094'; if (Array.isArray(a)) return fmtList(a); const ex = [...a.ex].sort((x, y) => x - y), parts = []; let lo = 1; ex.forEach(x => { if (x > lo) parts.push(x - 1 > lo ? `${lo}-${x-1}` : `${lo}`); lo = x + 1; }); if (lo <= 4094) parts.push(lo < 4094 ? `${lo}-4094` : '4094'); return parts.join(','); };
+const MODES = ['trunk','desirable','auto','access','nonegotiate'];
+const MODE_TXT = { trunk:'trunk', desirable:'dynamic desirable', auto:'dynamic auto', access:'access', nonegotiate:'trunk + nonegotiate' };
+function dtp(a, b){
+  const t = m => m === 'trunk' || m === 'nonegotiate';
+  if (a === 'access' && b === 'access') return 'access';
+  if ((a === 'access' && t(b)) || (b === 'access' && t(a))) return 'mismatch';
+  if (a === 'access' || b === 'access') return 'access';
+  if (t(a) && t(b)) return 'trunk';
+  if (a === 'nonegotiate' || b === 'nonegotiate') return 'mismatch';
+  if (a === 'trunk' || b === 'trunk' || a === 'desirable' || b === 'desirable') return 'trunk';
+  return 'access';
+}
+const trunkOp = () => dtp(S.tr.SW1.mode, S.tr.SW2.mode);
+const sideMode = sw => { const op = trunkOp(); if (op !== 'mismatch') return op; const m = S.tr[sw].mode; return (m === 'trunk' || m === 'nonegotiate') ? 'trunk' : 'access'; };
+const sviUp = v => S.ivr === 'l3' && has('SW1', v) && (
+  Object.values(S.port.SW1).some(p => p.v === v || p.voice === v) || (sideMode('SW1') === 'trunk' && allowedHas('SW1', v)) || (sideMode('SW1') === 'access' && v === 1));
+const nativeMismatch = () => trunkOp() === 'trunk' && S.tr.SW1.native !== S.tr.SW2.native;
+
+// ---------------- the frame walk ----------------
+const hop = (a, b, lab, col, note, extra = {}) => ({ a, b, lab, col, note, ...extra });
+function walk(path, start, wave0){
+  const hops = []; let v = start.vlan ?? null, tag = start.tag ?? null, w = wave0, sub = null;
+  const fail = (h, why) => { h.drop = true; h.wave = w; hops.push(h); return { hops, ok:false, why, w:w+1 }; };
+  for (let i = 0; i < path.length - 1; i++){
+    const X = path[i], Y = path[i+1], e = edgeOf(X, Y), px = portOn(e, X), py = portOn(e, Y), kx = NODES[X].kind, ky = NODES[Y].kind, nx = NODES[X].label, ny = NODES[Y].label;
+    if (isHost(X)){
+      const pc = S.port[Y][py]; let vin;
+      if (tag){
+        if (pc.voice !== tag) return fail(hop(X, Y, `VID ${tag}`, vc(tag), [`${nx} 发出带 VID ${tag} 标签的帧，可 ${Y} ${py} 没有配 voice VLAN ${tag} → 丢弃`, `${nx} sends a frame tagged VID ${tag}, but ${Y} ${py} has no voice VLAN ${tag} → dropped`]), [`${Y} ${py} 不认这个标签`, `${Y} ${py} rejects that tag`]);
+        vin = tag;
+      } else vin = pc.v;
+      if (!has(Y, vin)) return fail(hop(X, Y, L('无标签','untagged'), vc(vin), [`${nx} → ${Y} ${py}：口配的是 VLAN ${vin}，但 ${Y} 上<b class="r">没有创建 VLAN ${vin}</b>，这个口是 inactive，帧被丢掉`, `${nx} → ${Y} ${py}: the port is set to VLAN ${vin}, but <b class="r">VLAN ${vin} doesn't exist on ${Y}</b>, so the port is inactive and the frame is dropped`]), [`${Y} 上没有 VLAN ${vin}`, `VLAN ${vin} missing on ${Y}`]);
+      hops.push(hop(X, Y, tag ? `VID ${tag} · CoS 5` : L('无标签','untagged'), vc(vin), tag
+        ? [`${nx} → ${Y} ${py}：电话自己的语音帧<b>带 802.1Q 标签 VID ${tag}</b>（CoS 5），${Y} 按 <b>voice VLAN</b> 收进 VLAN ${vin}`, `${nx} → ${Y} ${py}: the phone's own voice frame <b>carries an 802.1Q tag, VID ${tag}</b> (CoS 5); ${Y} accepts it into <b>voice VLAN</b> ${vin}`]
+        : [`${nx} → ${Y} ${py}：电脑发出的帧<b>不带标签</b>，${Y} 看它从哪个口进来：${py} 是 access VLAN ${vin}，于是把它归进 <b>VLAN ${vin}</b>`, `${nx} → ${Y} ${py}: the PC's frame is <b>untagged</b>; ${Y} checks the ingress port: ${py} is access VLAN ${vin}, so the frame joins <b>VLAN ${vin}</b>`], { wave:w++, v:vin }));
+      v = vin; tag = null; continue;
+    }
+    if (kx === 'sw' && isHost(Y)){
+      const pc = S.port[X][px];
+      if (pc.v === v) { hops.push(hop(X, Y, L('无标签','untagged'), vc(v), [`${X} ${px} → ${ny}：${px} 是 VLAN ${v} 的 access 口，<b>去掉标签</b>交给电脑，电脑根本不知道 VLAN 的存在`, `${X} ${px} → ${ny}: ${px} is an access port in VLAN ${v}; the frame leaves <b>untagged</b>, and the PC never knows VLANs exist`], { wave:w++, v })); continue; }
+      if (pc.voice === v){ hops.push(hop(X, Y, `VID ${v}`, vc(v), [`${X} ${px} → ${ny}：VLAN ${v} 是这个口的 voice VLAN，帧带着标签发给电话`, `${X} ${px} → ${ny}: VLAN ${v} is this port's voice VLAN, so the frame goes to the phone tagged`], { wave:w++, v })); continue; }
+      return fail(hop(X, Y, L('不发','not sent'), vc(v), [`${X} 要把 VLAN ${v} 的帧交给 ${ny}，可 ${px} 属于 <b class="r">VLAN ${pc.v}</b>。交换机不会把一个 VLAN 的帧发到另一个 VLAN 的口`, `${X} needs to deliver a VLAN ${v} frame to ${ny}, but ${px} belongs to <b class="r">VLAN ${pc.v}</b>. A switch never sends one VLAN's frame out another VLAN's port`], { dropAt:'start' }), [`${ny} 的口在 VLAN ${pc.v}，不在 VLAN ${v}`, `${ny}'s port is in VLAN ${pc.v}, not VLAN ${v}`]);
+    }
+    if (kx === 'sw' && ky === 'sw'){
+      const op = trunkOp(), sx = sideMode(X), sy = sideMode(Y); let tagged, vin;
+      if (sx === 'access'){
+        if (v !== 1) return fail(hop(X, Y, L('出不去','blocked'), vc(v), op === 'access'
+          ? [`链路<b class="r">没有变成 trunk</b>：${X} 是 ${MODE_TXT[S.tr[X].mode]}、${Y} 是 ${MODE_TXT[S.tr[Y].mode]}，谈出来两边都是 access（VLAN 1）。VLAN ${v} 的帧过不去`, `The link <b class="r">never became a trunk</b>: ${X} is ${MODE_TXT[S.tr[X].mode]} and ${Y} is ${MODE_TXT[S.tr[Y].mode]}, so both ends are access (VLAN 1). VLAN ${v} can't cross`]
+          : [`${X} ${px} 是 access 口（另一端是 trunk，<b class="r">模式不匹配</b>），只能发 VLAN 1`, `${X} ${px} is an access port (the other end is trunk: <b class="r">mode mismatch</b>), so only VLAN 1 can leave`], { dropAt:'start' }), [L('链路没成为 trunk','link is not a trunk'), 'link is not a trunk']);
+        tagged = false;
+      } else {
+        if (!allowedHas(X, v)) return fail(hop(X, Y, `VID ${v}`, vc(v), [`${X} ${px} 的 allowed 列表是 <b class="r">${fmtAllowed(X)}</b>，里面没有 VLAN ${v} → 帧根本不从这个口发出去`, `${X} ${px}'s allowed list is <b class="r">${fmtAllowed(X)}</b>, with no VLAN ${v} → the frame never leaves this port`], { dropAt:'start' }), [`${X} 的 trunk 不放行 VLAN ${v}`, `${X}'s trunk doesn't allow VLAN ${v}`]);
+        tagged = v !== S.tr[X].native;
+      }
+      const lab = tagged ? `802.1Q VID ${v}` : L(`无标签 (native ${v})`, `untagged (native ${v})`);
+      if (sy === 'access'){
+        if (tagged) return fail(hop(X, Y, lab, vc(v), [`${Y} ${py} 是 access 口（<b class="r">模式不匹配</b>），收到带 802.1Q 标签的帧直接丢掉`, `${Y} ${py} is an access port (<b class="r">mode mismatch</b>) and drops frames carrying an 802.1Q tag`]), [L('模式不匹配','mode mismatch'), 'mode mismatch']);
+        vin = 1;
+      } else {
+        vin = tagged ? v : S.tr[Y].native;
+        if (!allowedHas(Y, vin)) return fail(hop(X, Y, lab, vc(v), [`帧到了 ${Y}，可 ${Y} ${py} 的 allowed 列表 <b class="r">${fmtAllowed(Y)}</b> 不包括 VLAN ${vin} → 丢弃`, `The frame reaches ${Y}, but ${Y} ${py}'s allowed list <b class="r">${fmtAllowed(Y)}</b> doesn't include VLAN ${vin} → dropped`]), [`${Y} 那端不放行 VLAN ${vin}`, `${Y}'s end doesn't allow VLAN ${vin}`]);
+      }
+      if (!has(Y, vin)) return fail(hop(X, Y, lab, vc(v), [`帧带着 VID ${vin} 到了 ${Y}，可 ${Y} 上<b class="r">没有创建 VLAN ${vin}</b> → 丢弃（show interfaces trunk 的 "allowed and active" 里也看不到它）`, `The frame arrives at ${Y} as VID ${vin}, but <b class="r">VLAN ${vin} doesn't exist on ${Y}</b> → dropped (it's also missing from "allowed and active" in show interfaces trunk)`]), [`${Y} 上没有 VLAN ${vin}`, `VLAN ${vin} missing on ${Y}`]);
+      const leak = vin !== v;
+      hops.push(hop(X, Y, lab, vc(v), leak
+        ? [`${X} 把 VLAN ${v} 当 native，<b>不打标签</b>发出去；${Y} 收到无标签帧，按<b>自己的</b> native VLAN 归进了 <b class="r">VLAN ${vin}</b>：两个 VLAN 串了！`, `${X} treats VLAN ${v} as native and sends it <b>untagged</b>; ${Y} gets an untagged frame and files it under <b>its own</b> native VLAN, <b class="r">VLAN ${vin}</b>: the VLANs have leaked!`]
+        : tagged ? [`${X} ${px} → ${Y} ${py}（trunk）：${X} 在源 MAC 后面<b>插入 4 字节 802.1Q 标签 VID ${v}</b>，重算 FCS。${Y} 看标签就知道这是 VLAN ${v}，摘掉标签继续转发`, `${X} ${px} → ${Y} ${py} (trunk): ${X} <b>inserts a 4-byte 802.1Q tag, VID ${v}</b> after the source MAC and recomputes the FCS. ${Y} reads the tag, knows it's VLAN ${v}, strips it and forwards on`]
+                 : [`${X} ${px} → ${Y} ${py}：VLAN ${v} 是 native，<b>不打标签</b>。${Y} 把无标签帧归进它自己的 native VLAN ${vin}，两端一致，没问题`, `${X} ${px} → ${Y} ${py}: VLAN ${v} is native, so it goes <b>untagged</b>. ${Y} files untagged frames under its own native VLAN ${vin}; both ends match, so all is well`],
+        { wave:w++, v:vin, leak }));
+      v = vin; continue;
+    }
+    if (kx === 'sw' && ky === 'rtr'){
+      const tagged = v !== 1, lab = tagged ? `802.1Q VID ${v}` : L('无标签','untagged');
+      sub = tagged ? S.subs.find(s => s.vid === v) : null;
+      if (!sub) return fail(hop(X, Y, lab, vc(v), [`${X} Gi0/23 → R1 Gi0/0（trunk）：帧带 VID ${v}，可 R1 <b class="r">没有 encapsulation dot1Q ${v} 的子接口</b> → 丢弃`, `${X} Gi0/23 → R1 Gi0/0 (trunk): the frame carries VID ${v}, but R1 has <b class="r">no subinterface with encapsulation dot1Q ${v}</b> → dropped`]), [`R1 没有 dot1Q ${v} 子接口`, `R1 has no dot1Q ${v} subinterface`]);
+      hops.push(hop(X, Y, lab, vc(v), [`${X} Gi0/23 → R1 Gi0/0（trunk）：标签 VID ${v} 告诉 R1 交给子接口 <b>Gi0/0.${sub.n}</b>（encapsulation dot1Q ${sub.vid}，${sub.ip}）`, `${X} Gi0/23 → R1 Gi0/0 (trunk): tag VID ${v} tells R1 to hand it to subinterface <b>Gi0/0.${sub.n}</b> (encapsulation dot1Q ${sub.vid}, ${sub.ip})`], { wave:w++, v }));
+      continue;
+    }
+    if (kx === 'rtr' && ky === 'sw'){
+      const out = start.sub, vid = out.vid;
+      if (!has(Y, vid)) return fail(hop(X, Y, `802.1Q VID ${vid}`, vc(vid), [`R1 从 Gi0/0.${out.n} 发出，打的标签是 VID ${vid}（encapsulation dot1Q ${vid}）。可 ${Y} 上<b class="r">没有 VLAN ${vid}</b> → 丢弃`, `R1 sends out Gi0/0.${out.n} tagged VID ${vid} (encapsulation dot1Q ${vid}). But <b class="r">VLAN ${vid} doesn't exist on ${Y}</b> → dropped`]), [`${Y} 上没有 VLAN ${vid}`, `VLAN ${vid} missing on ${Y}`]);
+      hops.push(hop(X, Y, `802.1Q VID ${vid}`, vc(vid), [`R1 Gi0/0.${out.n} → ${Y} Gi0/23：路由器把新帧<b>打上 VID ${vid}</b> 发回同一根 trunk（进出同一根线，所以单臂路由的带宽要打对折）`, `R1 Gi0/0.${out.n} → ${Y} Gi0/23: the router <b>tags the new frame VID ${vid}</b> and sends it back down the same trunk (in and out on one link, which halves router-on-a-stick bandwidth)`], { wave:w++, v:vid }));
+      v = vid; continue;
+    }
+  }
+  return { hops, ok:true, v, sub, w };
+}
+const think = (at, note, w, bad) => ({ think:true, a:at, b:at, note, wave:w, drop:!!bad });
+function plan(id){
+  const F = FLOWS[id];
+  if (F.bcast) return planBcast(F.src);
+  const src = NODES[F.src], dst = F.dst === 'GW' ? null : NODES[F.dst], start = { tag: F.src === 'PH' ? 30 : null };
+  if (dst && net(src.ip) === net(dst.ip)){
+    const r = walk(pathBetween(F.src, F.dst), start, 0);
+    return { hops:r.hops, ok:r.ok, why:r.why, sum: r.ok ? [`${src.label} → ${dst.label}：同一个子网，二层直接送到 ✅`, `${src.label} → ${dst.label}: same subnet, delivered at Layer 2 ✅`] : null };
+  }
+  const gw = net(src.ip) + '.1', dnet = dst ? net(dst.ip) : null;
+  if (S.ivr === 'none'){
+    const r = walk([F.src, src.sw], start, 0); if (!r.ok) return r;
+    r.hops.push(think(src.sw, [`${src.label} 要去别的子网，先找网关 ${gw}。可 VLAN ${r.v} 里<b class="r">没有任何设备拥有 ${gw}</b>（没有路由器，也没有 SVI）→ ARP 没人回答，跨 VLAN 不通`, `${src.label} needs another subnet, so it looks for gateway ${gw}. But <b class="r">nothing in VLAN ${r.v} owns ${gw}</b> (no router, no SVI) → the ARP goes unanswered and inter-VLAN traffic fails`], r.w, true));
+    return { hops:r.hops, ok:false, why:[L('没有三层设备','no Layer 3 device'), 'no Layer 3 device'] };
+  }
+  if (S.ivr === 'roas'){
+    const r = walk(pathBetween(F.src, 'R1'), start, 0); if (!r.ok) return r;
+    const sub = r.sub;
+    if (sub.ip !== gw){ r.hops.push(think('R1', [`${src.label} 找的网关是 ${gw}，可 Gi0/0.${sub.n} 的地址是 <b class="r">${sub.ip}</b>。路由器不会回答不是自己的 ARP → 不通`, `${src.label} is looking for gateway ${gw}, but Gi0/0.${sub.n} is <b class="r">${sub.ip}</b>. The router ignores ARPs for addresses that aren't its own → fails`], r.w, true)); return { hops:r.hops, ok:false, why:[L('网关地址对不上','gateway mismatch'), 'gateway mismatch'] }; }
+    if (!dst){ r.hops.push(think('R1', [`语音帧到了网关 ${gw}（R1 Gi0/0.${sub.n}）✅ 从这里再被路由去呼叫服务器`, `The voice frame reached gateway ${gw} (R1 Gi0/0.${sub.n}) ✅ From here it's routed on to the call server`], r.w)); return { hops:r.hops, ok:true, sum:[`IP 电话 → 网关：voice VLAN 30 带标签进来，单臂路由收下 ✅`, `IP phone → gateway: tagged into voice VLAN 30 and accepted by the router on a stick ✅`] }; }
+    const out = S.subs.find(s => net(s.ip) === dnet);
+    if (!out){ r.hops.push(think('R1', [`R1 的路由表里<b class="r">没有 ${dnet}.0/24</b> → 丢弃`, `R1's routing table has <b class="r">no ${dnet}.0/24</b> → dropped`], r.w, true)); return { hops:r.hops, ok:false, why:['no route','no route'] }; }
+    r.hops.push(think('R1', [`R1 查路由表：${dst.ip} 属于直连网段 ${dnet}.0/24，出接口 <b>Gi0/0.${out.n}</b>。<b>重写 MAC</b>（源 = R1、目的 = ${dst.label}），<b>TTL 64 → 63</b>`, `R1 checks its routing table: ${dst.ip} is in connected network ${dnet}.0/24, exit <b>Gi0/0.${out.n}</b>. It <b>rewrites the MACs</b> (source = R1, destination = ${dst.label}) and <b>TTL 64 → 63</b>`], r.w));
+    const r2 = walk(pathBetween('R1', F.dst), { sub:out }, r.w + 1);
+    return { hops:[...r.hops, ...r2.hops], ok:r2.ok, why:r2.why, sum: r2.ok ? [`${src.label} → ${dst.label}：VLAN ${r.v} → 路由器 → VLAN ${r2.v}，跨 VLAN 成功 ✅`, `${src.label} → ${dst.label}: VLAN ${r.v} → router → VLAN ${r2.v}, inter-VLAN routing works ✅`] : null };
+  }
+  // Layer 3 switch
+  const r = walk(pathBetween(F.src, 'SW1'), start, 0); if (!r.ok) return r;
+  const v = r.v, sviIp = `192.168.${v}.1`;
+  if (![10,20,30].includes(v) || !sviUp(v)){ r.hops.push(think('SW1', [`帧在 VLAN ${v} 里找网关，可 SW1 的 <b class="r">interface Vlan${v} ${[10,20,30].includes(v) ? '是 down/down' : '不存在'}</b> → 不通`, `The frame looks for a gateway in VLAN ${v}, but SW1's <b class="r">interface Vlan${v} ${[10,20,30].includes(v) ? 'is down/down' : "doesn't exist"}</b> → fails`], r.w, true)); return { hops:r.hops, ok:false, why:['SVI down','SVI down'] }; }
+  if (sviIp !== gw){ r.hops.push(think('SW1', [`${src.label} 找网关 ${gw}，可它进的是 VLAN ${v}，这里的 SVI 是 <b class="r">${sviIp}</b> → 没人回答。（电脑的 IP 和口的 VLAN 对不上）`, `${src.label} looks for gateway ${gw}, but it landed in VLAN ${v}, whose SVI is <b class="r">${sviIp}</b> → no answer. (The PC's IP doesn't match its port's VLAN)`], r.w, true)); return { hops:r.hops, ok:false, why:[L('VLAN 和 IP 对不上','VLAN/IP mismatch'), 'VLAN/IP mismatch'] }; }
+  if (!dst){ r.hops.push(think('SW1', [`语音帧到了 SW1 的 interface Vlan30（${gw}）✅`, `The voice frame reached SW1 interface Vlan30 (${gw}) ✅`], r.w)); return { hops:r.hops, ok:true, sum:[`IP 电话 → 网关（SW1 的 SVI）✅`, `IP phone → gateway (SW1's SVI) ✅`] }; }
+  if (!S.iprouting){ r.hops.push(think('SW1', [`帧到了 interface Vlan${v}（${gw}），可 SW1 <b class="r">没开 ip routing</b>：SVI 有 IP 只能用来管理交换机，不会在 VLAN 之间转发 → 不通`, `The frame reaches interface Vlan${v} (${gw}), but SW1 <b class="r">has no ip routing</b>: the SVI's IP is only for managing the switch, not for routing between VLANs → fails`], r.w, true)); return { hops:r.hops, ok:false, why:['no ip routing','no ip routing'] }; }
+  const wv = Number(dnet.split('.')[2]);
+  if (!sviUp(wv)){ r.hops.push(think('SW1', [`要发去 VLAN ${wv}，可 <b class="r">interface Vlan${wv} 是 down/down</b>（VLAN ${wv} 不存在，或没有任何 up 的口在 VLAN ${wv} 里）→ 没有这条直连路由`, `It needs VLAN ${wv}, but <b class="r">interface Vlan${wv} is down/down</b> (VLAN ${wv} doesn't exist, or no up port is in it) → no connected route`], r.w, true)); return { hops:r.hops, ok:false, why:['SVI down','SVI down'] }; }
+  r.hops.push(think('SW1', [`SW1 在内部路由：Vlan${v} → <b>Vlan${wv}</b>，用 ASIC 硬件转发，<b>重写 MAC</b>、<b>TTL 64 → 63</b>，帧没离开交换机就换了 VLAN`, `SW1 routes internally: Vlan${v} → <b>Vlan${wv}</b> in ASIC hardware, <b>rewriting MACs</b> and <b>TTL 64 → 63</b>; the frame changes VLAN without leaving the switch`], r.w));
+  const r2 = walk(pathBetween('SW1', F.dst), { vlan:wv }, r.w + 1);
+  return { hops:[...r.hops, ...r2.hops], ok:r2.ok, why:r2.why, sum: r2.ok ? [`${src.label} → ${dst.label}：三层交换机在内部从 VLAN ${v} 路由到 VLAN ${wv} ✅`, `${src.label} → ${dst.label}: the L3 switch routes VLAN ${v} → VLAN ${wv} internally ✅`] : null };
+}
+function planBcast(srcId){
+  const src = NODES[srcId], r = walk([srcId, src.sw], {}, 0), got = [];
+  if (!r.ok) return r;
+  const hops = [...r.hops], q = [{ n:src.sw, v:r.v, from:srcId, w:r.w }];
+  while (q.length){
+    const { n, v, from, w } = q.shift();
+    for (const e of edgesOf(n)){
+      const o = other(e, n); if (o === from) continue;
+      if (isHost(o)){ const pc = S.port[n][portOn(e, n)]; if (pc.v === v){ hops.push(hop(n, o, L('无标签','untagged'), vc(v), [`${n} → ${NODES[o].label}：同在 VLAN ${v}，收到广播`, `${n} → ${NODES[o].label}: also in VLAN ${v}, gets the broadcast`], { wave:w, v })); got.push(NODES[o].label); } continue; }
+      const rr = walk([n, o], { vlan:v }, w);
+      hops.push(...rr.hops);
+      if (rr.ok && NODES[o].kind === 'sw') q.push({ n:o, v:rr.v, from:n, w:w+1 });
+      if (rr.ok && NODES[o].kind === 'rtr') got.push(`R1 Gi0/0.${rr.sub.n}`);
+    }
+  }
+  const missed = ['PCA','PCB','PH','PCC','PCD'].filter(h => h !== srcId).map(h => NODES[h].label).filter(l => !got.includes(l));
+  const lk = hops.find(h => h.leak);
+  hops.push(think(src.sw, lk
+    ? [`⚠️ 广播本该只在 VLAN ${r.v} 里，却因为 native 不一致<b class="r">漏进了 VLAN ${lk.v}</b>。收到：${got.join('、') || '没有人'}；没收到：${missed.join('、')}`, `⚠️ The broadcast should stay in VLAN ${r.v}, but the native mismatch <b class="r">leaked it into VLAN ${lk.v}</b>. Received: ${got.join(', ') || 'nobody'}; not received: ${missed.join(', ')}`]
+    : [`广播只在 <b>VLAN ${r.v}</b> 里泛洪。收到：${got.join('、') || '没有人'}；没收到：${missed.join('、')}（它们在别的 VLAN，或被挡住了）`, `The broadcast floods only inside <b>VLAN ${r.v}</b>. Received: ${got.join(', ') || 'nobody'}; not received: ${missed.join(', ')} (other VLANs, or blocked)`], Math.max(...hops.map(h => h.wave)) + 1, !!lk));
+  if (lk) return { hops, ok:true, leak:true, sum:[`⚠️ VLAN 串了：${src.label} 的 VLAN ${r.v} 广播被送进了 VLAN ${lk.v}（${got.join('、')}）。native VLAN 两端不一致！`, `⚠️ VLANs leaked: ${src.label}'s VLAN ${r.v} broadcast ended up in VLAN ${lk.v} (${got.join(', ')}). The native VLANs don't match!`] };
+  return { hops, ok:true, sum:[`广播域 = VLAN：${src.label} 的广播送到了 ${got.length} 个设备`, `Broadcast domain = VLAN: ${src.label}'s broadcast reached ${got.length} device(s)`], bc:true };
+}
+const FLOWS = {
+  f1:{ src:'PCA', dst:'PCC', zh:'PC-A → PC-C（同 VLAN 10，跨交换机）', en:'PC-A → PC-C (VLAN 10, across the trunk)' },
+  f2:{ src:'PCB', dst:'PCD', zh:'PC-B → PC-D（同 VLAN 20，跨交换机）', en:'PC-B → PC-D (VLAN 20, across the trunk)' },
+  f3:{ src:'PCA', bcast:true, zh:'PC-A 发广播（ARP）', en:'PC-A broadcast (ARP)' },
+  f4:{ src:'PCA', dst:'PCD', zh:'PC-A → PC-D（VLAN 10 → 20，要路由）', en:'PC-A → PC-D (VLAN 10 → 20, needs routing)' },
+  f5:{ src:'PH', dst:'GW', zh:'IP 电话 → 网关（voice VLAN 30）', en:'IP phone → gateway (voice VLAN 30)' },
+};
+
+// ---------------- fault presets ----------------
+const PRESETS = {
+  ok:{ zh:'正常（全部配对）', en:'Healthy (all correct)', f:() => {} },
+  allow:{ zh:'allowed 列表被覆盖', en:'Allowed list overwritten', f:() => { S.tr.SW1.allowed = [10]; },
+    ans:['SW1 Gi0/24 上有人敲了 <code>switchport trunk allowed vlan 10</code>（本来想加 VLAN 10），整个列表被换成只有 10：VLAN 20、30 都过不了 trunk。修：<code>switchport trunk allowed vlan add 20,30</code> 或 <code>allowed vlan all</code>。证据：<code>show interfaces trunk</code> 的 allowed 只剩 10。', 'Someone typed <code>switchport trunk allowed vlan 10</code> on SW1 Gi0/24 (meaning to add VLAN 10), replacing the whole list with just 10: VLANs 20 and 30 can\'t cross. Fix: <code>switchport trunk allowed vlan add 20,30</code> or <code>allowed vlan all</code>. Evidence: allowed shows only 10 in <code>show interfaces trunk</code>.'] },
+  native:{ zh:'native VLAN 不一致', en:'Native VLAN mismatch', f:() => { S.tr.SW1.native = 10; S.tr.SW2.native = 20; },
+    ans:['SW1 Gi0/24 的 native 是 10，SW2 那端是 20。VLAN 10 的帧在 SW1 不打标签发出，到了 SW2 被当成 <b>VLAN 20</b>：PC-A 的广播跑进了 PC-D 的 VLAN，PC-C 反而收不到。证据：终端里的 <code>%CDP-4-NATIVE_VLAN_MISMATCH</code>，以及两边 <code>show interfaces trunk</code> 的 Native vlan 不同。修：两端改成同一个（最好是不用的 VLAN 99）。', 'SW1 Gi0/24\'s native VLAN is 10; SW2\'s end is 20. VLAN 10 leaves SW1 untagged and lands in <b>VLAN 20</b> on SW2: PC-A\'s broadcast leaks into PC-D\'s VLAN, while PC-C never gets it. Evidence: <code>%CDP-4-NATIVE_VLAN_MISMATCH</code> in the terminal, and different Native vlan values in <code>show interfaces trunk</code>. Fix: make both ends the same (ideally an unused VLAN such as 99).'] },
+  novlan:{ zh:'SW2 上少了 VLAN 20', en:'VLAN 20 missing on SW2', f:() => { S.vl.SW2 = S.vl.SW2.filter(v => v !== 20); },
+    ans:['SW2 上没有创建 VLAN 20：PC-D 的口 Gi0/2 是 inactive，trunk 上 VLAN 20 也不在 "allowed and active" 里。证据：SW2 <code>show vlan brief</code> 没有 20，Gi0/2 不在任何 VLAN 里。修：SW2 上 <code>vlan 20</code>。', 'VLAN 20 was never created on SW2: PC-D\'s port Gi0/2 is inactive, and VLAN 20 is missing from "allowed and active" on the trunk. Evidence: no VLAN 20 in SW2 <code>show vlan brief</code>, and Gi0/2 listed nowhere. Fix: <code>vlan 20</code> on SW2.'] },
+  subif:{ zh:'子接口 VLAN 号写错', en:'Wrong subinterface VLAN', f:() => { S.ivr = 'roas'; S.subs[1].vid = 21; },
+    ans:['R1 的 Gi0/0.20 写成了 <code>encapsulation dot1Q 21</code>：VLAN 20 的帧（VID 20）找不到子接口，被丢掉；去 VLAN 20 的回包打的是 VID 21，交换机上也没有 VLAN 21。证据：R1 <code>show running-config</code>。修：<code>encapsulation dot1Q 20</code>。', 'R1 Gi0/0.20 says <code>encapsulation dot1Q 21</code>: VLAN 20 frames (VID 20) find no subinterface and are dropped; traffic toward VLAN 20 leaves tagged VID 21, which no switch has. Evidence: R1 <code>show running-config</code>. Fix: <code>encapsulation dot1Q 20</code>.'] },
+  dtp:{ zh:'两端都是 dynamic auto', en:'Both ends dynamic auto', f:() => { S.tr.SW1.mode = 'auto'; S.tr.SW2.mode = 'auto'; },
+    ans:['SW1 和 SW2 的 Gi0/24 都是 <code>dynamic auto</code>：两边都在"等对方先开口"，谈出来是 access（VLAN 1），只有 VLAN 1 能过。证据：<code>show interfaces trunk</code> 什么都不显示；<code>show interfaces g0/24 switchport</code> 里 Operational Mode: static access。修：至少一端 <code>switchport mode trunk</code>。', 'Both Gi0/24 ends are <code>dynamic auto</code>: each waits for the other to ask, so the result is access (VLAN 1) and only VLAN 1 crosses. Evidence: <code>show interfaces trunk</code> shows nothing; <code>show interfaces g0/24 switchport</code> says Operational Mode: static access. Fix: <code>switchport mode trunk</code> on at least one end.'] },
+  norouting:{ zh:'三层交换机没开 ip routing', en:'L3 switch without ip routing', f:() => { S.ivr = 'l3'; S.iprouting = false; },
+    ans:['SW1 有 SVI、也都是 up/up，但<b>没有 <code>ip routing</code></b>：交换机只把 SVI 当管理地址，不在 VLAN 之间转发。同 VLAN 通、跨 VLAN 不通。证据：<code>show running-config</code> 里没有 ip routing。修：<code>ip routing</code>。', 'SW1 has SVIs and they are up/up, but <b>no <code>ip routing</code></b>: the switch treats SVIs as management addresses and won\'t route between VLANs. Same-VLAN works, inter-VLAN fails. Evidence: no ip routing in <code>show running-config</code>. Fix: <code>ip routing</code>.'] },
+  wrongport:{ zh:'PC-B 的口划错了 VLAN', en:"PC-B's port in the wrong VLAN", f:() => { S.port.SW1['Gi0/2'].v = 10; },
+    ans:['SW1 Gi0/2（PC-B）被配成了 <code>switchport access vlan 10</code>，可 PC-B 的 IP 是 192.168.20.12。它找不到 VLAN 20 里的 PC-D，也找不到网关 192.168.20.1。证据：<code>show vlan brief</code> 里 Gi0/2 在 VLAN 10。修：<code>switchport access vlan 20</code>。', 'SW1 Gi0/2 (PC-B) was set to <code>switchport access vlan 10</code>, but PC-B\'s IP is 192.168.20.12. It can\'t reach PC-D in VLAN 20 or its gateway 192.168.20.1. Evidence: Gi0/2 under VLAN 10 in <code>show vlan brief</code>. Fix: <code>switchport access vlan 20</code>.'] },
+};
+let mystery = null, revealed = false;
+
+// ---------------- animation ----------------
+let cur = null, prog = 0, speed = 1, curFlow = null, selDev = 'SW1', selEdge = null, term = 'SW1', cmd = 'show vlan brief', narr = null;
+function run(id){ curFlow = id; cur = plan(id); prog = 0; renderTrace(); setNarr([`正在发：${FLOWS[id].zh}`, `Sending: ${FLOWS[id].en}`], 'info'); }
+const maxWave = () => cur ? Math.max(0, ...cur.hops.map(h => h.wave)) : 0;
+function finish(){
+  if (!cur) return;
+  if (cur.ok) setNarr(cur.sum || ['✅', '✅'], cur.leak ? 'amber' : 'ok');
+  else setNarr([`❌ ${FLOWS[curFlow].zh}：没送到。原因：${TX(cur.why) || ''}。看下面的逐跳解说。`, `❌ ${FLOWS[curFlow].en}: not delivered. Reason: ${TX(cur.why) || ''}. See the hop-by-hop trace below.`], 'warn');
+}
+function setNarr(v, cls){ narr = { v, cls }; const el = $('narr'); el.className = 'narr ' + (cls || ''); el.innerHTML = TX(v); }
+
+// ---------------- canvas ----------------
+const cv = $('cv'), ctx = cv.getContext('2d');
+const BOX = { sw:[150, 60], rtr:[130, 52], pc:[128, 56], ph:[156, 56] };
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function txt(s, x, y, size = 13, color = '#141414', align = 'center', weight = '600', mono){
+  ctx.font = `${weight} ${size}px ${mono ? '"JetBrains Mono",ui-monospace,Menlo,monospace' : '"Inter","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'}`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+function chip(s, x, y, bg, fg = '#fff', size = 11){ ctx.font = `700 ${size}px "JetBrains Mono",monospace`; const w = ctx.measureText(s).width + 12; rr(x - w/2, y - 9, w, 18, 0); ctx.fillStyle = bg; ctx.fill(); txt(s, x, y, size, fg, 'center', '700', true); return w; }
+function nodeVlan(n){ const N = NODES[n]; if (!isHost(n)) return null; return S.port[N.sw][N.port]; }
+function drawEdge(e){
+  if (e.rtr && S.ivr !== 'roas') return;
+  const A = NODES[e.a], B = NODES[e.b], sel = selEdge === e;
+  ctx.save(); ctx.lineCap = 'butt';
+  if (e.trunk || e.rtr){
+    const op = e.trunk ? trunkOp() : 'trunk';
+    ctx.strokeStyle = op === 'trunk' ? '#141414' : '#B42318'; ctx.lineWidth = sel ? 9 : 7; if (op !== 'trunk') ctx.setLineDash([10, 6]);
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    const mx = (A.x + B.x)/2, my = (A.y + B.y)/2;
+    const lab = e.trunk ? (op === 'trunk' ? (nativeMismatch() ? L(`trunk · native ${S.tr.SW1.native} ≠ ${S.tr.SW2.native}`, `trunk · native ${S.tr.SW1.native} ≠ ${S.tr.SW2.native}`) : `802.1Q trunk · native ${S.tr.SW1.native}`) : op === 'access' ? L('不是 trunk（access）','not a trunk (access)') : L('模式不匹配','mode mismatch')) : '802.1Q trunk';
+    chip(lab, mx, my + (e.trunk ? 24 : -18), op === 'trunk' && !(e.trunk && nativeMismatch()) ? '#141414' : '#B42318');
+  } else {
+    const h = isHost(e.a) ? e.a : e.b, pc = nodeVlan(h), col = vc(pc.v);
+    ctx.strokeStyle = col; ctx.lineWidth = sel ? 6 : 4; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+  }
+  ctx.restore();
+  // port labels sit on the link, a fixed distance out from the switch / router
+  [[e.a, e.pa, e.b], [e.b, e.pb, e.a]].forEach(([n, p, o]) => {
+    if (isHost(n)) return; const N = NODES[n], O = NODES[o], d = Math.hypot(O.x - N.x, O.y - N.y), horiz = Math.abs(O.x - N.x) > Math.abs(O.y - N.y) * 2;
+    const t = (horiz ? BOX[N.kind][0]/2 + 34 : 80) / d, x = N.x + (O.x - N.x) * t, y = N.y + (O.y - N.y) * t + (horiz ? -16 : 0);
+    ctx.font = '600 11px "JetBrains Mono",monospace'; const w = ctx.measureText(p).width + 8;
+    rr(x - w/2, y - 8, w, 16, 0); ctx.fillStyle = '#fff'; ctx.fill(); txt(p, x, y, 11, '#5C5C5C', 'center', '600', true);
+  });
+}
+function drawNode(n){
+  const N = NODES[n], [w, h] = BOX[N.kind], sel = selDev === n;
+  if (N.kind === 'rtr' && S.ivr !== 'roas'){ ctx.globalAlpha = .25; }
+  const x = N.x - w/2, y = N.y - h/2;
+  rr(x, y, w, h, 0); ctx.fillStyle = N.kind === 'sw' || N.kind === 'rtr' ? '#141414' : '#fff'; ctx.fill();
+  ctx.lineWidth = sel ? 4 : 2; ctx.strokeStyle = sel ? '#C8321C' : '#141414'; ctx.stroke();
+  if (N.kind === 'sw' || N.kind === 'rtr'){
+    txt(N.label, N.x, N.y - (N.kind === 'sw' ? 9 : 0), 16, '#fff', 'center', '800');
+    if (N.kind === 'sw'){
+      const l3 = n === 'SW1' && S.ivr === 'l3';
+      txt(l3 ? L('三层交换机','L3 switch') : L('二层交换机','L2 switch'), N.x, N.y + 13, 11, '#BDBDBD', 'center', '500');
+    }
+  } else {
+    const pc = nodeVlan(n), v = pc.v;
+    rr(x, y, 8, h, 0); ctx.fillStyle = vc(v); ctx.fill();
+    txt(N.label, x + 16, N.y - 12, 14, '#141414', 'left', '800');
+    txt(N.ip, x + 16, N.y + 4, 11, '#5C5C5C', 'left', '500', true);
+    txt(N.kind === 'ph' ? `VLAN ${v} + voice ${pc.voice ?? '—'}` : `VLAN ${v}`, x + 16, N.y + 19, 11, vc(v), 'left', '700', true);
+    if (!has(N.sw, v)){ chip('inactive', N.x + w/2 - 30, y - 6, '#B42318'); }
+  }
+  ctx.globalAlpha = 1;
+  if (n === 'SW1' && S.ivr === 'l3'){
+    let cx = N.x - 66; [10,20,30].forEach(v => { const up = sviUp(v); const w2 = chip(`Vlan${v}`, cx + 22, N.y - 46, up && S.iprouting ? vc(v) : '#fff', up && S.iprouting ? '#fff' : '#B42318', 10.5); cx += w2 + 4; });
+    if (!S.iprouting) txt(L('没开 ip routing','no ip routing'), N.x, N.y - 66, 12, '#B42318', 'center', '700');
+  }
+}
+let marks = [];
+const stopAt = (h, A, B) => { const len = Math.hypot(B.x - A.x, B.y - A.y), ka = BOX[A.kind], kb = BOX[B.kind]; return h.dropAt === 'start' ? Math.min(.45, (Math.max(ka[0], ka[1]) / 2 + 18) / len) : Math.max(.55, 1 - (Math.max(kb[0], kb[1]) / 2 + 18) / len); };
+function drawHops(){
+  marks = [];
+  if (!cur) return;
+  const wv = Math.floor(prog), frac = prog - wv;
+  cur.hops.forEach(h => {
+    const A = NODES[h.a], B = NODES[h.b];
+    if (h.think){
+      if (h.wave === wv || (h.wave < wv && h.wave === maxWave())){ const r = 46 + (h.wave === wv ? Math.sin(frac * Math.PI) * 10 : 0); ctx.save(); ctx.strokeStyle = h.drop ? '#B42318' : '#0B7A3E'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.arc(A.x, A.y, r, 0, Math.PI*2); ctx.stroke(); ctx.restore(); }
+      if (h.drop && h.wave < wv) marks.push([A.x + 60, A.y - 40]);
+      return;
+    }
+    if (h.wave < wv){
+      ctx.save(); ctx.globalAlpha = .55; ctx.strokeStyle = h.col; ctx.lineWidth = 3; ctx.setLineDash([4, 6]);
+      const off = 11; const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy), nx = -dy/len*off, ny = dx/len*off;
+      const end = h.drop ? stopAt(h, A, B) : 1;
+      ctx.beginPath(); ctx.moveTo(A.x + nx, A.y + ny); ctx.lineTo(A.x + dx*end + nx, A.y + dy*end + ny); ctx.stroke(); ctx.restore();
+      if (h.drop) marks.push([A.x + dx*end + nx, A.y + dy*end + ny]);
+    } else if (h.wave === wv){
+      const stop = h.drop ? stopAt(h, A, B) : 1, p = Math.min(frac / .85, 1) * stop, x = A.x + (B.x - A.x)*p, y = A.y + (B.y - A.y)*p;
+      ctx.font = '700 11.5px "JetBrains Mono",monospace'; const w = ctx.measureText(h.lab).width + 16;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 8; rr(x - w/2, y - 12, w, 24, 0); ctx.fillStyle = h.lab.startsWith('802.1Q') || h.lab.startsWith('VID') ? h.col : '#fff'; ctx.fill(); ctx.restore();
+      ctx.lineWidth = 2; ctx.strokeStyle = h.col; ctx.stroke();
+      txt(h.lab, x, y, 11.5, h.lab.startsWith('802.1Q') || h.lab.startsWith('VID') ? '#fff' : h.col, 'center', '700', true);
+      if (h.drop && frac > .85) marks.push([x, y - 22]);
+    }
+  });
+}
+function xMark(x, y){ ctx.save(); ctx.strokeStyle = '#B42318'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x-9, y-9); ctx.lineTo(x+9, y+9); ctx.moveTo(x+9, y-9); ctx.lineTo(x-9, y+9); ctx.stroke(); ctx.restore(); }
+function draw(){
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio || 1, s = cw / W, need = Math.round(cw * dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw * H / W * dpr); cv.style.height = (cw * H / W) + 'px'; }
+  ctx.setTransform(s*dpr, 0, 0, s*dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#F6F6F4'; ctx.fillRect(0, 0, W, H);
+  EDGES.forEach(drawEdge); drawHops(); Object.keys(NODES).forEach(drawNode); marks.forEach(([x, y]) => xMark(x, y));
+  // legend
+  let lx = 20; [1,10,20,30,99].forEach(v => { ctx.fillStyle = vc(v); ctx.fillRect(lx, H - 24, 12, 12); txt(`VLAN ${v}${v === 1 ? '' : ' ' + VNAME[v]}`, lx + 17, H - 18, 11.5, '#3F3F3F', 'left', '600'); lx += v === 1 ? 74 : 112; });
+}
+cv.addEventListener('click', ev => {
+  const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
+  for (const n in NODES){ const N = NODES[n], [w, h] = BOX[N.kind]; if (Math.abs(x - N.x) <= w/2 && Math.abs(y - N.y) <= h/2){ if (n === 'R1' && S.ivr !== 'roas') continue; selDev = n; selEdge = null; if (!isHost(n)){ term = n; renderPick(); } renderInfo(); renderTerm(); return; } }
+  let best = null, bd = 16;
+  EDGES.forEach(e => { if (e.rtr && S.ivr !== 'roas') return; const A = NODES[e.a], B = NODES[e.b], dx = B.x - A.x, dy = B.y - A.y, t = Math.max(0, Math.min(1, ((x-A.x)*dx + (y-A.y)*dy)/(dx*dx + dy*dy))), d = Math.hypot(A.x + dx*t - x, A.y + dy*t - y); if (d < bd){ bd = d; best = e; } });
+  if (best){ selEdge = best; selDev = null; if (!best.trunk && !best.rtr) selDev = isHost(best.a) ? best.a : best.b; renderInfo(); }
+});
+
+// ---------------- side panels ----------------
+function renderTrace(){
+  const el = $('trace');
+  if (!cur){ el.innerHTML = `<li><span class="mu">${L('点上面的"发一个帧"按钮，这里会一步一步说清楚帧在每一跳发生了什么。','Press one of the "Send a frame" buttons above; each hop will be explained here step by step.')}</span></li>`; return; }
+  const wv = Math.floor(prog);
+  el.innerHTML = cur.hops.filter(h => h.wave <= wv || prog >= maxWave() + 1).map(h => `<li class="${h.wave === wv ? 'cur' : ''} ${h.drop ? 'bad' : ''} ${h.leak ? 'leak' : ''}"><div>${h.think ? '' : `<span class="tag" style="background:${h.col}">${esc(h.lab)}</span>`}${TX(h.note)}${h.drop ? ' ❌' : ''}</div></li>`).join('');
+}
+const vlanSel = (val, k, opts = [1,10,20,30,99,40]) => `<select data-k="${k}">${opts.map(v => `<option value="${v}" ${v === val ? 'selected' : ''}>VLAN ${v}${v === 40 ? L('（没人建过）',' (never created)') : ''}</option>`).join('')}</select>`;
+function renderInfo(){
+  const t = $('infoTitle'), el = $('info');
+  if (selEdge && selEdge.trunk){
+    t.textContent = L('Trunk：SW1 Gi0/24 ⇄ SW2 Gi0/24', 'Trunk: SW1 Gi0/24 ⇄ SW2 Gi0/24');
+    const op = trunkOp();
+    let h = `<p>${L('谈判结果：','Negotiated result: ')}<b class="${op === 'trunk' ? 'ok' : 'no'}">${op === 'trunk' ? 'trunk' : op === 'access' ? L('两边都是 access','both access') : L('模式不匹配','mode mismatch')}</b>${nativeMismatch() ? ` · <b class="no">${L('native 不一致','native mismatch')}</b>` : ''}</p>`;
+    ['SW1','SW2'].forEach(sw => {
+      const T = S.tr[sw];
+      h += `<div class="side"><h4>${sw} Gi0/24</h4><div class="kv">
+        <span>${L('模式','Mode')}</span><span><select data-tr="${sw}" data-f="mode">${['trunk','desirable','auto','access'].map(m => `<option value="${m}" ${T.mode === m ? 'selected' : ''}>${MODE_TXT[m]}</option>`).join('')}</select></span>
+        <span>Native VLAN</span><span><select data-tr="${sw}" data-f="native">${[1,10,20,30,99].map(v => `<option value="${v}" ${T.native === v ? 'selected' : ''}>${v}</option>`).join('')}</select></span>
+        <span>Allowed</span><span><b style="font-family:var(--mono)">${fmtAllowed(sw)}</b></span></div>
+        <div class="mini"><select data-av="${sw}">${[1,10,20,30,99].map(v => `<option value="${v}">${v}</option>`).join('')}</select>
+        <button data-al="${sw}" data-op="set">allowed vlan X</button><button data-al="${sw}" data-op="add">… add X</button><button data-al="${sw}" data-op="remove">… remove X</button><button data-al="${sw}" data-op="all">… all</button></div>
+        <div class="cmd">${esc(trunkCfg(sw).join('\n'))}</div></div>`;
+    });
+    el.innerHTML = h;
+    el.querySelectorAll('select[data-tr]').forEach(s => s.onchange = () => { const T = S.tr[s.dataset.tr]; T[s.dataset.f] = s.dataset.f === 'native' ? +s.value : s.value; changed(); });
+    el.querySelectorAll('button[data-al]').forEach(b => b.onclick = () => {
+      const sw = b.dataset.al, T = S.tr[sw], v = +el.querySelector(`select[data-av="${sw}"]`).value, op = b.dataset.op;
+      const A = T.allowed;
+      if (op === 'all') T.allowed = 'all';
+      else if (op === 'set'){ T.allowed = [v]; setNarr([`⚠️ ${sw}：<code>switchport trunk allowed vlan ${v}</code> 把整个列表<b>换成</b>只有 ${v}！原来放行的其他 VLAN 全没了。要加一个 VLAN 应该用 <code>add</code>。`, `⚠️ ${sw}: <code>switchport trunk allowed vlan ${v}</code> <b>replaced</b> the whole list with just ${v}! Every other VLAN is gone. To add one, use <code>add</code>.`], 'warn'); renderAll(); return; }
+      else if (op === 'add'){ if (Array.isArray(A)) T.allowed = [...new Set([...A, v])].sort((a, c) => a - c); else if (A !== 'all'){ const ex = A.ex.filter(x => x !== v); T.allowed = ex.length ? { ex } : 'all'; } }
+      else if (op === 'remove'){ if (Array.isArray(A)) T.allowed = A.filter(x => x !== v); else T.allowed = { ex:[...new Set([...(A === 'all' ? [] : A.ex), v])] }; }
+      changed();
+    });
+    return;
+  }
+  if (selEdge && selEdge.rtr){ selDev = 'R1'; }
+  const n = selDev || 'SW1', N = NODES[n];
+  if (isHost(n)){
+    const pc = nodeVlan(n);
+    t.textContent = `${N.label} · ${N.sw} ${N.port}`;
+    let h = `<div class="kv"><span>IP</span><span style="font-family:var(--mono)">${N.ip}/24 · ${L('网关','gateway')} ${net(N.ip)}.1</span>
+      <span>${N.sw} ${N.port}</span><span>${vlanSel(pc.v, 'v')}</span>
+      ${N.kind === 'ph' ? `<span>voice VLAN</span><span>${vlanSel(pc.voice, 'voice', [30,10,20,99])}</span>` : ''}</div>`;
+    h += `<div class="cmd">${esc(portCfg(N.sw, N.port).join('\n'))}</div>`;
+    h += `<p class="mu" style="font-size:14px">${N.kind === 'ph' ? L('电话后面通常还接一台电脑：电脑的帧不带标签走 access VLAN，电话自己的语音帧带标签走 voice VLAN。','A PC usually hangs off the phone: its frames go untagged in the access VLAN, while the phone\'s own voice frames are tagged in the voice VLAN.') : L('电脑不知道 VLAN 的存在：它属于哪个 VLAN，完全由交换机口的配置决定。','The PC has no idea VLANs exist: its VLAN is decided entirely by the switch port config.')}</p>`;
+    el.innerHTML = h;
+    el.querySelectorAll('select[data-k]').forEach(s => s.onchange = () => { S.port[N.sw][N.port][s.dataset.k] = +s.value; changed(); });
+    return;
+  }
+  if (n === 'R1'){
+    t.textContent = L('R1 · 单臂路由','R1 · Router on a stick');
+    let h = `<p>${L('一个物理口 Gi0/0 接 trunk，每个 VLAN 一个子接口。子接口号只是个名字，<b>真正决定 VLAN 的是 encapsulation dot1Q 后面的数字</b>。','One physical port, Gi0/0, on a trunk, one subinterface per VLAN. The subinterface number is just a name; <b>the number after encapsulation dot1Q is what picks the VLAN</b>.')}</p><div class="kv">`;
+    S.subs.forEach((s, i) => { h += `<span style="font-family:var(--mono)">Gi0/0.${s.n} · ${s.ip}</span><span><select data-sub="${i}">${[10,20,21,30,99].map(v => `<option value="${v}" ${s.vid === v ? 'selected' : ''}>encapsulation dot1Q ${v}</option>`).join('')}</select></span>`; });
+    el.innerHTML = h + '</div>';
+    el.querySelectorAll('select[data-sub]').forEach(s => s.onchange = () => { S.subs[+s.dataset.sub].vid = +s.value; changed(); });
+    return;
+  }
+  t.textContent = `${n} · ${n === 'SW1' && S.ivr === 'l3' ? L('三层交换机','Layer 3 switch') : L('二层交换机','Layer 2 switch')}`;
+  let h = `<p><b>${L('VLAN 数据库','VLAN database')}</b> <span class="mu">${L('（取消勾选 = no vlan X）','(untick = no vlan X)')}</span></p><div class="vdb">${ALLV.map(v => `<label><input type="checkbox" data-vl="${v}" ${has(n, v) ? 'checked' : ''} ${v === 1 ? 'disabled' : ''}><span class="swatch" style="background:${vc(v)}"></span>${v} ${VNAME[v]}</label>`).join('')}</div>`;
+  if (n === 'SW1' && S.ivr === 'l3'){
+    h += `<div class="side"><h4>${L('三层功能','Layer 3')}</h4><label style="display:inline-flex;gap:8px;align-items:center;font-family:var(--mono);min-height:40px"><input type="checkbox" id="iprt" ${S.iprouting ? 'checked' : ''}> ip routing</label>
+      <div class="kv">${[10,20,30].map(v => `<span style="font-family:var(--mono)">interface Vlan${v}</span><span>192.168.${v}.1 · <b class="${sviUp(v) ? 'ok' : 'no'}">${sviUp(v) ? 'up/up' : 'down/down'}</b></span>`).join('')}</div></div>`;
+  }
+  h += `<p class="mu" style="font-size:14px">${L('点电脑可以改它的口在哪个 VLAN；点中间那根粗线配 trunk。','Click a PC to move its port to another VLAN; click the thick link to configure the trunk.')}</p>`;
+  el.innerHTML = h;
+  el.querySelectorAll('input[data-vl]').forEach(c => c.onchange = () => { const v = +c.dataset.vl; S.vl[n] = c.checked ? [...new Set([...S.vl[n], v])].sort((a, b) => a - b) : S.vl[n].filter(x => x !== v); changed(); });
+  const ip = el.querySelector('#iprt'); if (ip) ip.onchange = () => { S.iprouting = ip.checked; changed(); };
+}
+function changed(){ if (curFlow) run(curFlow); renderAll(); }
+
+// ---------------- IOS output ----------------
+const SWPORTS = { SW1:Array.from({ length:24 }, (_, i) => `Gi0/${i+1}`), SW2:Array.from({ length:24 }, (_, i) => `Gi0/${i+1}`) };
+const pad = (s, n) => { s = String(s); return s.length >= n ? s + ' ' : s + ' '.repeat(n - s.length); };
+function accessOf(sw, p){
+  if (S.port[sw][p]) return S.port[sw][p];
+  if (p === 'Gi0/24') return sideMode(sw) === 'trunk' ? null : { v:1 };
+  if (sw === 'SW1' && p === 'Gi0/23' && S.ivr === 'roas') return null;
+  return { v:1 };
+}
+function showVlanBrief(sw){
+  let o = 'VLAN Name                             Status    Ports\n---- -------------------------------- --------- -------------------------------\n';
+  const rows = [...S.vl[sw]].sort((a, b) => a - b).map(v => [v, VNAME[v] || `VLAN${String(v).padStart(4,'0')}`, SWPORTS[sw].filter(p => { const a = accessOf(sw, p); return a && (a.v === v || a.voice === v); })]);
+  rows.forEach(([v, name, ports]) => {
+    const lines = []; for (let i = 0; i < ports.length; i += 4) lines.push(ports.slice(i, i + 4).join(', '));
+    o += pad(v, 5) + pad(name, 33) + pad('active', 10) + (lines[0] || '') + '\n';
+    lines.slice(1).forEach(l => o += ' '.repeat(48) + l + '\n');
+  });
+  return o + '1002 fddi-default                     act/unsup \n1003 token-ring-default               act/unsup \n1004 fddinet-default                  act/unsup \n1005 trnet-default                    act/unsup ';
+}
+function showTrunk(sw){
+  const rows = [];
+  if (sideMode(sw) === 'trunk' && trunkOp() !== 'access'){ const T = S.tr[sw]; rows.push({ p:'Gi0/24', mode:{ trunk:'on', nonegotiate:'on', desirable:'desirable', auto:'auto' }[T.mode] || 'on', nat:T.native, al:fmtAllowed(sw), act:fmtList([...S.vl[sw]].filter(v => allowedHas(sw, v))) }); }
+  if (sw === 'SW1' && S.ivr === 'roas') rows.unshift({ p:'Gi0/23', mode:'on', nat:1, al:'1-4094', act:fmtList(S.vl.SW1) });
+  if (!rows.length) return '';
+  let o = 'Port        Mode             Encapsulation  Status        Native vlan\n';
+  rows.forEach(r => o += pad(r.p, 12) + pad(r.mode, 17) + pad('802.1q', 15) + pad('trunking', 14) + r.nat + '\n');
+  o += '\nPort        Vlans allowed on trunk\n'; rows.forEach(r => o += pad(r.p, 12) + r.al + '\n');
+  o += '\nPort        Vlans allowed and active in management domain\n'; rows.forEach(r => o += pad(r.p, 12) + r.act + '\n');
+  o += '\nPort        Vlans in spanning tree forwarding state and not pruned\n'; rows.forEach(r => o += pad(r.p, 12) + r.act + '\n');
+  return o.trimEnd();
+}
+function showSwitchport(sw){
+  const T = S.tr[sw], sm = sideMode(sw), adm = { trunk:'trunk', nonegotiate:'trunk', desirable:'dynamic desirable', auto:'dynamic auto', access:'static access' }[T.mode];
+  return `Name: Gi0/24\nSwitchport: Enabled\nAdministrative Mode: ${adm}\nOperational Mode: ${sm === 'trunk' ? 'trunk' : 'static access'}\nAdministrative Trunking Encapsulation: dot1q\nOperational Trunking Encapsulation: ${sm === 'trunk' ? 'dot1q' : 'native'}\nNegotiation of Trunking: ${T.mode === 'access' || T.mode === 'nonegotiate' ? 'Off' : 'On'}\nAccess Mode VLAN: 1 (default)\nTrunking Native Mode VLAN: ${T.native}${T.native === 1 ? ' (default)' : ` (${VNAME[T.native] || ''})`}\nAdministrative Native VLAN tagging: enabled\nVoice VLAN: none\nTrunking VLANs Enabled: ${T.allowed === 'all' ? 'ALL' : fmtAllowed(sw)}\nPruning VLANs Enabled: 2-1001\nCapture Mode Disabled`;
+}
+function ipBrief(dev){
+  let o = 'Interface              IP-Address      OK? Method Status                Protocol\n';
+  if (dev === 'R1'){
+    o += pad('GigabitEthernet0/0', 23) + pad('unassigned', 16) + 'YES unset  up                    up\n';
+    S.subs.forEach(s => o += pad(`GigabitEthernet0/0.${s.n}`, 23) + pad(s.ip, 16) + 'YES manual up                    up\n');
+    return o.trimEnd();
+  }
+  if (dev === 'SW1' && S.ivr === 'l3') [10,20,30].forEach(v => { const up = sviUp(v); o += pad(`Vlan${v}`, 23) + pad(`192.168.${v}.1`, 16) + 'YES manual ' + pad(up ? 'up' : 'down', 22) + (up ? 'up' : 'down') + '\n'; });
+  else o += pad('Vlan1', 23) + pad('unassigned', 16) + 'YES unset  administratively down down\n';
+  SWPORTS[dev].slice(0, 3).forEach(p => o += pad(`GigabitEthernet${p.slice(2)}`, 23) + pad('unassigned', 16) + 'YES unset  up                    up\n');
+  return o + '...';
+}
+function portCfg(sw, p){
+  const c = S.port[sw][p], out = [`interface ${p}`, ' switchport mode access', ` switchport access vlan ${c.v}`];
+  if (c.voice) out.push(` switchport voice vlan ${c.voice}`);
+  return out;
+}
+function trunkCfg(sw){
+  const T = S.tr[sw], out = ['interface Gi0/24'];
+  out.push({ trunk:' switchport mode trunk', nonegotiate:' switchport mode trunk\n switchport nonegotiate', desirable:' switchport mode dynamic desirable', auto:' switchport mode dynamic auto', access:' switchport mode access' }[T.mode]);
+  if (T.native !== 1) out.push(` switchport trunk native vlan ${T.native}`);
+  if (T.allowed !== 'all') out.push(` switchport trunk allowed vlan ${fmtAllowed(sw)}`);
+  return out;
+}
+function runCfg(dev){
+  if (dev === 'R1'){
+    let o = 'interface GigabitEthernet0/0\n no ip address\n no shutdown\n!\n';
+    S.subs.forEach(s => o += `interface GigabitEthernet0/0.${s.n}\n encapsulation dot1Q ${s.vid}\n ip address ${s.ip} 255.255.255.0\n!\n`);
+    return o.trimEnd();
+  }
+  let o = `hostname ${dev}\n!\n`;
+  if (dev === 'SW1' && S.ivr === 'l3' && S.iprouting) o += 'ip routing\n!\n';
+  S.vl[dev].filter(v => v !== 1).forEach(v => o += `vlan ${v}\n name ${VNAME[v]}\n!\n`);
+  Object.keys(S.port[dev]).forEach(p => o += portCfg(dev, p).join('\n') + '\n!\n');
+  if (dev === 'SW1' && S.ivr === 'roas') o += 'interface Gi0/23\n switchport mode trunk\n!\n';
+  o += trunkCfg(dev).join('\n') + '\n!\n';
+  if (dev === 'SW1' && S.ivr === 'l3') [10,20,30].forEach(v => o += `interface Vlan${v}\n ip address 192.168.${v}.1 255.255.255.0\n no shutdown\n!\n`);
+  return o.trimEnd();
+}
+const CMDS = { SW:['show vlan brief','show interfaces trunk','show interfaces g0/24 switchport','show ip interface brief','show running-config'], R1:['show ip interface brief','show running-config'] };
+function iosOut(dev, c){
+  switch (c){
+    case 'show vlan brief': return showVlanBrief(dev);
+    case 'show interfaces trunk': return showTrunk(dev);
+    case 'show interfaces g0/24 switchport': return showSwitchport(dev);
+    case 'show ip interface brief': return ipBrief(dev);
+    case 'show running-config': return runCfg(dev);
+  }
+  return '';
+}
+function renderPick(){
+  const devs = S.ivr === 'roas' ? ['SW1','SW2','R1'] : ['SW1','SW2'];
+  if (!devs.includes(term)) term = 'SW1';
+  const list = term === 'R1' ? CMDS.R1 : CMDS.SW; if (!list.includes(cmd)) cmd = list[0];
+  $('devPick').innerHTML = devs.map(d => `<button class="chip ${d === term ? 'sel' : ''}" data-d="${d}">${d}</button>`).join('');
+  $('devPick').querySelectorAll('button').forEach(b => b.onclick = () => { term = b.dataset.d; selDev = term; selEdge = null; renderPick(); renderTerm(); renderInfo(); });
+  $('cmds').innerHTML = list.map(c => `<button class="chip c ${c === cmd ? 'sel' : ''}" data-c="${c}">${c}</button>`).join('');
+  $('cmds').querySelectorAll('button').forEach(b => b.onclick = () => { cmd = b.dataset.c; renderPick(); renderTerm(); });
+}
+function renderTerm(){
+  let log = '';
+  if (nativeMismatch() && term !== 'R1') log = `<span class="log">%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0/24 (${S.tr[term].native}), with ${term === 'SW1' ? 'SW2' : 'SW1'} GigabitEthernet0/24 (${S.tr[term === 'SW1' ? 'SW2' : 'SW1'].native}).</span>\n`;
+  $('term').innerHTML = log + `<span class="p">${term}# ${cmd}</span>\n` + esc(iosOut(term, cmd));
+}
+
+// ---------------- DTP tab ----------------
+let dA = 'auto', dB = 'auto';
+const DTP_MODES = ['access','trunk','desirable','auto','nonegotiate'];
+function renderDtp(){
+  const mk = (id, val, set) => { $(id).innerHTML = DTP_MODES.map(m => `<button data-m="${m}" class="${m === val ? 'sel' : ''}">${MODE_TXT[m]}</button>`).join(''); $(id).querySelectorAll('button').forEach(b => b.onclick = () => { set(b.dataset.m); renderDtp(); }); };
+  mk('dtpA', dA, v => dA = v); mk('dtpB', dB, v => dB = v);
+  const r = dtp(dA, dB);
+  $('dtpRes').innerHTML = r === 'trunk' ? L('→ 成为 trunk ✅','→ Trunk ✅') : r === 'access' ? L('→ 两边都是 access（只有 1 个 VLAN 能过）','→ Both access (only one VLAN crosses)') : `<span style="color:var(--red)">${L('→ 模式不匹配：一边 trunk 一边 access','→ Mode mismatch: one trunk, one access')}</span>`;
+  const t = m => m === 'trunk' || m === 'nonegotiate';
+  let why;
+  if (dA === 'access' || dB === 'access') why = r === 'mismatch' ? L('一边写死 access，另一边写死 trunk：谁也不让谁。trunk 那端发带标签的帧，access 那端直接丢掉，基本不通。','One end is hard-set to access, the other to trunk: neither gives way. The trunk end sends tagged frames and the access end drops them, so very little works.') : L('只要有一端写死 access，另一端又只是 dynamic，结果就是 access。','If one end is hard-set to access and the other is only dynamic, the result is access.');
+  else if (dA === 'nonegotiate' || dB === 'nonegotiate') why = r === 'trunk' ? L('nonegotiate 不发 DTP，但对面也是写死的 trunk，不需要谈，直接成 trunk。','nonegotiate sends no DTP, but the other end is hard-set to trunk too, so there is nothing to negotiate: trunk.') : L('nonegotiate 一句 DTP 都不发。对面是 dynamic，等不到邀请，就停在 access：一边 trunk 一边 access。','nonegotiate never sends DTP. The dynamic end never hears an invitation and stays access: one trunk, one access.');
+  else if (dA === 'auto' && dB === 'auto') why = L('dynamic auto 只会"等别人邀请"，自己不主动。两边都在等，谁也不开口，结果都是 access。这是最常考的一格。','dynamic auto only waits to be invited and never asks. Both wait, nobody asks, so both end up access. This is the most-tested cell.');
+  else if (t(dA) || t(dB)) why = L('写死 trunk 的一端会主动发 DTP 说"来当 trunk"，dynamic 的一端（desirable 或 auto）都会答应。','The hard-set trunk end actively sends DTP saying "let\'s trunk", and a dynamic end (desirable or auto) agrees.');
+  else why = L('dynamic desirable 会主动邀请，对面 auto 或 desirable 都会答应。','dynamic desirable actively invites, and an auto or desirable neighbour agrees.');
+  $('dtpWhy').textContent = why;
+  const short = { access:'access', trunk:'trunk', desirable:'desirable', auto:'auto', nonegotiate:'nonegotiate' }, cell = r => r === 'trunk' ? 'trunk' : r === 'access' ? 'access' : '✕';
+  $('dtpGrid').innerHTML = `<tr><th>SW1 \\ SW2</th>${DTP_MODES.map(m => `<th>${short[m]}</th>`).join('')}</tr>` + DTP_MODES.map(a => `<tr><th>${short[a]}</th>${DTP_MODES.map(b => `<td class="${a === dA && b === dB ? 'hit' : ''}">${cell(dtp(a, b))}</td>`).join('')}</tr>`).join('');
+}
+
+// ---------------- 802.1Q tab ----------------
+const PCP_TXT = [['0 尽力而为（默认）','0 Best effort (default)'],['1 后台','1 Background'],['2 优秀尽力','2 Excellent effort'],['3 关键应用 / 呼叫信令','3 Critical apps / call signalling'],['4 视频','4 Video'],['5 语音（IP 电话）','5 Voice (IP phones)'],['6 网络控制','6 Internetwork control'],['7 网络控制（最高）','7 Network control (highest)']];
+let natTag = false;
+function renderTag(){
+  const sel = $('pcp'), keep = sel.value || '0';
+  sel.innerHTML = PCP_TXT.map((t, i) => `<option value="${i}">${TX(t)}</option>`).join(''); sel.value = keep;
+  const vid = Math.max(0, Math.min(4095, parseInt($('vid').value || '0', 10))), pcp = +sel.value;
+  const f = [['DST MAC','6 B'],['SRC MAC','6 B']];
+  if (!natTag) f.push(['TPID 0x8100','2 B','q'], [`PCP ${pcp} · DEI 0 · VID ${vid}`,'2 B','q']);
+  f.push(['EtherType 0x0800','2 B'], [L('数据','Payload'),'46–1500 B'], ['FCS', natTag ? '4 B' : L('4 B（重算）','4 B (recomputed)')]);
+  $('frame').innerHTML = f.map(([a, b, c]) => `<div class="${c || ''}" style="flex:${a.startsWith('数据') || a === 'Payload' ? 3 : 1} 0 auto">${a}<b>${b}</b></div>`).join('');
+  if (natTag){ $('bitsBox').innerHTML = ''; $('tagWhy').innerHTML = L('native VLAN 的帧在 trunk 上<b>不打标签</b>，和普通以太网帧一模一样（64–1518 字节）。对面收到无标签帧，就按<b>自己</b>配置的 native VLAN 归类，所以两端 native 必须一致。', 'Native VLAN frames cross the trunk <b>untagged</b>, identical to a normal Ethernet frame (64–1518 bytes). The far end files untagged frames under <b>its own</b> native VLAN, which is why both ends must match.'); return; }
+  const bits = (n, k) => n.toString(2).padStart(k, '0').split('');
+  $('bitsBox').innerHTML = `<div class="bits">${bits(pcp, 3).map(b => `<span class="p ${b === '1' ? 'one' : ''}">${b}</span>`).join('')}<span class="d">0</span>${bits(vid, 12).map(b => `<span class="v ${b === '1' ? 'one' : ''}">${b}</span>`).join('')}</div><p class="mu" style="font-size:13.5px;margin:0">${L('紫 = PCP（3 位）· 灰 = DEI（1 位）· 蓝 = VID（12 位）。TPID 0x8100 告诉对方"后面是 802.1Q 标签"。','Purple = PCP (3 bits) · grey = DEI (1 bit) · blue = VID (12 bits). TPID 0x8100 tells the receiver "an 802.1Q tag follows".')}</p>`;
+  const why = vid === 0 || vid === 4095 ? L(`VID ${vid} 是<b>保留值</b>，不能当 VLAN 用（0 表示"只有优先级、没有 VLAN"）。`, `VID ${vid} is <b>reserved</b> and can't be a VLAN (0 means "priority only, no VLAN").`)
+    : vid === 1 ? L('VLAN 1 是默认 VLAN，不能删。', 'VLAN 1 is the default VLAN and can\'t be deleted.')
+    : vid >= 1002 && vid <= 1005 ? L(`VLAN ${vid} 是老的 FDDI / Token Ring 保留 VLAN，不能删也不能用。`, `VLAN ${vid} is a legacy FDDI / Token Ring VLAN: it can't be deleted or used.`)
+    : vid > 1005 ? L(`VLAN ${vid} 属于<b>扩展范围</b>（1006–4094）。`, `VLAN ${vid} is in the <b>extended range</b> (1006–4094).`)
+    : L(`VLAN ${vid} 属于<b>普通范围</b>（1–1005）。`, `VLAN ${vid} is in the <b>normal range</b> (1–1005).`);
+  $('tagWhy').innerHTML = why + ' ' + L(`12 位最多 4096 个值，去掉 0 和 4095，能用 1–4094。加上 4 字节标签后，最大帧从 1518 变成 1522 字节。${pcp === 5 ? 'PCP 5 是 IP 电话给语音帧打的优先级（CoS 5）。' : ''}`, `12 bits give 4096 values; minus 0 and 4095 leaves 1–4094. With the 4-byte tag, the maximum frame grows from 1518 to 1522 bytes.${pcp === 5 ? ' PCP 5 is what IP phones mark voice frames with (CoS 5).' : ''}`);
+}
+
+// ---------------- quiz ----------------
+const QUIZ = [
+  { q:['R1 要用子接口接收 native VLAN 99 的无标签帧。子接口下应该怎么写？','R1 must receive native VLAN 99\'s untagged frames on a subinterface. What goes under the subinterface?'],
+    o:[['encapsulation dot1Q 99 native','encapsulation dot1Q 99 native'],['什么都不写，native 不需要封装','Nothing: native needs no encapsulation'],['encapsulation dot1Q 99','encapsulation dot1Q 99'],['switchport trunk native vlan 99','switchport trunk native vlan 99']],
+    why:['子接口不写 encapsulation 就配不了 IP。<code>native</code> 关键字的意思是：无标签帧归这个子接口，发出去也不打标签。不加 native，它会期待 VID 99 的标签。（<code>switchport</code> 是交换机命令。）','A subinterface can\'t take an IP without encapsulation. The <code>native</code> keyword means untagged frames belong here and leave untagged. Without it, the router expects a VID 99 tag. (<code>switchport</code> is a switch command.)'] },
+  { q:['trunk 现在放行 10,20。要再放行 30，又不影响 10 和 20，应该敲？','The trunk allows 10,20. To also allow 30 without touching 10 and 20, type?'],
+    o:[['switchport trunk allowed vlan add 30','switchport trunk allowed vlan add 30'],['switchport trunk allowed vlan 30','switchport trunk allowed vlan 30'],['switchport trunk allowed vlan 10, 20, 30','switchport trunk allowed vlan 10, 20, 30'],['switchport access vlan 30','switchport access vlan 30']],
+    why:['不带 add 会把列表<b>换成</b>只有 30。写全列表也行，但 IOS 里逗号后面不能带空格（<code>10,20,30</code>），生产环境更推荐 add。','Without add, the list is <b>replaced</b> with just 30. Writing the full list works too, but IOS wants no spaces after commas (<code>10,20,30</code>); add is the safer habit.'] },
+  { q:['SW1 trunk native = 1，SW2 trunk native = 99。SW1 上 VLAN 1 的广播到了 SW2，会进哪个 VLAN？','SW1\'s trunk native is 1, SW2\'s is 99. A VLAN 1 broadcast from SW1 reaches SW2. Which VLAN does it enter?'],
+    o:[['VLAN 99','VLAN 99'],['VLAN 1','VLAN 1'],['被 SW2 丢掉','Dropped by SW2'],['所有 VLAN','Every VLAN']],
+    why:['SW1 认为 VLAN 1 是 native，不打标签。SW2 收到无标签帧，只能按<b>自己的</b> native（99）归类。两个 VLAN 串了，CDP 会报 NATIVE_VLAN_MISMATCH。','SW1 treats VLAN 1 as native and sends it untagged. SW2 gets an untagged frame and can only file it under <b>its own</b> native (99). The VLANs leak, and CDP reports NATIVE_VLAN_MISMATCH.'] },
+  { q:['三层交换机上 interface Vlan20 显示 down/down（不是 administratively down）。最可能的原因？','On an L3 switch, interface Vlan20 shows down/down (not administratively down). Most likely cause?'],
+    o:[['VLAN 20 不存在，或没有任何 up 的口在 VLAN 20 里','VLAN 20 doesn\'t exist, or no up port is in VLAN 20'],['没敲 ip routing','ip routing is missing'],['SVI 被 shutdown 了','The SVI was shut down'],['IP 地址配错了','Wrong IP address']],
+    why:['SVI 要 up，必须 VLAN 存在且至少一个 up 的口（access 口或放行它的 trunk）在里面。被 shutdown 会显示 administratively down；没 ip routing 时 SVI 照样 up，只是不路由。','An SVI comes up only if the VLAN exists and at least one up port (access, or a trunk allowing it) is in it. Shutdown shows administratively down; without ip routing the SVI is still up, it just doesn\'t route.'] },
+  { q:['两台新 2960 交换机的互联口都是默认的 dynamic auto。结果是？','Two new 2960s are linked with both ports at the default dynamic auto. Result?'],
+    o:[['两边都是 access，不会成为 trunk','Both access, no trunk'],['自动成为 trunk','A trunk forms automatically'],['一边 trunk 一边 access','One trunk, one access'],['端口 err-disabled','The ports go err-disabled']],
+    why:['auto 只等别人邀请，自己不主动。两边都等，就都停在 access。至少一端要 <code>switchport mode trunk</code> 或 <code>dynamic desirable</code>。','auto only waits to be asked. Both wait, so both stay access. At least one end needs <code>switchport mode trunk</code> or <code>dynamic desirable</code>.'] },
+  { q:['802.1Q 标签多大？VLAN ID 占几位？','How big is the 802.1Q tag, and how many bits is the VLAN ID?'],
+    o:[['4 字节；12 位','4 bytes; 12 bits'],['2 字节；10 位','2 bytes; 10 bits'],['4 字节；16 位','4 bytes; 16 bits'],['26 字节；12 位','26 bytes; 12 bits']],
+    why:['TPID 2 字节 + TCI 2 字节（PCP 3 + DEI 1 + VID 12）。12 位 → 0–4095，可用 1–4094。26 字节是 ISL 头。','TPID 2 bytes + TCI 2 bytes (PCP 3 + DEI 1 + VID 12). 12 bits → 0–4095, usable 1–4094. 26 bytes is the ISL header.'] },
+  { q:['口上配了 access vlan 10 + voice vlan 30，接一台 IP 电话，电话后面接电脑。哪句对？','A port has access vlan 10 + voice vlan 30, with an IP phone and a PC behind it. Which is true?'],
+    o:[['电话的语音帧带 VID 30 标签；电脑的帧不带标签，在 VLAN 10','Phone voice frames are tagged VID 30; PC frames are untagged in VLAN 10'],['两种帧都不带标签','Both are untagged'],['两种帧都带标签','Both are tagged'],['这个口必须配成 trunk','The port must be a trunk']],
+    why:['一个 access 口最多一个数据 VLAN + 一个 voice VLAN。电话通过 CDP / LLDP-MED 学到 voice VLAN 30，自己的帧打 VID 30（CoS 5）。','An access port carries one data VLAN plus one voice VLAN. The phone learns VLAN 30 via CDP / LLDP-MED and tags its own frames VID 30 (CoS 5).'] },
+  { q:['show interfaces trunk 里，VLAN 20 出现在 "allowed on trunk"，却不在 "allowed and active" 里。说明？','In show interfaces trunk, VLAN 20 is in "allowed on trunk" but not in "allowed and active". This means?'],
+    o:[['这台交换机上没有创建 VLAN 20','VLAN 20 isn\'t created on this switch'],['VLAN 20 被 STP 阻塞了','STP is blocking VLAN 20'],['对端没放行 VLAN 20','The far end doesn\'t allow VLAN 20'],['VLAN 20 是 native','VLAN 20 is native']],
+    why:['"active" 指交换机 VLAN 数据库里真实存在。被 STP 挡住的会从第三段消失，而不是第二段。','"Active" means it really exists in the switch\'s VLAN database. STP blocking removes it from the third list, not the second.'] },
+  { q:['和三层交换机比，单臂路由最大的缺点是？','Compared with an L3 switch, the biggest drawback of router on a stick?'],
+    o:[['所有跨 VLAN 流量进出同一根线，带宽打对折，还是单点故障','All inter-VLAN traffic goes in and out one link: half the bandwidth and a single point of failure'],['不支持 802.1Q','It doesn\'t support 802.1Q'],['每个 VLAN 要一根物理线','It needs one cable per VLAN'],['不能配网关','It can\'t act as a gateway']],
+    why:['单臂路由的帧要沿同一根 trunk 上去再下来（hairpin）。三层交换机在内部用 ASIC 硬件转发，更快，也少一个故障点。','Frames go up and back down the same trunk (a hairpin). An L3 switch forwards internally in ASIC hardware: faster, with one fewer point of failure.'] },
+  { q:['能用 no vlan 1 删掉 VLAN 1 吗？','Can you delete VLAN 1 with no vlan 1?'],
+    o:[['不能，VLAN 1 是默认 VLAN','No, VLAN 1 is the default VLAN'],['能，删了口会进 VLAN 99','Yes, ports move to VLAN 99'],['能，但要先 shutdown','Yes, after a shutdown'],['只能在 VTP 服务器上删','Only on a VTP server']],
+    why:['VLAN 1 和 1002–1005 都不能删。所有口默认在 VLAN 1，CDP、VTP 等控制流量也走 VLAN 1。','VLAN 1 and 1002–1005 can\'t be deleted. Every port starts in VLAN 1, and control traffic such as CDP and VTP uses it.'] },
+];
+let quiz = null, qOrder = [], score = { r:0, n:0 };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function newQuestion(){
+  if (!qOrder.length) qOrder = shuffle(QUIZ.map((_, i) => i));
+  const src = QUIZ[qOrder.shift()];
+  quiz = { ...src, opts:shuffle(src.o.map((t, i) => ({ t, right:i === 0 }))), picked:null };
+  renderQuiz();
+}
+function renderQuiz(){
+  const el = $('quiz');
+  $('newQ').textContent = quiz ? L('下一题','Next question') : L('出一题','Give me a question');
+  $('score').textContent = score.n ? L(`答对 ${score.r} / ${score.n}`, `${score.r} / ${score.n} correct`) : '';
+  if (!quiz){ el.innerHTML = `<p class="mu">${L('10 道题，专门照顾容易丢分的细节：native 子接口、allowed add、native 不一致、SVI down/down。','10 questions aimed at the details that cost marks: native subinterfaces, allowed add, native mismatch, SVI down/down.')}</p>`; return; }
+  let h = `<div class="q">${TX(quiz.q)}</div><div class="opts">${quiz.opts.map((o, i) => { const c = quiz.picked === null ? '' : o.right ? 'right' : quiz.picked === i ? 'wrong' : ''; return `<button class="opt ${c}" data-i="${i}">${String.fromCharCode(65+i)}. ${esc(TX(o.t))}</button>`; }).join('')}</div>`;
+  if (quiz.picked !== null) h += `<div class="why">${quiz.opts[quiz.picked].right ? '✅ ' + L('答对了。','Correct.') : '❌ ' + L('不对。','Not quite.')} ${TX(quiz.why)}</div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('.opt').forEach(b => b.onclick = () => { if (quiz.picked !== null) return; quiz.picked = +b.dataset.i; score.n++; if (quiz.opts[quiz.picked].right) score.r++; renderQuiz(); });
+}
+
+// ---------------- controls & loop ----------------
+function renderFlows(){ $('flows').innerHTML = Object.entries(FLOWS).map(([k, f]) => `<button class="b flow ${k === curFlow ? 'sel' : ''}" data-f="${k}">${TX([f.zh, f.en])}</button>`).join(''); $('flows').querySelectorAll('button').forEach(b => b.onclick = () => { run(b.dataset.f); renderFlows(); }); }
+function renderPresets(){ const sel = $('preset'), v = sel.value || 'ok'; sel.innerHTML = Object.entries(PRESETS).map(([k, p]) => `<option value="${k}">${TX([p.zh, p.en])}</option>`).join(''); sel.value = mystery ? 'ok' : v; $('rand').textContent = L('🎲 随机故障','🎲 Random fault'); $('reveal').textContent = L('💡 揭晓','💡 Reveal'); $('reveal').disabled = !mystery; }
+function applyPreset(k){ S = fresh(); PRESETS[k].f(); segSel('ivrSeg', S.ivr); cur = null; curFlow = null; renderAll(); }
+function segSel(id, v){ $(id).querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === String(v))); }
+$('preset').onchange = () => { mystery = null; const k = $('preset').value; applyPreset(k); setNarr(k === 'ok' ? ['一切正常。点"发一个帧"试试。','All healthy. Try "Send a frame".'] : [`已加载故障：${PRESETS[k].zh}。发几个帧看看哪里不通，再用终端找证据。`, `Fault loaded: ${PRESETS[k].en}. Send some frames to see what breaks, then find the evidence in the terminal.`], k === 'ok' ? 'ok' : 'amber'); };
+$('rand').onclick = () => { const ks = Object.keys(PRESETS).filter(k => k !== 'ok' && k !== mystery); mystery = ks[Math.floor(Math.random() * ks.length)]; applyPreset(mystery); renderPresets(); setNarr(['🎲 网络里藏了一个故障。先发几个帧看看谁不通，再用终端找证据。想好了再点"揭晓"。','🎲 A fault is hidden somewhere. Send frames to see what fails, then find the evidence in the terminal. Press "Reveal" when you have an answer.'], 'amber'); };
+$('reveal').onclick = () => { if (!mystery) return; setNarr([`💡 答案：${PRESETS[mystery].ans[0]}`, `💡 Answer: ${PRESETS[mystery].ans[1]}`], 'info'); };
+$('reset').onclick = () => { mystery = null; $('preset').value = 'ok'; applyPreset('ok'); renderPresets(); setNarr(['全部复原成正常配置。','Everything restored to the healthy config.'], 'ok'); };
+$('ivrSeg').querySelectorAll('button').forEach(b => b.onclick = () => { S.ivr = b.dataset.v; segSel('ivrSeg', S.ivr); if (S.ivr === 'roas') term = term; changed();
+  setNarr(S.ivr === 'none' ? ['没有三层设备：同 VLAN 照样通，跨 VLAN 一定不通。','No Layer 3 device: same-VLAN traffic works, inter-VLAN never does.'] : S.ivr === 'roas' ? ['单臂路由：R1 一个口接 trunk，每个 VLAN 一个子接口当网关。','Router on a stick: R1 has one port on a trunk and a subinterface per VLAN as the gateway.'] : ['三层交换机：SW1 开 ip routing，每个 VLAN 一个 SVI 当网关，R1 用不上了。','L3 switch: SW1 runs ip routing with one SVI per VLAN as the gateway; R1 is no longer needed.'], 'info'); });
+$('spSeg').querySelectorAll('button').forEach(b => b.onclick = () => { speed = +b.dataset.v; segSel('spSeg', b.dataset.v); });
+$('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { $('tabs').querySelectorAll('.tab').forEach(x => x.classList.toggle('sel', x === b)); document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + b.dataset.t)); draw(); });
+$('natSeg').querySelectorAll('button').forEach(b => b.onclick = () => { natTag = b.dataset.v === '1'; segSel('natSeg', b.dataset.v); renderTag(); });
+$('vid').oninput = renderTag; $('pcp').onchange = renderTag;
+$('newQ').onclick = newQuestion;
+function renderAll(){ renderFlows(); renderPresets(); renderTrace(); renderInfo(); renderPick(); renderTerm(); draw(); }
+
+let last = performance.now(), lastWave = -1;
+function loop(t){
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  if (cur && prog < maxWave() + 1){ prog += dt * speed / 1.1; const wv = Math.floor(prog); if (wv !== lastWave){ lastWave = wv; renderTrace(); } if (prog >= maxWave() + 1){ prog = maxWave() + 1; renderTrace(); finish(); } }
+  draw(); requestAnimationFrame(loop);
+}
+window.addEventListener('resize', draw);
+S = fresh();
+initLang(() => { renderAll(); renderDtp(); renderTag(); renderQuiz(); if (narr) setNarr(narr.v, narr.cls); document.title = L('VLAN 与 Trunk 实验室 · CCNA 互动实验室','VLAN & Trunk Lab · CCNA Interactive Lab'); });
+setNarr(['两台交换机、两个用户 VLAN（10、20）、一个语音 VLAN（30）。点"PC-A → PC-C"看看一个帧怎么带着标签过 trunk。','Two switches, two user VLANs (10, 20) and a voice VLAN (30). Press "PC-A → PC-C" to watch a frame cross the trunk with a tag.'], 'info');
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

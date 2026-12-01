@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDP / LLDP 邻居发现实验室 · CDP / LLDP Neighbor Discovery Lab</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#141414;--cdp:#2563eb;--lldp:#059669;--good:#16a34a;--bad:#dc2626;--amber:#d97706}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Roboto,sans-serif;line-height:1.55}
+  .wrap{max-width:1120px;margin:0 auto;padding:16px 16px 48px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:14px}
+  .topbar a{color:var(--accent);text-decoration:none;font-weight:600}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+  .lang button{border:none;background:none;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+  .lang button.sel{background:var(--accent);color:#fff}
+  h1{font-size:26px;margin:4px 0 4px}
+  .sub{color:var(--muted);margin:0 0 16px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;margin-bottom:12px}
+  .ctl{display:flex;flex-direction:column;gap:4px;font-size:14px}
+  .ctl label{color:var(--muted)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{border:none;background:#fff;padding:7px 11px;font-size:13.5px;cursor:pointer;color:var(--ink);border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:none}
+  .seg button.sel{background:var(--accent);color:#fff}
+  .seg.cdp button.sel{background:var(--cdp)} .seg.lldp button.sel{background:var(--lldp)}
+  .seg button.off.sel{background:#6b7280}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+  button.b{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+  button.b:hover{background:#f3f4f6}
+  button.b.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.b.fault.sel{background:var(--bad);border-color:var(--bad)}
+  .clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:18px;color:var(--accent)}
+  .narr{font-size:15px;font-weight:600;padding:9px 12px;border-radius:10px;min-height:42px;display:flex;align-items:center;gap:8px;margin-bottom:10px;background:#ecfdf5;color:#065f46}
+  .narr.warn{background:#fef2f2;color:#991b1b} .narr.amber{background:#fffbeb;color:#92400e} .narr.info{background:#F2F2F0;color:#141414}
+  canvas{width:100%;display:block;border-radius:12px;background:#fbfcfe;border:1px solid var(--line);cursor:pointer}
+  .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:14px}
+  .grid>*{min-width:0}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  h3{margin:2px 0 8px;font-size:17px}
+  .row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer;color:var(--ink)}
+  .chip.sel{background:#111827;color:#fff;border-color:#111827}
+  .chip.c{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+  .chip.c.sel.cdpc{background:var(--cdp);border-color:var(--cdp)} .chip.c.sel.lldpc{background:var(--lldp);border-color:var(--lldp)}
+  .term{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;min-height:250px;max-height:420px;overflow:auto;white-space:pre;margin:0}
+  .term .p{color:#a7f3d0} .term .hl{background:#fde68a;color:#111827}
+  .info p{margin:6px 0;font-size:14.5px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:6px 0}
+  .kv span:nth-child(odd){color:var(--muted)}
+  .ifc{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px}
+  .ifc b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  .ifc label{display:inline-flex;align-items:center;gap:5px;margin:4px 12px 0 0;cursor:pointer;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  .dir{font-size:13.5px;margin:3px 0}
+  .ok{color:var(--good);font-weight:700} .no{color:var(--bad);font-weight:700} .mu{color:var(--muted)}
+  .spy{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:#0f172a;color:#fca5a5;border-radius:10px;padding:8px 10px;white-space:pre-wrap;margin-top:6px}
+  .log{font-family:ui-monospace,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;font-size:12.5px;background:#0f172a;color:#cbd5e1;border-radius:10px;padding:10px;height:210px;overflow:auto;white-space:pre-wrap}
+  .log .new{color:#86efac} .log .del{color:#fca5a5} .log .drop{color:#fcd34d} .log .sys{color:#9A9A9A}
+  .quiz .q{font-size:15px;font-weight:700;margin:6px 0}
+  .quiz pre{font-size:12px;background:#0f172a;color:#e2e8f0;border-radius:10px;padding:8px 10px;overflow:auto;margin:6px 0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 10px;font-size:14px;cursor:pointer;color:var(--ink)}
+  .opt:hover{background:#f9fafb}
+  .opt.right{background:#dcfce7;border-color:var(--good)} .opt.wrong{background:#fee2e2;border-color:var(--bad)}
+  .why{margin-top:8px;padding:8px 10px;border-radius:10px;background:#F2F2F0;color:#141414;font-size:14px}
+  .score{font-size:13px;color:var(--muted)}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+  td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{background:#f9fafb}
+  .learn{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:820px){.learn{grid-template-columns:1fr}}
+  .learn p,.learn li{font-size:14.5px} .learn ol{padding-left:20px;margin:6px 0}
+  details{margin-top:14px} summary{cursor:pointer;font-weight:700}
+  code{background:#f1f5f9;border-radius:4px;padding:1px 5px;font-size:13px}
+  pre.cfg{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-size:13px;overflow:auto}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div style="display:flex;gap:16px;flex-wrap:wrap"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="cdp-lldp-flow.html"><span class="zh">🔬 看每一帧的慢镜头</span><span class="en">🔬 Frame-by-frame slow motion</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">CDP / LLDP：邻居发现实验室</span><span class="en">CDP / LLDP: The Neighbor Discovery Lab</span></h1>
+  <p class="sub">
+    <span class="zh">把每台设备想成住在一条走廊里的邻居。每隔一会儿，它就在<b>自己门口</b>贴一张名片：我叫什么、什么型号、哪扇门、IP 是多少。<b>CDP</b> 是 Cisco 家里人才看得懂的方言；<b>LLDP</b> 是大家都会的普通话（IEEE 标准）。名片只贴给<b>隔壁</b>，从不转贴给再远的人。名片上还印着"有效期"（holdtime）：过期没换新的，就当这个邻居搬走了。</span>
+    <span class="en">Think of every device as a neighbor in a hallway. Every so often it pins a business card on <b>its own door</b>: my name, my model, which door this is, my IP. <b>CDP</b> is a dialect only Cisco family members read; <b>LLDP</b> is the common language everyone speaks (an IEEE standard). Cards go only to the <b>next-door</b> neighbor and are never passed further down the hall. Each card has an expiry date (the holdtime): if no fresh card arrives in time, the neighbor is assumed to have moved out.</span>
+  </p>
+
+  <div class="card controls">
+    <div class="ctl"><label><span class="zh">所有 Cisco 设备上：</span><span class="en">On all Cisco devices:</span> <code>cdp run</code></label>
+      <div class="seg cdp" id="cdpSeg"><button data-v="1" class="sel"><span class="zh">开（默认）</span><span class="en">On (default)</span></button><button data-v="0" class="off"><span class="zh">关</span><span class="en">Off</span></button></div></div>
+    <div class="ctl"><label><span class="zh">所有 Cisco 设备上：</span><span class="en">On all Cisco devices:</span> <code>lldp run</code></label>
+      <div class="seg lldp" id="lldpSeg"><button data-v="1"><span class="zh">开</span><span class="en">On</span></button><button data-v="0" class="off sel"><span class="zh">关（默认）</span><span class="en">Off (default)</span></button></div></div>
+    <div class="ctl"><label><span class="zh">时间流速</span><span class="en">Time speed</span></label>
+      <div class="seg" id="spSeg"><button data-v="1">1×</button><button data-v="10" class="sel">10×</button><button data-v="30">30×</button></div></div>
+    <div class="btns">
+      <button class="b fault" id="fault">🔧 <span class="zh">故障模式</span><span class="en">Fault mode</span></button>
+      <button class="b" id="pause"></button>
+      <button class="b" id="reset">↺ <span class="zh">重置</span><span class="en">Reset</span></button>
+    </div>
+    <div class="ctl" style="margin-left:auto;text-align:right"><label><span class="zh">模拟时间</span><span class="en">Sim time</span></label><span class="clock" id="clock"></span></div>
+  </div>
+
+  <div class="narr" id="narr"></div>
+  <div class="card" style="padding:8px"><canvas id="cv"></canvas></div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>💻 <span class="zh">终端：在 Cisco 设备上敲命令</span><span class="en">Terminal: run commands on a Cisco device</span></h3>
+      <div class="row" id="devPick"></div>
+      <div class="row" id="cmds"></div>
+      <pre class="term" id="term"></pre>
+    </div>
+    <div class="card info">
+      <h3 id="infoTitle"></h3>
+      <div id="info"></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card quiz">
+      <h3>🎲 <span class="zh">考考你（一次一题）</span><span class="en">Quiz me (one at a time)</span> <span class="score" id="score"></span></h3>
+      <div id="quiz"></div>
+      <div class="btns" style="margin-top:10px"><button class="b sel" id="newQ"></button></div>
+    </div>
+    <div class="card">
+      <h3>📜 <span class="zh">事件日志</span><span class="en">Event log</span></h3>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>⚖️ <span class="zh">一张表看懂 CDP 和 LLDP</span><span class="en">CDP vs LLDP in one table</span></h3>
+    <table class="zh">
+      <tr><th></th><th style="color:var(--cdp)">CDP</th><th style="color:var(--lldp)">LLDP</th></tr>
+      <tr><td>谁定的</td><td>Cisco 私有</td><td>IEEE 802.1AB 开放标准，谁家设备都能用</td></tr>
+      <tr><td>Cisco 设备默认</td><td><b>开</b></td><td><b>关</b>（要 <code>lldp run</code>）</td></tr>
+      <tr><td>多久发一次</td><td>60 秒</td><td>30 秒</td></tr>
+      <tr><td>Holdtime（有效期）</td><td>180 秒</td><td>120 秒</td></tr>
+      <tr><td>目的 MAC（组播）</td><td>0100.0CCC.CCCC</td><td>0180.C200.000E</td></tr>
+      <tr><td>重新初始化延迟</td><td>—</td><td>2 秒（<code>lldp reinit</code>）</td></tr>
+      <tr><td>接口上怎么关</td><td><code>no cdp enable</code>（收发一起关）</td><td><code>no lldp transmit</code> / <code>no lldp receive</code>（<b>两个方向分开</b>）</td></tr>
+      <tr><td>Capability 里交换机写成</td><td><b>S</b>（Switch）</td><td><b>B</b>（Bridge）。LLDP 里的 S 是 Station（终端）！</td></tr>
+      <tr><td>共同点</td><td colspan="2">都是二层协议，不需要 IP；只看得到<b>直连</b>邻居；都会泄露型号、版本、IP，所以不受信任的口要关掉。</td></tr>
+    </table>
+    <table class="en">
+      <tr><th></th><th style="color:var(--cdp)">CDP</th><th style="color:var(--lldp)">LLDP</th></tr>
+      <tr><td>Owner</td><td>Cisco proprietary</td><td>IEEE 802.1AB open standard, works across vendors</td></tr>
+      <tr><td>Default on Cisco</td><td><b>On</b></td><td><b>Off</b> (needs <code>lldp run</code>)</td></tr>
+      <tr><td>Sent every</td><td>60 s</td><td>30 s</td></tr>
+      <tr><td>Holdtime</td><td>180 s</td><td>120 s</td></tr>
+      <tr><td>Destination MAC (multicast)</td><td>0100.0CCC.CCCC</td><td>0180.C200.000E</td></tr>
+      <tr><td>Reinit delay</td><td>—</td><td>2 s (<code>lldp reinit</code>)</td></tr>
+      <tr><td>Turn off on an interface</td><td><code>no cdp enable</code> (both directions)</td><td><code>no lldp transmit</code> / <code>no lldp receive</code> (<b>each direction separately</b>)</td></tr>
+      <tr><td>Capability code for a switch</td><td><b>S</b> (Switch)</td><td><b>B</b> (Bridge). In LLDP, S means Station (an end host)!</td></tr>
+      <tr><td>In common</td><td colspan="2">Both are Layer 2 and need no IP; both see <b>directly connected</b> neighbors only; both leak model, version and IP, so turn them off on untrusted ports.</td></tr>
+    </table>
+  </div>
+
+  <div class="learn">
+    <div class="card">
+      <h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <div class="zh"><p>CDP / LLDP 让你<b>不用登录对方</b>就知道"我这个口对面接的是谁、它的哪个口、它的 IP"。画拓扑、查线插错了没有，第一个敲的命令就是它。</p><p>它们是二层的，<b>线通了就能看到</b>，哪怕两边都还没配 IP。</p></div>
+      <div class="en"><p>CDP / LLDP tell you <b>without logging into the neighbor</b> who is on the other end of your port, which of its ports, and its IP. When you're mapping a network or checking cabling, it's the first command you type.</p><p>They're Layer 2, so <b>a working cable is enough</b>, even before either side has an IP.</p></div>
+    </div>
+    <div class="card">
+      <h3>🤔 <span class="zh">两个最常考的坑</span><span class="en">The two classic traps</span></h3>
+      <div class="zh"><p><b>Local Intrfce 是"我"的口，Port ID 是"对方"的口。</b>考题最爱让你从输出里读这两个。</p><p><b>IP 地址在简单输出里没有。</b>要用 <code>show cdp neighbors detail</code> 或 <code>show cdp entry 名字</code>（LLDP 同理）。</p></div>
+      <div class="en"><p><b>Local Intrfce is YOUR port; Port ID is the NEIGHBOR's port.</b> Exam questions love asking you to read these two.</p><p><b>The IP address isn't in the short output.</b> Use <code>show cdp neighbors detail</code> or <code>show cdp entry NAME</code> (same for LLDP).</p></div>
+    </div>
+    <div class="card">
+      <h3>🧪 <span class="zh">动手做 5 个小实验</span><span class="en">Try these 5 experiments</span></h3>
+      <ol class="zh">
+        <li>默认状态，在 SW1 上 <code>show cdp neighbors</code>：为什么没有 Aruba？</li>
+        <li>把 <code>lldp run</code> 打开，等 2 秒以上再 <code>show lldp neighbors</code>：多了谁？SW2 能看到 R1 吗？</li>
+        <li>点 SW1–SW2 那根线，把 <b>SW2 那端</b>的 <code>cdp enable</code> 关掉。SW1 多久后才删掉 SW2？盯着 Holdtme 那一列。</li>
+        <li>还是这根线，只关 SW2 的 <code>lldp receive</code>：谁还能看到谁？</li>
+        <li>点 ☁️ ISP，看偷听者拿到了什么。再在 R1 的 Gi0/0/0 上关掉 CDP 和 LLDP 发送。</li>
+      </ol>
+      <ol class="en">
+        <li>With defaults, run <code>show cdp neighbors</code> on SW1: why isn't the Aruba listed?</li>
+        <li>Turn on <code>lldp run</code>, wait more than 2 s, then <code>show lldp neighbors</code>: who appears? Can SW2 see R1?</li>
+        <li>Click the SW1–SW2 link and turn off <code>cdp enable</code> on <b>SW2's end</b>. How long until SW1 drops SW2? Watch the Holdtme column.</li>
+        <li>Same link, turn off only SW2's <code>lldp receive</code>: who can still see whom?</li>
+        <li>Click ☁️ ISP and see what the eavesdropper collected. Then stop CDP and LLDP transmit on R1 Gi0/0/0.</li>
+      </ol>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 2.3 Configure and verify Layer 2 discovery protocols）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 2.3, configure and verify Layer 2 discovery protocols)</span></summary>
+    <div class="zh">
+      <table>
+        <tr><th>知识点</th><th>要记住的</th></tr>
+        <tr><td>只看直连</td><td>CDP / LLDP 帧发往一个特殊组播地址，交换机自己收下处理，<b>不会转发</b>给别的口。所以 SW2 永远看不到 R1。</td></tr>
+        <tr><td>Capability 代码</td><td>CDP：R 路由器、S 交换机、H 主机、P 电话、I IGMP、T 透明网桥、B 源路由网桥、M 双口 MAC 中继（电话常见）。LLDP：R 路由器、<b>B 网桥（交换机）</b>、T 电话、W 无线 AP、<b>S Station（终端）</b>、C DOCSIS、P 中继器、O 其他。</td></tr>
+        <tr><td>Holdtime 怎么数</td><td>CDP 的 Holdtme 一列是<b>倒计时</b>：收到一张新名片就跳回 180，正常会在 120–180 之间来回。LLDP 简表里的 Hold-time 显示的是对方声明的 120；剩余时间要看 detail 里的 "Time remaining"。</td></tr>
+        <tr><td>邻居什么时候消失</td><td>本地接口 down：这个口学到的邻居马上清掉。线还通但对方不再发（比如对方 <code>no cdp enable</code>）：要等 holdtime 倒数到 0。LLDP 在 <code>no lldp run</code> 时会按 802.1AB 发一个 TTL=0 的"告别帧"，邻居收到立刻删除。</td></tr>
+        <tr><td>LLDP 两个方向</td><td><code>lldp transmit</code> 管"我发不发"，<code>lldp receive</code> 管"我收不收"。只关 receive：我看不到你，你还能看到我。</td></tr>
+        <tr><td>IP 电话</td><td>Cisco 电话通过 CDP（或 LLDP-MED）学到 voice VLAN、协商 PoE 功率。所以接电话的口一般保留 CDP/LLDP。</td></tr>
+        <tr><td>动画的简化</td><td>这里一个开关同时控制三台 Cisco 设备的 <code>cdp run</code> / <code>lldp run</code>，真实网络是每台单独配。"时间流速"把 60 秒压缩了。ISP 那一侧画成偷听者，代表"任何能接到这根线上的人"。不懂 CDP 的交换机在现实中有时会把 CDP 帧当未知组播泛洪出去，这里简化成直接忽略。</td></tr>
+      </table>
+      <p><b>IOS 配置和验证命令</b></p>
+<pre class="cfg">! ===== CDP（默认已开）=====
+SW1# show cdp                          ! 全局状态和计时器
+SW1# show cdp neighbors                ! 简表：Local Intrfce = 我的口，Port ID = 对方的口
+SW1# show cdp neighbors detail         ! 带 IP 地址和 IOS 版本
+SW1# show cdp entry R1                 ! 只看一个邻居的详细信息
+SW1# show cdp interface                ! 哪些口在跑 CDP
+SW1# show cdp traffic                  ! 收发了多少 CDP 包
+SW1(config)# cdp timer 30              ! 改发送间隔
+SW1(config)# cdp holdtime 120          ! 改有效期
+SW1(config)# no cdp run                ! 全局关
+R1(config)# interface g0/0/0
+R1(config-if)# no cdp enable           ! 只关这个口（朝 ISP 的口）
+
+! ===== LLDP（默认关）=====
+SW1(config)# lldp run                  ! 全局开
+SW1(config)# lldp timer 30
+SW1(config)# lldp holdtime 120
+SW1(config)# lldp reinit 2
+R1(config)# interface g0/0/0
+R1(config-if)# no lldp transmit        ! 不发
+R1(config-if)# no lldp receive         ! 不收（两个方向分开配）
+SW1# show lldp
+SW1# show lldp neighbors
+SW1# show lldp neighbors detail
+SW1# show lldp entry ARUBA-2930F
+SW1# show lldp interface
+SW1# show lldp traffic</pre>
+    </div>
+    <div class="en">
+      <table>
+        <tr><th>Topic</th><th>What to remember</th></tr>
+        <tr><td>Direct neighbors only</td><td>CDP / LLDP frames go to a special multicast address; a switch consumes and processes them and <b>never forwards</b> them out other ports. That's why SW2 can never see R1.</td></tr>
+        <tr><td>Capability codes</td><td>CDP: R router, S switch, H host, P phone, I IGMP, T trans bridge, B source-route bridge, M two-port MAC relay (common on phones). LLDP: R router, <b>B bridge (switch)</b>, T telephone, W WLAN AP, <b>S station (end host)</b>, C DOCSIS, P repeater, O other.</td></tr>
+        <tr><td>Reading holdtime</td><td>CDP's Holdtme column is a <b>countdown</b>: every new card resets it to 180, so it normally bounces between 120 and 180. In the short LLDP output, Hold-time shows the neighbor's advertised 120; the remaining time is "Time remaining" in the detail output.</td></tr>
+        <tr><td>When a neighbor disappears</td><td>Local interface goes down: neighbors learned on it are cleared immediately. Cable still up but the neighbor stops sending (e.g. it ran <code>no cdp enable</code>): the entry stays until holdtime hits 0. With <code>no lldp run</code>, LLDP sends a TTL=0 "goodbye" frame per 802.1AB and neighbors delete the entry at once.</td></tr>
+        <tr><td>LLDP's two directions</td><td><code>lldp transmit</code> controls whether I send; <code>lldp receive</code> controls whether I listen. Turn off only receive: I can't see you, but you still see me.</td></tr>
+        <tr><td>IP phones</td><td>Cisco phones learn their voice VLAN and negotiate PoE power through CDP (or LLDP-MED), so phone ports normally keep CDP/LLDP on.</td></tr>
+        <tr><td>Simplifications here</td><td>One switch controls <code>cdp run</code> / <code>lldp run</code> on all three Cisco devices at once; in a real network each device is configured separately. "Time speed" compresses the 60-second timers. The ISP side is drawn as an eavesdropper, meaning "anyone who can reach that cable". In reality a switch that doesn't speak CDP may flood CDP frames as unknown multicast; here it simply ignores them.</td></tr>
+      </table>
+      <p><b>IOS configuration and verification</b></p>
+<pre class="cfg">! ===== CDP (on by default) =====
+SW1# show cdp                          ! global status and timers
+SW1# show cdp neighbors                ! summary: Local Intrfce = my port, Port ID = neighbor's port
+SW1# show cdp neighbors detail         ! adds IP address and IOS version
+SW1# show cdp entry R1                 ! detail for one neighbor
+SW1# show cdp interface                ! which interfaces run CDP
+SW1# show cdp traffic                  ! CDP packet counters
+SW1(config)# cdp timer 30              ! change the send interval
+SW1(config)# cdp holdtime 120          ! change the holdtime
+SW1(config)# no cdp run                ! disable globally
+R1(config)# interface g0/0/0
+R1(config-if)# no cdp enable           ! disable on this port only (facing the ISP)
+
+! ===== LLDP (off by default) =====
+SW1(config)# lldp run                  ! enable globally
+SW1(config)# lldp timer 30
+SW1(config)# lldp holdtime 120
+SW1(config)# lldp reinit 2
+R1(config)# interface g0/0/0
+R1(config-if)# no lldp transmit        ! don't send
+R1(config-if)# no lldp receive         ! don't listen (separate directions)
+SW1# show lldp
+SW1# show lldp neighbors
+SW1# show lldp neighbors detail
+SW1# show lldp entry ARUBA-2930F
+SW1# show lldp interface
+SW1# show lldp traffic</pre>
+    </div>
+  </details>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG;
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => {
+    LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply();
+  });
+  apply();
+}
+
+(() => {
+const W = 1000, H = 540, BW = 172, BH = 60;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const C = { cdp:'#2563eb', lldp:'#059669', bad:'#dc2626', acc:'#141414', amber:'#d97706', muted:'#64748b' };
+const HOLD = { CDP:180, LLDP:120 }, TIMER = { CDP:60, LLDP:30 }, PROTOS = ['CDP','LLDP'];
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+// ---------------- devices & links ----------------
+const DEV = {
+  ISP:{ x:140, y:92, icon:'☁️', label:'ISP-PE', sub:['外部 · 不受信任','outside · untrusted'], kind:'ext', cdp:false, lldp:true,
+        name:'ISP-PE', plat:'Juniper Networks, Inc. mx204 internet router, kernel JUNOS 22.4R3', ip:'203.0.113.1', lcap:'R', lsys:'B,R', chassis:'2c6b.f5a0.11c0' },
+  R1: { x:440, y:92, icon:'🧭', label:'R1', sub:['Cisco 路由器','Cisco router'], cisco:true, cdp:true, lldp:true,
+        name:'R1', plat:'cisco ISR4331/K9', platS:'ISR4331/K', cap:'R B S I', capW:'Router Source-Route-Bridge Switch IGMP', lsys:'B,R', lcap:'R',
+        ver:'Cisco IOS XE Software, Version 17.09.04a\nCisco IOS Software [Cupertino], ISR Software (X86_64_LINUX_IOSD-UNIVERSALK9-M), Version 17.9.4a, RELEASE SOFTWARE (fc3)', ip:'10.0.0.1', chassis:'00a1.b2c3.0001' },
+  SW1:{ x:440, y:290, icon:'🔀', label:'SW1', sub:['Cisco 接入交换机','Cisco access switch'], cisco:true, cdp:true, lldp:true, sw:true,
+        name:'SW1', plat:'cisco WS-C2960X-48FPD-L', platS:'WS-C2960X', cap:'S I', capW:'Switch IGMP', lsys:'B', lcap:'B',
+        ver:'Cisco IOS Software, C2960X Software (C2960X-UNIVERSALK9-M), Version 15.2(7)E8, RELEASE SOFTWARE (fc1)', ip:'10.0.0.11', chassis:'00a1.b2c3.1100' },
+  SW2:{ x:810, y:290, icon:'🔀', label:'SW2', sub:['Cisco 交换机','Cisco switch'], cisco:true, cdp:true, lldp:true, sw:true,
+        name:'SW2', plat:'cisco C9200L-24P-4G', platS:'C9200L-24', cap:'S I', capW:'Switch IGMP', lsys:'B,R', lcap:'B',
+        ver:'Cisco IOS XE Software, Version 17.09.04a\nCisco IOS Software [Cupertino], Catalyst L3 Switch Software (CAT9K_LITE_IOSXE), Version 17.9.4a, RELEASE SOFTWARE (fc3)', ip:'10.0.0.12', chassis:'00a1.b2c3.1200' },
+  PH: { x:140, y:290, icon:'☎️', label:'IP Phone', sub:['SEP0011AABBCCDD',''], phone:true, cdp:true, lldp:true,
+        name:'SEP0011AABBCCDD', plat:'Cisco IP Phone 8845', platS:'IP Phone', cap:'H P M', capW:'Host Phone Two-port Mac Relay', lsys:'B,T', lcap:'B,T',
+        ver:'sip8845_65.14-2-1-0001-14', ip:'10.0.30.25', chassis:'0011.aabb.ccdd' },
+  AR: { x:440, y:470, icon:'🔀', label:'ARUBA-2930F', sub:['非 Cisco 交换机','non-Cisco switch'], cdp:false, lldp:true, sw:true,
+        name:'ARUBA-2930F', plat:'Aruba JL259A 2930F-24G-4SFP Switch, revision WC.16.11.0010, ROM WC.16.01.0009', ip:'10.0.0.21', lsys:'B,R', lcap:'B', chassis:'9457.a5c1.2b00' },
+  SRV:{ x:810, y:470, icon:'🖥️', label:'srv-web01', sub:['Linux 服务器','Linux server'], cdp:false, lldp:true,
+        name:'srv-web01', plat:'Debian GNU/Linux 12 (bookworm) Linux 6.1.0-18-amd64 #1 SMP x86_64', ip:'10.0.0.50', lsys:'B,W,R,S', lcap:'S', chassis:'5254.0012.3456' },
+};
+const CISCO = ['R1','SW1','SW2'];
+const LINKS = [
+  { a:'ISP', pa:'xe-0/0/1', b:'R1', pb:'GigabitEthernet0/0/0' },
+  { a:'R1', pa:'GigabitEthernet0/0/1', b:'SW1', pb:'GigabitEthernet1/0/1' },
+  { a:'SW1', pa:'GigabitEthernet1/0/2', b:'SW2', pb:'GigabitEthernet1/0/1' },
+  { a:'SW1', pa:'GigabitEthernet1/0/5', b:'PH', pb:'Port 1' },
+  { a:'SW1', pa:'GigabitEthernet1/0/24', b:'AR', pb:'49' },
+  { a:'SW2', pa:'GigabitEthernet1/0/10', b:'SRV', pb:'eth0' },
+];
+LINKS.forEach((l,i) => l.id = i);
+const EP = LINKS.flatMap(l => [{ l, dev:l.a, port:l.pa, to:l.b, toPort:l.pb }, { l, dev:l.b, port:l.pb, to:l.a, toPort:l.pa }]);
+const gi = p => p.replace(/^GigabitEthernet/, 'Gi');           // LLDP / short style
+const gig = p => p.replace(/^GigabitEthernet/, 'Gig ');         // CDP summary style
+const portIdFor = (dev, port, proto) => dev === 'PH' && proto === 'LLDP' ? '0011AABBCCDD:P1' : (proto === 'LLDP' ? gi(port) : port);
+
+// ---------------- state ----------------
+let cfg, tbl, cdpRun, lldpRun, simT, speed = 10, paused = false, fault = false, next, pkts, logs, dropSeen;
+let selDev = 'SW1', selLink = null, term = 'SW1', cmd = 'show cdp neighbors', narr = null, logDirty = true;
+let quiz = null, score = { r:0, n:0 };
+
+function resetAll(){
+  cfg = {}; EP.forEach(e => { if (DEV[e.dev].cisco) cfg[e.dev+'|'+e.port] = { cdp:true, ltx:true, lrx:true }; });
+  tbl = { CDP:{}, LLDP:{} }; Object.keys(DEV).forEach(d => { tbl.CDP[d] = {}; tbl.LLDP[d] = {}; });
+  cdpRun = true; lldpRun = false; simT = 0; next = {}; pkts = []; logs = []; dropSeen = {};
+  LINKS.forEach(l => l.down = false);
+  EP.forEach(e => PROTOS.forEach(p => next[key(e,p)] = 0.3 + Math.random()*3.5));
+  segSel('cdpSeg','1'); segSel('lldpSeg','0');
+  addLog(['开机。CDP 在 Cisco 设备上默认就开着；LLDP 默认关。','Boot. CDP is on by default on Cisco devices; LLDP is off by default.'], 'sys');
+  setNarr(['CDP 默认开着：每台 Cisco 设备每 60 秒从每个口发一张"名片"。点任何一台 Cisco 设备，在下面的终端里敲命令看看它认识谁。','CDP is on by default: every Cisco device sends a "business card" out every port every 60 s. Click any Cisco device and run commands in the terminal below to see who it knows.'], 'info');
+}
+const key = (e,p) => `${e.dev}|${e.port}|${p}`;
+function setNarr(v, cls){ narr = { v, cls }; renderNarr(); }
+function addLog(v, cls){ logs.push({ t:simT, v, cls }); if (logs.length > 80) logs.shift(); logDirty = true; }
+
+// ---------------- protocol rules ----------------
+function canTx(dev, port, p){
+  const d = DEV[dev]; if (!(p === 'CDP' ? d.cdp : d.lldp)) return false;
+  if (!d.cisco) return true;
+  const c = cfg[dev+'|'+port]; return p === 'CDP' ? cdpRun && c.cdp : lldpRun && c.ltx;
+}
+function rxBlock(dev, port, p){   // null = accepted, otherwise the reason
+  const d = DEV[dev];
+  if (dev === 'ISP') return null;   // the eavesdropper captures everything
+  if (!(p === 'CDP' ? d.cdp : d.lldp)) return [`${d.name} 不认识 CDP（不是 Cisco），直接忽略`, `${d.name} doesn't speak CDP (not Cisco) and ignores it`];
+  if (!d.cisco) return null;
+  const c = cfg[dev+'|'+port];
+  if (p === 'CDP' && !cdpRun) return [`${dev} 上 CDP 关了（no cdp run），不处理`, `CDP is off on ${dev} (no cdp run), so it's ignored`];
+  if (p === 'CDP' && !c.cdp) return [`${dev} ${gi(port)} 配了 no cdp enable，不收`, `${dev} ${gi(port)} has no cdp enable, so it doesn't listen`];
+  if (p === 'LLDP' && !lldpRun) return [`${dev} 上 LLDP 没开（缺 lldp run），不处理`, `LLDP isn't running on ${dev} (no lldp run), so it's ignored`];
+  if (p === 'LLDP' && !c.lrx) return [`${dev} ${gi(port)} 配了 no lldp receive，不收`, `${dev} ${gi(port)} has no lldp receive, so it doesn't listen`];
+  return null;
+}
+function emit(e, p, ttl0){ pkts.push({ l:e.l, from:e.dev, fport:e.port, to:e.to, tport:e.toPort, p, ttl0, prog:0 }); }
+function arrive(k){
+  if (k.l.down){ k.lost = true; return; }
+  const why = rxBlock(k.to, k.tport, k.p);
+  if (why){
+    k.drop = true; const dk = `${k.to}|${k.tport}|${k.p}`;
+    if (dropSeen[dk] === undefined || simT - dropSeen[dk] > 100){ dropSeen[dk] = simT; addLog([`✖ ${k.p} ${k.from}→${k.to}：${why[0]}`, `✖ ${k.p} ${k.from}→${k.to}: ${why[1]}`], 'drop'); }
+    return;
+  }
+  k.ok = true;
+  const t = tbl[k.p][k.to], old = t[k.tport];
+  if (k.ttl0){
+    if (old && old.nb === k.from){ delete t[k.tport]; addLog([`👋 ${k.to} 收到 ${k.from} 的 LLDP 告别帧（TTL=0），立刻删除这个邻居`, `👋 ${k.to} got ${k.from}'s LLDP goodbye (TTL=0) and deletes it at once`], 'del'); }
+    return;
+  }
+  t[k.tport] = { nb:k.from, nbPort:k.fport, heard:simT, hold:HOLD[k.p] };
+  if (!old || old.nb !== k.from){
+    addLog([`➕ ${k.to} 通过 ${k.p} 认识了新邻居 ${DEV[k.from].name}（在 ${k.to} 的 ${gi(k.tport)}）`, `➕ ${k.to} learned a new ${k.p} neighbor ${DEV[k.from].name} (on ${k.to} ${gi(k.tport)})`], 'new');
+    if (k.to === 'ISP') setNarr(['🕵️ 外面的人刚收到 R1 的名片：型号、系统版本、IP 全都有。朝外的口应该关掉 CDP / LLDP 发送。','🕵️ Someone outside just received R1\'s card: model, software version and IP. Ports facing outside should stop sending CDP / LLDP.'], 'warn');
+  }
+}
+const remain = e => Math.max(0, Math.ceil(e.hold - (simT - e.heard)));
+
+function stepSim(dt){
+  simT += dt*speed;
+  for (const e of EP) for (const p of PROTOS){
+    if (e.l.down || !canTx(e.dev, e.port, p)) continue;
+    const k = key(e,p);
+    if (simT >= next[k]){ emit(e, p, false); next[k] = simT + TIMER[p]; }
+  }
+  for (const p of PROTOS) for (const d in tbl[p]) for (const port in tbl[p][d]){
+    const e = tbl[p][d][port];
+    if (simT - e.heard >= e.hold){
+      delete tbl[p][d][port];
+      addLog([`⌛ ${d} 的 ${p} 邻居 ${DEV[e.nb].name} holdtime 倒数到 0，被删除`, `⌛ ${d}'s ${p} neighbor ${DEV[e.nb].name} hit holdtime 0 and was removed`], 'del');
+      setNarr([`⌛ ${d} 等了 ${e.hold} 秒都没收到 ${DEV[e.nb].name} 的新${p}名片，这才把它从邻居表里删掉。`, `⌛ ${d} went ${e.hold} s without a fresh ${p} card from ${DEV[e.nb].name} and only now removes it from the neighbor table.`], 'amber');
+    }
+  }
+}
+function stepPkts(dt){
+  for (const k of pkts){
+    if (k.done){ k.fade += dt; continue; }
+    k.prog += dt/Math.min(1.15, Math.max(.35, 6/speed));   // keep flight time ≤ ~6 simulated seconds
+    if (k.l.down && !k.lost){ k.lost = true; k.done = true; k.fade = 0; continue; }
+    if (k.prog >= 1){ k.prog = 1; arrive(k); k.done = true; k.fade = 0; }
+  }
+  pkts = pkts.filter(k => !k.done || k.fade < .7);
+}
+
+// ---------------- actions ----------------
+function setCdp(v){
+  if (v === cdpRun) return;
+  cdpRun = v;
+  if (!v){ CISCO.forEach(d => tbl.CDP[d] = {});
+    addLog(['⚙️ 所有 Cisco 设备：no cdp run。自己的 CDP 表立刻清空，也不再发了。','⚙️ All Cisco devices: no cdp run. Their own CDP tables clear at once and they stop sending.'], 'sys');
+    setNarr(['CDP 关了：Cisco 设备的 CDP 表马上清空。但 IP 电话手里那张 SW1 的名片不会马上消失，要等 180 秒 holdtime 过期。','CDP is off: the Cisco devices\' CDP tables clear immediately. But the IP phone keeps SW1\'s card until its 180 s holdtime runs out.'], 'amber');
+  } else {
+    EP.forEach(e => { if (DEV[e.dev].cisco) next[key(e,'CDP')] = simT + .3 + Math.random()*1.5; });
+    addLog(['⚙️ 所有 Cisco 设备：cdp run','⚙️ All Cisco devices: cdp run'], 'sys');
+    setNarr(['CDP 打开：马上从每个口发第一张名片。','CDP on: the first card goes out every port right away.'], 'ok');
+  }
+}
+function setLldp(v){
+  if (v === lldpRun) return;
+  if (!v){
+    EP.forEach(e => { if (DEV[e.dev].cisco && !e.l.down && cfg[e.dev+'|'+e.port].ltx) emit(e, 'LLDP', true); });
+    lldpRun = false; CISCO.forEach(d => tbl.LLDP[d] = {});
+    addLog(['⚙️ 所有 Cisco 设备：no lldp run → 每个口发一个 TTL=0 的告别帧','⚙️ All Cisco devices: no lldp run → a TTL=0 goodbye frame out every port'], 'sys');
+    setNarr(['LLDP 关掉时会先发一个 TTL=0 的"告别帧"，邻居收到后立刻删掉条目，不用等 120 秒。这一点 CDP 没有。','When LLDP is turned off it first sends a TTL=0 "goodbye" frame, so neighbors delete the entry immediately instead of waiting 120 s. CDP has no such thing.'], 'amber');
+  } else {
+    lldpRun = true;
+    EP.forEach(e => { if (DEV[e.dev].cisco) next[key(e,'LLDP')] = simT + 2; });
+    addLog(['⚙️ 所有 Cisco 设备：lldp run（reinit 延迟 2 秒后开始发）','⚙️ All Cisco devices: lldp run (sending starts after the 2 s reinit delay)'], 'sys');
+    setNarr(['LLDP 打开了。等 2 秒（reinit delay）开始发，之后每 30 秒一次。现在 SW1 也能看到非 Cisco 的 Aruba 了，SW2 能看到 Linux 服务器。','LLDP is on. After the 2 s reinit delay it starts sending, then every 30 s. Now SW1 can see the non-Cisco Aruba and SW2 can see the Linux server.'], 'ok');
+  }
+}
+function toggleLink(l){
+  l.down = !l.down;
+  if (l.down){
+    PROTOS.forEach(p => { delete tbl[p][l.a][l.pa]; delete tbl[p][l.b][l.pb]; });
+    addLog([`💥 ${l.a}–${l.b} 断了。两端接口 down，这个口学到的邻居立刻清掉`, `💥 ${l.a}–${l.b} cut. Both interfaces go down and neighbors learned on them are cleared at once`], 'del');
+    setNarr([`💥 线断了 = 接口 down，两端马上把这个口学到的邻居删掉。要看 holdtime 慢慢倒数，得让"线还通、但对方不说话"：点一根线，关掉一端的 cdp enable。`, `💥 Cable cut = interface down, so both ends drop neighbors on that port immediately. To watch holdtime count down you need "cable up, neighbor silent": click a link and turn off cdp enable on one end.`], 'warn');
+  } else {
+    EP.forEach(e => { if (e.l === l) PROTOS.forEach(p => next[key(e,p)] = simT + .3 + Math.random()); });
+    addLog([`🔌 ${l.a}–${l.b} 接回去了`, `🔌 ${l.a}–${l.b} reconnected`], 'sys');
+    setNarr(['线接好了，接口 up，马上互相发名片。','Cable back, interfaces up, cards go out right away.'], 'ok');
+  }
+}
+function setIf(dev, port, field, v){
+  cfg[dev+'|'+port][field] = v;
+  const cmdTxt = { cdp:'cdp enable', ltx:'lldp transmit', lrx:'lldp receive' }[field];
+  addLog([`⚙️ ${dev} ${gi(port)}: ${v ? '' : 'no '}${cmdTxt}`, `⚙️ ${dev} ${gi(port)}: ${v ? '' : 'no '}${cmdTxt}`], 'sys');
+  const e = EP.find(x => x.dev === dev && x.port === port), nb = DEV[e.to].name;
+  if (v){ if (field !== 'lrx') next[key(e, field === 'cdp' ? 'CDP' : 'LLDP')] = simT + .3; setNarr([`${dev} ${gi(port)} 恢复 ${cmdTxt}。`, `${dev} ${gi(port)}: ${cmdTxt} restored.`], 'ok'); return; }
+  if (field === 'cdp') setNarr([`${dev} 的 ${gi(port)} 不再收发 CDP。可对面的 ${nb} 不会马上知道：它会把 ${dev} 留在表里，直到 holdtime（最多 180 秒）倒数到 0。盯着 ${nb} 上 show cdp neighbors 的 Holdtme 一列。`, `${dev} ${gi(port)} stops sending and receiving CDP. ${nb} doesn't find out right away: it keeps ${dev} until the holdtime (up to 180 s) reaches 0. Watch the Holdtme column on ${nb}.`], 'amber');
+  if (field === 'ltx') setNarr([`${dev} ${gi(port)} 不再发 LLDP，但还在收。${nb} 那边的条目要等 120 秒过期；${dev} 自己照样能看到 ${nb}。`, `${dev} ${gi(port)} stops sending LLDP but still listens. ${nb}'s entry expires after 120 s, while ${dev} can still see ${nb}.`], 'amber');
+  if (field === 'lrx') setNarr([`${dev} ${gi(port)} 不再收 LLDP，但还在发。结果：${nb} 看得到 ${dev}，${dev} 却看不到 ${nb}（等现有条目过期）。LLDP 的收和发是分开的。`, `${dev} ${gi(port)} stops listening but still sends. Result: ${nb} sees ${dev}, but ${dev} loses ${nb} once the current entry expires. LLDP send and receive are separate.`], 'amber');
+}
+
+// ---------------- canvas ----------------
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,w,h,r) : ctx.rect(x,y,w,h); }
+function text(s,x,y,size=13,color='#1f2937',align='center',weight='600',mono){
+  ctx.font = `${weight} ${size}px ${mono ? 'ui-monospace,Menlo,Consolas,monospace' : '-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif'}`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function edgeT(l){ const A = DEV[l.a], B = DEV[l.b], dx = Math.abs(B.x-A.x), dy = Math.abs(B.y-A.y); return Math.min(dx ? (BW/2+6)/dx : 9, dy ? (BH/2+20)/dy : 9); }
+function nbOf(dev){ const s = new Set(); PROTOS.forEach(p => Object.values(tbl[p][dev]).forEach(e => s.add(e.nb))); return s; }
+function chipsFor(id){
+  const d = DEV[id];
+  if (id === 'ISP') return [['🕵️ sniff', true, C.bad]];
+  const r = [];
+  if (d.cdp) r.push(['CDP', d.cisco ? cdpRun : true, C.cdp]);
+  if (d.lldp) r.push(['LLDP', d.cisco ? lldpRun : true, C.lldp]);
+  return r;
+}
+function drawDev(id){
+  const d = DEV[id], sel = selDev === id, x = d.x - BW/2, y = d.y - BH/2;
+  const border = d.kind === 'ext' ? C.bad : d.cisco || d.phone ? C.acc : C.muted;
+  ctx.save(); if (sel){ ctx.shadowColor = 'rgba(20,20,20,.35)'; ctx.shadowBlur = 18; }
+  rr(x, y, BW, BH, 12); ctx.fillStyle = d.kind === 'ext' ? '#fff7f7' : '#fff'; ctx.fill();
+  ctx.lineWidth = sel ? 3 : 1.6; ctx.strokeStyle = border; if (d.kind === 'ext') ctx.setLineDash([5,4]); ctx.stroke(); ctx.restore();
+  text(d.icon, x + 24, d.y, 22);
+  text(d.label, x + 46, d.y - 10, 14.5, '#111827', 'left', '800');
+  text(TX(d.sub) || d.sub[0], x + 46, d.y + 11, 11.5, C.muted, 'left', '600');
+  let cx = d.x - BW/2 + 4; const cy = d.y + BH/2 + 11;
+  chipsFor(id).forEach(([t, on, c]) => {
+    ctx.font = '700 10.5px -apple-system,"Segoe UI",sans-serif'; const w = ctx.measureText(t).width + 12;
+    rr(cx, cy - 8, w, 16, 8); ctx.fillStyle = on ? c : '#fff'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = on ? c : '#cbd5e1'; ctx.stroke();
+    text(t, cx + w/2, cy, 10.5, on ? '#fff' : '#94a3b8', 'center', '700'); cx += w + 4;
+  });
+  if (d.cisco){
+    const n = nbOf(id).size, lab = L(`${n} 个邻居`, `${n} nbr`); ctx.font = '800 11px -apple-system,sans-serif'; const w = ctx.measureText(lab).width + 14;
+    rr(d.x + BW/2 - w + 6, d.y - BH/2 - 10, w, 20, 10); ctx.fillStyle = n ? C.acc : '#cbd5e1'; ctx.fill();
+    text(lab, d.x + BW/2 - w/2 + 6, d.y - BH/2, 11, '#fff', 'center', '800');
+  }
+}
+function drawLink(l){
+  const A = DEV[l.a], B = DEV[l.b], hi = selDev && nbOf(selDev).has(l.a === selDev ? l.b : l.b === selDev ? l.a : '__') , sl = selLink === l;
+  ctx.save(); ctx.lineCap = 'round';
+  if (l.down){ ctx.strokeStyle = C.bad; ctx.lineWidth = 3; ctx.setLineDash([7,6]); }
+  else { ctx.strokeStyle = sl ? C.amber : hi ? C.acc : '#94a3b8'; ctx.lineWidth = sl ? 6 : hi ? 5 : 3; }
+  ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); ctx.restore();
+  if (l.down){ const mx = (A.x+B.x)/2, my = (A.y+B.y)/2; rr(mx-14, my-14, 28, 28, 14); ctx.fillStyle = '#fff'; ctx.fill(); text('✖', mx, my, 18, C.bad, 'center', '900'); }
+}
+function drawPortLabels(l){
+  const A = DEV[l.a], B = DEV[l.b], horiz = Math.abs(B.x-A.x) > Math.abs(B.y-A.y);
+  [[A, B, l.pa, l.a], [B, A, l.pb, l.b]].forEach(([F, T2, p, dev]) => {
+    const lab = dev === 'PH' ? 'Port 1' : gi(p), off = DEV[dev].cisco ? cfg[dev+'|'+p] : null;
+    const warn = off && (!off.cdp || !off.ltx || !off.lrx);
+    ctx.font = '700 11px ui-monospace,Menlo,monospace'; const w = ctx.measureText(lab).width + 10;
+    const sx = Math.sign(T2.x - F.x), sy = Math.sign(T2.y - F.y);
+    const bx = horiz ? F.x + sx*(BW/2 + 8) - (sx < 0 ? w : 0) : F.x + 8, by = horiz ? F.y - 24 : F.y + sy*(BH/2 + 34) - 8;
+    rr(bx, by, w, 16, 5); ctx.fillStyle = warn ? '#fef3c7' : '#f1f5f9'; ctx.fill();
+    text(lab, bx + w/2, by + 8, 11, warn ? '#92400e' : '#334155', 'center', '700', true);
+  });
+}
+function drawPkt(k){
+  const l = k.l, A = DEV[k.from], B = DEV[k.to], te = edgeT(l), p = te + (1 - 2*te) * Math.min(1, k.prog);
+  const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy), nx = -dy/len, ny = dx/len;
+  const side = (k.p === 'CDP' ? 1 : -1) * 11;
+  const x = A.x + dx*p + nx*side, y = A.y + dy*p + ny*side;
+  const lab = k.ttl0 ? 'LLDP TTL=0' : k.p, c = k.p === 'CDP' ? C.cdp : C.lldp;
+  ctx.save(); if (k.done) ctx.globalAlpha = Math.max(0, 1 - k.fade/.7);
+  ctx.font = '800 11px -apple-system,"Segoe UI",sans-serif'; const w = ctx.measureText(lab).width + 14;
+  rr(x - w/2, y - 9, w, 18, 9); ctx.fillStyle = k.drop || k.lost ? '#fecaca' : k.ttl0 ? '#fff' : c; ctx.fill();
+  if (k.ttl0){ ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke(); }
+  text(lab, x, y, 11, k.drop || k.lost ? '#7f1d1d' : k.ttl0 ? c : '#fff', 'center', '800');
+  if (k.drop || k.lost){ ctx.strokeStyle = C.bad; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x-8,y-8); ctx.lineTo(x+8,y+8); ctx.moveTo(x+8,y-8); ctx.lineTo(x-8,y+8); ctx.stroke(); }
+  if (k.ok && k.done){ ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.globalAlpha *= .8; ctx.beginPath(); ctx.arc(B.x, B.y, 30 + k.fade*60, 0, Math.PI*2); ctx.stroke(); }
+  ctx.restore();
+}
+function draw(){
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, s = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(s*dpr,0,0,s*dpr,0,0); ctx.clearRect(0,0,W,H);
+  // zones
+  rr(16, 16, 250, 150, 14); ctx.fillStyle = '#fff1f2'; ctx.fill(); text(L('外部 · 不受信任','OUTSIDE · UNTRUSTED'), 30, 32, 11.5, C.bad, 'left', '800');
+  ctx.fillStyle = '#F6F6F4'; rr(290, 16, W - 306, H - 32, 14); ctx.fill(); rr(16, 190, W - 32, H - 206, 14); ctx.fill();
+  text(L('公司内网','COMPANY LAN'), 304, 32, 11.5, C.acc, 'left', '800');
+  text(fault ? L('🔧 故障模式：点线 = 剪断 / 接回','🔧 Fault mode: click a link = cut / reconnect') : L('点设备 = 看它的邻居 · 点线 = 配接口','Click a device = its neighbors · click a link = configure'), W - 28, 32, 12, fault ? C.bad : C.muted, 'right', '700');
+  LINKS.forEach(drawLink);
+  pkts.forEach(drawPkt);
+  LINKS.forEach(drawPortLabels);
+  Object.keys(DEV).forEach(drawDev);
+  if (paused){ ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(0,0,W,H); text(L('⏸ 已暂停','⏸ Paused'), W/2, H/2, 22, '#111827', 'center', '800'); }
+}
+function hit(ev){
+  const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
+  for (const id in DEV){ const d = DEV[id]; if (Math.abs(x - d.x) <= BW/2 && Math.abs(y - d.y) <= BH/2 + 18) return { dev:id }; }
+  let best = null, bd = 14;
+  LINKS.forEach(l => { const A = DEV[l.a], B = DEV[l.b], dx = B.x-A.x, dy = B.y-A.y, t = Math.max(0, Math.min(1, ((x-A.x)*dx + (y-A.y)*dy)/(dx*dx+dy*dy))), d = Math.hypot(A.x + dx*t - x, A.y + dy*t - y); if (d < bd){ bd = d; best = l; } });
+  return best ? { link:best } : null;
+}
+cv.addEventListener('click', ev => {
+  const h = hit(ev); if (!h) return;
+  if (h.dev){ selDev = h.dev; selLink = null; if (DEV[h.dev].cisco){ term = h.dev; renderPick(); } }
+  else if (fault){ toggleLink(h.link); selLink = h.link; selDev = null; }
+  else { selLink = h.link; selDev = null; }
+  renderInfo(); renderTerm();
+});
+
+// ---------------- IOS output ----------------
+const pad = (s, n) => { s = String(s); return s.length >= n ? s + ' ' : s + ' '.repeat(n - s.length); };
+const sortedEntries = (p, dev) => Object.entries(tbl[p][dev]).sort((a,b) => a[0].localeCompare(b[0], 'en', { numeric:true }));
+function cdpSummary(dev){
+  let o = 'Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge\n                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone,\n                  D - Remote, C - CVTA, M - Two-port Mac Relay\n\n';
+  o += 'Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID\n';
+  const es = sortedEntries('CDP', dev);
+  es.forEach(([lp, e]) => { const n = DEV[e.nb];
+    o += pad(n.name, 17) + pad(gig(lp), 18) + pad(remain(e), 11) + pad(n.cap, 12) + pad(n.platS, 10) + (e.nb === 'PH' ? e.nbPort : gig(e.nbPort)) + '\n'; });
+  return o + `\nTotal cdp entries displayed : ${es.length}`;
+}
+function cdpDetail(dev){
+  const es = sortedEntries('CDP', dev); let o = '';
+  es.forEach(([lp, e]) => { const n = DEV[e.nb];
+    o += `-------------------------\nDevice ID: ${n.name}\nEntry address(es): \n  IP address: ${n.ip}\nPlatform: ${n.plat},  Capabilities: ${n.capW} \nInterface: ${lp},  Port ID (outgoing port): ${e.nbPort}\nHoldtime : ${remain(e)} sec\n\nVersion :\n${n.ver}\n\nadvertisement version: 2\n`;
+    if (n.sw && DEV[dev].sw) o += `Native VLAN: 1\n`;
+    if (e.nb === 'PH') o += `Power drawn: 7.000 Watts\nPower request levels are:7000 0 0 0 0\n`;
+    if (e.nb === 'SW1' && dev === 'PH') o += `Appliance VLAN-ID: 30\n`;
+    o += `Duplex: full\nManagement address(es): \n  IP address: ${n.ip}\n\n`; });
+  return o + `\nTotal cdp entries displayed : ${es.length}`;
+}
+function lldpSummary(dev){
+  let o = 'Capability codes:\n    (R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device\n    (W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other\n\n';
+  o += 'Device ID           Local Intf     Hold-time  Capability      Port ID\n';
+  const es = sortedEntries('LLDP', dev);
+  es.forEach(([lp, e]) => { const n = DEV[e.nb];
+    o += pad(n.name, 20) + pad(gi(lp), 15) + pad(e.hold, 11) + pad(n.lcap, 16) + portIdFor(e.nb, e.nbPort, 'LLDP') + '\n'; });
+  return o + `\nTotal entries displayed: ${es.length}`;
+}
+function lldpDetail(dev){
+  const es = sortedEntries('LLDP', dev); let o = '';
+  es.forEach(([lp, e]) => { const n = DEV[e.nb];
+    o += `------------------------------------------------\nLocal Intf: ${gi(lp)}\nChassis id: ${n.chassis}\nPort id: ${portIdFor(e.nb, e.nbPort, 'LLDP')}\nPort Description: ${e.nb === 'PH' ? 'SW PORT' : e.nbPort}\nSystem Name: ${n.name}\n\nSystem Description: \n${n.ver || n.plat}\n\nTime remaining: ${remain(e)} seconds\nSystem Capabilities: ${n.lsys}\nEnabled Capabilities: ${n.lcap}\nManagement Addresses:\n    IP: ${n.ip}\nAuto Negotiation - supported, enabled\n\n`; });
+  return o + `\nTotal entries displayed: ${es.length}`;
+}
+function iosOut(dev, c){
+  if (c.includes('cdp') && !cdpRun) return '% CDP is not enabled';
+  if (c.includes('lldp') && !lldpRun) return '% LLDP is not enabled';
+  switch (c){
+    case 'show cdp': return 'Global CDP information:\n        Sending CDP packets every 60 seconds\n        Sending a holdtime value of 180 seconds\n        Sending CDPv2 advertisements is  enabled';
+    case 'show cdp neighbors': return cdpSummary(dev);
+    case 'show cdp neighbors detail': return cdpDetail(dev);
+    case 'show lldp': return 'Global LLDP Information:\n    Status: ACTIVE\n    LLDP advertisements are sent every 30 seconds\n    LLDP hold time advertised is 120 seconds\n    LLDP interface reinitialisation delay is 2 seconds';
+    case 'show lldp neighbors': return lldpSummary(dev);
+    case 'show lldp neighbors detail': return lldpDetail(dev);
+  }
+}
+const CMDS = ['show cdp','show cdp neighbors','show cdp neighbors detail','show lldp','show lldp neighbors','show lldp neighbors detail'];
+
+// ---------------- panels ----------------
+function renderPick(){
+  $('devPick').innerHTML = CISCO.map(d => `<button class="chip ${d === term ? 'sel' : ''}" data-d="${d}">${DEV[d].icon} ${d}</button>`).join('');
+  $('devPick').querySelectorAll('button').forEach(b => b.onclick = () => { term = b.dataset.d; selDev = term; selLink = null; renderPick(); renderTerm(); renderInfo(); });
+  $('cmds').innerHTML = CMDS.map(c => `<button class="chip c ${c === cmd ? 'sel' : ''} ${c.includes('cdp') ? 'cdpc' : 'lldpc'}" data-c="${c}">${c}</button>`).join('');
+  $('cmds').querySelectorAll('button').forEach(b => b.onclick = () => { cmd = b.dataset.c; renderPick(); renderTerm(); });
+}
+let lastTerm = '';
+function renderTerm(){
+  const out = `<span class="p">${term}# ${cmd}</span>\n` + esc(iosOut(term, cmd));
+  if (out !== lastTerm){ const el = $('term'), st = el.scrollTop; el.innerHTML = out; el.scrollTop = st; lastTerm = out; }
+}
+function dirLine(from, fp, to, tp, p, l){
+  let ok, why = '';
+  if (l.down){ ok = false; why = L('线断了','link down'); }
+  else if (!canTx(from, fp, p)){ ok = false; const d = DEV[from]; why = !(p === 'CDP' ? d.cdp : d.lldp) ? L(`${d.label} 不会 ${p}`, `${d.label} doesn't speak ${p}`) : L(`${from} 不发`, `${from} isn't sending`); }
+  else { const r = rxBlock(to, tp, p); ok = !r; if (r) why = TX(r); }
+  return `<div class="dir">${p === 'CDP' ? '🔵' : '🟢'} <b>${DEV[from].label}</b> → <b>${DEV[to].label}</b> ${p}: ${ok ? `<span class="ok">✔ ${L('能看到','visible')}</span>` : `<span class="no">✖</span> <span class="mu">${why}</span>`}</div>`;
+}
+function ifBox(dev, port){
+  const c = cfg[dev+'|'+port], id = `${dev}|${port}`;
+  const cb = (f, lab) => `<label><input type="checkbox" data-k="${id}" data-f="${f}" ${c[f] ? 'checked' : ''}> ${lab}</label>`;
+  return `<div class="ifc"><b>${dev}(config)# interface ${gi(port)}</b><br>${cb('cdp','cdp enable')}${cb('ltx','lldp transmit')}${cb('lrx','lldp receive')}</div>`;
+}
+function nbList(dev){
+  const rows = []; PROTOS.forEach(p => sortedEntries(p, dev).forEach(([lp, e]) => rows.push(`<div class="dir">${p === 'CDP' ? '🔵' : '🟢'} ${p}: <b>${DEV[e.nb].name}</b> · ${L('我的口','my port')} <code>${dev === 'PH' ? lp : gi(lp)}</code> → ${L('对方的口','its port')} <code>${portIdFor(e.nb, e.nbPort, p)}</code> · ⏳${remain(e)}s</div>`)));
+  return rows.length ? rows.join('') : `<p class="mu">${L('（邻居表是空的）','(neighbor table is empty)')}</p>`;
+}
+const DESC = {
+  ISP:['外面的一侧。这里放了一个偷听者，代表"能接到这根线上的任何人"。只要 R1 的 Gi0/0/0 还在发 CDP / LLDP，外面就能免费拿到 R1 的型号、系统版本和 IP，正好用来查漏洞。','The outside. An eavesdropper sits here, standing for "anyone who can reach this cable". As long as R1 Gi0/0/0 sends CDP / LLDP, outsiders get R1\'s model, software version and IP for free, which is perfect for looking up vulnerabilities.'],
+  R1:['边界路由器。Gi0/0/0 朝外接 ISP（不受信任），Gi0/0/1 朝内接 SW1。朝外那个口是要关掉 CDP / LLDP 的典型位置。','The edge router. Gi0/0/0 faces the ISP (untrusted); Gi0/0/1 faces SW1 inside. That outside port is the classic place to turn CDP / LLDP off.'],
+  SW1:['接入交换机，邻居最多：R1、SW2、IP 电话、Aruba 交换机。可 Aruba 不说 CDP，只有开了 LLDP 才看得到它。','Access switch with the most neighbors: R1, SW2, the IP phone and the Aruba switch. The Aruba doesn\'t speak CDP, so you only see it once LLDP is on.'],
+  SW2:['和 SW1 相连，下面接一台只会 LLDP 的 Linux 服务器。注意：它和 R1 不直连，所以永远看不到 R1。','Connected to SW1, with an LLDP-only Linux server below. Note: it isn\'t directly connected to R1, so it never sees R1.'],
+  PH:['Cisco IP 电话，CDP 和 LLDP-MED 都会。它靠交换机发来的名片学到自己该用哪个语音 VLAN、能要多少 PoE 电。','A Cisco IP phone that speaks both CDP and LLDP-MED. It learns its voice VLAN and PoE budget from the switch\'s cards.'],
+  AR:['非 Cisco 交换机，只会 LLDP（IEEE 802.1AB）。SW1 发来的 CDP 它看不懂。','A non-Cisco switch that only speaks LLDP (IEEE 802.1AB). It can\'t read SW1\'s CDP.'],
+  SRV:['Linux 服务器，装了 lldpd，只会 LLDP。在 LLDP 里它的 Capability 是 S = Station（终端），不是 Switch！','A Linux server running lldpd, LLDP only. In LLDP its capability is S = Station (end host), not Switch!'],
+};
+function renderInfo(){
+  const t = $('infoTitle'), el = $('info');
+  if (selLink){
+    const l = selLink, A = DEV[l.a], B = DEV[l.b];
+    t.innerHTML = `🔗 ${A.label} ⇄ ${B.label}`;
+    let h = `<p>${l.down ? `<span class="no">${L('线断了。','Link is down.')}</span> ` : ''}${L('谁能在 show 命令里看到谁：','Who shows up in whose show output:')}</p>`;
+    PROTOS.forEach(p => { h += dirLine(l.a, l.pa, l.b, l.pb, p, l) + dirLine(l.b, l.pb, l.a, l.pa, p, l); });
+    h += `<p class="mu" style="font-size:13px">${L('"A → B 能看到" = B 的邻居表里有 A。','"A → B visible" = A is in B\'s neighbor table.')}</p>`;
+    if (DEV[l.a].cisco) h += ifBox(l.a, l.pa);
+    if (DEV[l.b].cisco) h += ifBox(l.b, l.pb);
+    if (!DEV[l.a].cisco && !DEV[l.b].cisco) h += `<p class="mu">${L('两端都不是 Cisco，这里没东西可配。','Neither end is Cisco, nothing to configure here.')}</p>`;
+    el.innerHTML = h;
+    el.querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => { const [d, p] = cb.dataset.k.split('|'); setIf(d, p, cb.dataset.f, cb.checked); renderInfo(); });
+    return;
+  }
+  const id = selDev || 'SW1', d = DEV[id];
+  t.innerHTML = `${d.icon} ${d.label}`;
+  let h = `<p>${TX(DESC[id])}</p>`;
+  h += `<div class="kv"><span>${L('平台','Platform')}</span><span>${esc(d.plat)}</span><span>IP</span><span>${d.ip}</span><span>${L('会说','Speaks')}</span><span>${[d.cdp && 'CDP', d.lldp && 'LLDP'].filter(Boolean).join(' + ') || '—'}${id === 'ISP' ? L('（偷听：两种都抓）',' (eavesdrops on both)') : ''}</span></div>`;
+  if (id === 'ISP'){
+    const got = PROTOS.flatMap(p => Object.values(tbl[p].ISP).map(e => ({ p, e })));
+    h += `<p><b>🕵️ ${L('偷听者拿到的情报','What the eavesdropper has')}</b></p>`;
+    h += got.length ? `<div class="spy">${got.map(({p, e}) => { const n = DEV[e.nb]; return `[${p}] ${n.name} · ${n.plat}\n      IP ${n.ip} · ${L('端口','port')} ${e.nbPort}\n      ${n.ver.split('\n').pop()}`; }).join('\n')}\n\n${L('→ 拿版本号去查已知漏洞……','→ Off to look up known vulnerabilities for that version…')}</div>`
+      : `<div class="spy" style="color:#86efac">${L('什么都没拿到 ✅（或者情报已经过期）','Nothing captured ✅ (or the intel has expired)')}</div>`;
+    h += `<p class="mu" style="font-size:13px">${L('修法：点 R1–ISP 那根线，在 R1 那端关掉 cdp enable 和 lldp transmit。只关这一个口，内网照常用。','Fix: click the R1–ISP link and turn off cdp enable and lldp transmit on R1\'s end. Only this port; the inside keeps working.')}</p>`;
+  } else if (id === 'PH'){
+    const v = tbl.CDP.PH['Port 1'] || tbl.LLDP.PH['Port 1'], via = tbl.CDP.PH['Port 1'] ? 'CDP' : 'LLDP-MED';
+    h += v ? `<p class="ok">✅ ${L(`已通过 ${via} 学到：语音 VLAN 30，PoE 功率已协商`, `Learned via ${via}: voice VLAN 30, PoE power negotiated`)}</p>`
+           : `<p class="no">⚠️ ${L('电话没收到交换机的名片，不知道语音 VLAN 是多少，语音流量会混进数据 VLAN。这就是接电话的口通常要保留 CDP / LLDP 的原因。','The phone has no card from the switch, so it doesn\'t know its voice VLAN and voice traffic lands in the data VLAN. That\'s why phone ports usually keep CDP / LLDP on.')}</p>`;
+    h += `<p><b>${L('它的邻居表','Its neighbor table')}</b></p>` + nbList(id);
+  } else {
+    h += `<p><b>${L('它的邻居表','Its neighbor table')}</b>${d.cisco ? L('（终端里看得更全）',' (the terminal shows more)') : ''}</p>` + nbList(id);
+  }
+  el.innerHTML = h;
+}
+function renderLog(){
+  if (!logDirty) return; logDirty = false;
+  const el = $('log');
+  el.innerHTML = logs.map(g => `<span class="${g.cls}">[T+${String(Math.floor(g.t)).padStart(4,' ')}s] ${esc(TX(g.v))}</span>`).join('\n');
+  el.scrollTop = el.scrollHeight;
+}
+function renderNarr(){ if (!narr) return; const el = $('narr'); el.className = 'narr ' + (narr.cls || ''); el.textContent = TX(narr.v); }
+function renderClock(){
+  const t = Math.floor(simT), m = Math.floor(t/60), s = t % 60;
+  $('clock').textContent = `T+${m}:${String(s).padStart(2,'0')}`;
+  $('pause').textContent = paused ? L('▶ 继续','▶ Resume') : L('⏸ 暂停','⏸ Pause');
+  $('newQ').textContent = quiz ? L('🎲 下一题','🎲 Next question') : L('🎲 出一题','🎲 Give me a question');
+  $('score').textContent = score.n ? L(`答对 ${score.r} / ${score.n}`, `${score.r} / ${score.n} correct`) : '';
+  document.title = L('CDP / LLDP 邻居发现实验室 · CCNA 互动实验室','CDP / LLDP Neighbor Discovery Lab · CCNA Interactive Lab');
+}
+
+// ---------------- quiz ----------------
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const FIXED = [
+  { q:['CDP 和 LLDP 默认多久发一次？holdtime 多少？','How often do CDP and LLDP send by default, and what are the holdtimes?'],
+    o:[['CDP 60 秒 / 180 秒；LLDP 30 秒 / 120 秒','CDP 60 s / 180 s; LLDP 30 s / 120 s'],['CDP 30 秒 / 120 秒；LLDP 60 秒 / 180 秒','CDP 30 s / 120 s; LLDP 60 s / 180 s'],['都是 10 秒 / 40 秒','Both 10 s / 40 s'],['CDP 60 秒 / 240 秒；LLDP 30 秒 / 90 秒','CDP 60 s / 240 s; LLDP 30 s / 90 s']],
+    why:['CDP：60 / 180。LLDP：30 / 120。holdtime 都是发送间隔的 3 倍或 4 倍左右，丢一两张名片不会误删邻居。（10 / 40 是 OSPF 的 Hello / Dead。）','CDP: 60 / 180. LLDP: 30 / 120. The holdtime is several times the interval so one or two lost cards don\'t delete a neighbor. (10 / 40 is OSPF Hello / Dead.)'] },
+  { q:['一台全新的 Cisco 交换机，什么都没配。下面哪句对？','A brand-new Cisco switch with no configuration. Which is true?'],
+    o:[['CDP 开着，LLDP 关着','CDP is on, LLDP is off'],['CDP 和 LLDP 都开着','Both CDP and LLDP are on'],['都关着，要手动开','Both are off until enabled'],['LLDP 开着，CDP 关着','LLDP is on, CDP is off']],
+    why:['Cisco 默认开 CDP；LLDP 要 <code>lldp run</code>。','Cisco enables CDP by default; LLDP needs <code>lldp run</code>.'] },
+  { q:['SW2 已经 lldp run，又在 Gi1/0/10（接服务器）配了 no lldp receive。会怎样？','SW2 runs LLDP and has no lldp receive on Gi1/0/10 (to the server). What happens?'],
+    o:[['SW2 看不到服务器，服务器仍能看到 SW2','SW2 can\'t see the server, but the server still sees SW2'],['双方都看不到对方','Neither sees the other'],['服务器看不到 SW2，SW2 仍能看到服务器','The server can\'t see SW2, but SW2 still sees the server'],['没影响，receive 只是统计用的','No effect; receive is only for counters']],
+    why:['receive 只管"我收不收"。SW2 还在 transmit，所以服务器照样收得到 SW2 的名片。','receive only controls whether I listen. SW2 still transmits, so the server still gets SW2\'s card.'] },
+  { q:['show lldp neighbors 里一台交换机的 Capability 显示 B。B 是什么意思？','In show lldp neighbors a switch shows capability B. What does B mean?'],
+    o:[['Bridge（网桥，也就是交换机）','Bridge (i.e. a switch)'],['Bluetooth','Bluetooth'],['Backup（备用设备）','Backup device'],['Source Route Bridge','Source Route Bridge']],
+    why:['LLDP 用 B = Bridge 表示交换机；S 在 LLDP 里是 Station（终端）。CDP 里 S 才是 Switch，B 是 Source Route Bridge。','LLDP uses B = Bridge for a switch; S in LLDP is Station (end host). In CDP, S is Switch and B is Source Route Bridge.'] },
+  { q:['R1 的 Gi0/0/0 接 ISP。从安全角度最好的做法是？','R1 Gi0/0/0 faces the ISP. What\'s the best practice for security?'],
+    o:[['在 Gi0/0/0 上 no cdp enable + no lldp transmit','On Gi0/0/0: no cdp enable + no lldp transmit'],['全局 no cdp run','Globally: no cdp run'],['把 cdp holdtime 改成 10 秒','Set cdp holdtime to 10 s'],['不用管，CDP 是加密的','Nothing; CDP is encrypted']],
+    why:['只在不受信任的口关，内网照常用 CDP 排障、IP 电话照常拿 voice VLAN。CDP / LLDP 都是明文。','Turn it off only on untrusted ports so the LAN keeps CDP for troubleshooting and phones keep their voice VLAN. CDP and LLDP are both plain text.'] },
+  { q:['LLDP 帧发往哪个目的 MAC？','Which destination MAC do LLDP frames use?'],
+    o:[['0180.C200.000E','0180.C200.000E'],['0100.0CCC.CCCC','0100.0CCC.CCCC'],['0180.C200.0000','0180.C200.0000'],['FFFF.FFFF.FFFF','FFFF.FFFF.FFFF']],
+    why:['LLDP = 0180.C200.000E（EtherType 0x88CC）。0100.0CCC.CCCC 是 CDP，0180.C200.0000 是 STP BPDU，全 F 是广播。','LLDP = 0180.C200.000E (EtherType 0x88CC). 0100.0CCC.CCCC is CDP, 0180.C200.0000 is the STP BPDU, all-F is broadcast.'] },
+];
+function genQuestions(){
+  const out = [];
+  CISCO.forEach(D => PROTOS.forEach(p => {
+    const run = p === 'CDP' ? cdpRun : lldpRun, es = sortedEntries(p, D); if (!run || !es.length) return;
+    const shot = `${D}# show ${p.toLowerCase()} neighbors\n` + (p === 'CDP' ? cdpSummary(D) : lldpSummary(D)).split('\n').filter(x => x.trim() && !/^\s+\(|^Capability|^\s{10,}/.test(x)).join('\n');
+    const [lp, e] = pick(es), n = DEV[e.nb], mine = p === 'CDP' ? gig(lp) : gi(lp), theirs = p === 'CDP' ? (e.nb === 'PH' ? e.nbPort : gig(e.nbPort)) : portIdFor(e.nb, e.nbPort, 'LLDP');
+    const otherMine = EP.filter(x => x.dev === D && x.port !== lp).map(x => p === 'CDP' ? gig(x.port) : gi(x.port));
+    out.push({ out:shot, q:[`${D} 的哪个接口连着 ${n.name}？`, `Which of ${D}'s interfaces connects to ${n.name}?`],
+      o:[[mine, mine], [theirs, theirs], ...(otherMine.length ? [[otherMine[0], otherMine[0]]] : []), ['从这份输出看不出来','Can\'t tell from this output']],
+      why:[`看 <b>Local Intf</b> 那一列：${mine} 是 ${D} 自己的口。${theirs} 在 Port ID 列，是 ${n.name} 的口，最常见的陷阱。`, `Read the <b>Local Intf</b> column: ${mine} is ${D}'s own port. ${theirs} is in the Port ID column, which is ${n.name}'s port, the classic trap.`] });
+    out.push({ out:shot, q:[`${n.name} 用它自己的哪个接口连着 ${D}？`, `Which of ${n.name}'s own interfaces connects to ${D}?`],
+      o:[[theirs, theirs], [mine, mine], ['要登录到对方才知道','You must log into the neighbor to know'], ['从这份输出看不出来','Can\'t tell from this output']],
+      why:[`<b>Port ID</b> 列 = 对方（邻居）发出名片的那个口。所以答案是 ${theirs}。这正是 CDP / LLDP 的用处：不登录对方就知道。`, `The <b>Port ID</b> column = the neighbor's port the card came out of, so ${theirs}. That's the point of CDP / LLDP: you know without logging in.`] });
+    out.push({ out:shot, q:[`只看这份输出，能知道 ${n.name} 的 IP 地址吗？`, `From this output alone, can you tell ${n.name}'s IP address?`],
+      o:[[`不能，要用 show ${p.toLowerCase()} neighbors detail（或 show ${p.toLowerCase()} entry ${n.name}）`, `No, use show ${p.toLowerCase()} neighbors detail (or show ${p.toLowerCase()} entry ${n.name})`], ['能，就在 Device ID 列','Yes, it\'s in the Device ID column'], ['能，就在 Platform / Capability 列','Yes, it\'s in the Platform / Capability column'], [`不能，${p} 根本不传 IP`, `No, ${p} never carries the IP`]],
+      why:[`IP 地址在名片里有（管理地址），但只有 <b>detail</b> / <b>entry</b> 输出才显示：${n.ip}。`, `The card does carry the IP (management address), but only the <b>detail</b> / <b>entry</b> output shows it: ${n.ip}.`] });
+  }));
+  if (cdpRun){
+    out.push({ q:['为什么 SW2 的 show cdp neighbors 里永远没有 R1？','Why does SW2\'s show cdp neighbors never list R1?'],
+      o:[['R1 不是 SW2 的直连邻居，CDP 帧不会被转发','R1 isn\'t directly connected to SW2, and CDP frames aren\'t forwarded'],['CDP 只在交换机之间用，路由器不发','CDP is switch-only; routers don\'t send it'],['R1 的 holdtime 太短','R1\'s holdtime is too short'],['SW2 需要先配 IP 才能收','SW2 needs an IP first']],
+      why:['SW1 收下 R1 的 CDP 自己处理，不会再转发给 SW2。想知道 SW2 后面还有谁，要一跳一跳登录过去看。','SW1 consumes R1\'s CDP and never forwards it to SW2. To map beyond a hop you log in hop by hop.'] });
+    if (!tbl.LLDP.SW1['GigabitEthernet1/0/24']) out.push({ q:['SW1 的 Gi1/0/24 明明接着 ARUBA-2930F，为什么 show cdp neighbors 里没有它？','SW1 Gi1/0/24 is cabled to ARUBA-2930F. Why isn\'t it in show cdp neighbors?'],
+      o:[['Aruba 不是 Cisco，不会 CDP；要在 SW1 上 lldp run，用 show lldp neighbors 看','Aruba isn\'t Cisco and doesn\'t speak CDP; run lldp on SW1 and use show lldp neighbors'],['Gi1/0/24 是 trunk 口，CDP 不在 trunk 上跑','Gi1/0/24 is a trunk and CDP doesn\'t run on trunks'],['要等 180 秒才会出现','It takes 180 s to appear'],['Aruba 没配 IP','The Aruba has no IP']],
+      why:['CDP 是 Cisco 私有的。多厂商环境用 LLDP（IEEE 802.1AB）。试试把上面的 lldp run 打开。','CDP is Cisco-proprietary. Mixed-vendor networks use LLDP (IEEE 802.1AB). Try turning lldp run on above.'] });
+  }
+  return out;
+}
+function newQuestion(){
+  const gen = genQuestions(), useGen = gen.length && Math.random() < .7, src = useGen ? pick(gen) : pick(FIXED);
+  const opts = src.o.map((o, i) => ({ t:o, right:i === 0 })).filter((o, i, a) => a.findIndex(x => TX(x.t) === TX(o.t)) === i);
+  quiz = { ...src, opts:shuffle(opts), picked:null };
+  renderQuiz();
+}
+function renderQuiz(){
+  const el = $('quiz');
+  if (!quiz){ el.innerHTML = `<p class="mu">${L('题目会用你现在网络里的真实输出来出。答完再出下一题。','Questions use the live output from your network right now. Answer one, then get the next.')}</p>`; return; }
+  let h = `<div class="q">${TX(quiz.q)}</div>` + (quiz.out ? `<pre>${esc(quiz.out)}</pre>` : '');
+  h += `<div class="opts">${quiz.opts.map((o, i) => { const cls = quiz.picked === null ? '' : o.right ? 'right' : quiz.picked === i ? 'wrong' : ''; return `<button class="opt ${cls}" data-i="${i}">${String.fromCharCode(65+i)}. ${esc(TX(o.t))}</button>`; }).join('')}</div>`;
+  if (quiz.picked !== null) h += `<div class="why">${quiz.opts[quiz.picked].right ? '✅ ' + L('答对了！','Correct!') : '❌ ' + L('不对。','Not quite.')} ${TX(quiz.why)}</div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('.opt').forEach(b => b.onclick = () => { if (quiz.picked !== null) return; quiz.picked = +b.dataset.i; score.n++; if (quiz.opts[quiz.picked].right) score.r++; renderQuiz(); renderClock(); });
+}
+
+// ---------------- loop & controls ----------------
+function segSel(id, v){ $(id).querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === v)); }
+function segInit(id, cb){ $(id).querySelectorAll('button').forEach(b => b.onclick = () => { segSel(id, b.dataset.v); cb(b.dataset.v); renderInfo(); }); }
+segInit('cdpSeg', v => setCdp(v === '1'));
+segInit('lldpSeg', v => setLldp(v === '1'));
+segInit('spSeg', v => speed = +v);
+$('fault').onclick = () => { fault = !fault; $('fault').classList.toggle('sel', fault);
+  setNarr(fault ? ['🔧 故障模式：点一根线把它剪断，再点一次接回去。','🔧 Fault mode: click a link to cut it, click again to reconnect.'] : ['退出故障模式：点线又可以配接口了。','Fault mode off: clicking a link opens interface config again.'], fault ? 'warn' : 'info'); };
+$('pause').onclick = () => { paused = !paused; renderClock(); };
+$('reset').onclick = () => { resetAll(); selDev = 'SW1'; selLink = null; renderInfo(); renderTerm(); };
+$('newQ').onclick = () => { newQuestion(); renderClock(); };
+
+let last = performance.now(), ui = 0;
+function loop(t){
+  const dt = Math.min(.05, (t - last)/1000); last = t;
+  if (!paused){ stepSim(dt); stepPkts(dt); }
+  draw();
+  ui += dt; if (ui > .2){ ui = 0; renderTerm(); renderClock(); renderLog(); if (!selLink) renderInfo(); }
+  requestAnimationFrame(loop);
+}
+window.addEventListener('resize', draw);
+resetAll();
+initLang(() => { renderNarr(); renderPick(); renderInfo(); renderClock(); logDirty = true; renderLog(); renderQuiz(); renderTerm(); });
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

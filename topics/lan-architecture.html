@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAN 架构实验室 · LAN Architecture Lab</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#141414;--good:#16a34a;--bad:#dc2626}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Roboto,sans-serif;line-height:1.55}
+  .wrap{max-width:1160px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--accent);text-decoration:none;font-weight:600}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+  .lang button{border:none;background:none;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+  .lang button.sel{background:var(--accent);color:#fff}
+  h1{font-size:26px;margin:4px 0 4px}
+  .sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-size:14.5px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .tab.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+  .controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:10px}
+  .ctl{display:flex;flex-direction:column;gap:3px;font-size:14px}
+  .ctl label{color:var(--muted)} .ctl b{color:var(--ink)}
+  input[type=range]{width:150px;accent-color:var(--accent)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+  .seg button{border:none;background:#fff;padding:7px 11px;font-size:13.5px;cursor:pointer;color:var(--ink);border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:none}
+  .seg button.sel{background:var(--accent);color:#fff}
+  button.b{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+  button.b:hover{background:#f3f4f6}
+  button.b.flow{border-color:#9A9A9A;background:#F2F2F0;color:#141414;font-weight:600}
+  button.b.flow.sel{background:#141414;color:#fff}
+  button.b.fault{border-color:#fca5a5;color:#991b1b}
+  button.b.fault.sel{background:var(--bad);color:#fff;border-color:var(--bad)}
+  .narr{font-size:15.5px;font-weight:600;padding:10px 14px;border-radius:10px;margin-bottom:10px;background:#F2F2F0;color:#141414;min-height:44px}
+  .narr.warn{background:#fef2f2;color:#991b1b} .narr.ok{background:#ecfdf5;color:#065f46}
+  canvas{width:100%;display:block;border-radius:12px;background:#fbfcfe;border:1px solid var(--line);cursor:pointer}
+  .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:14px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  h3{margin:2px 0 8px;font-size:17px}
+  .info h4{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+  .info .role{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;background:#F2F2F0;color:#141414}
+  .info ul{margin:6px 0 0;padding-left:20px;font-size:14px}
+  .info .kw{margin-top:8px;font-size:13px;color:var(--muted)}
+  .info .kw code{background:#f1f5f9;border-radius:4px;padding:1px 5px;color:#334155}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .stats div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .stats small{display:block;color:var(--muted);font-size:12px}
+  .stats b{font-size:18px}
+  .path{margin-top:10px;font-size:14px;line-height:2}
+  .path span.hop{display:inline-block;border-radius:6px;padding:0 7px;margin:0 2px;font-weight:700;font-size:13px;color:#fff}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+  td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{background:#f9fafb}
+  .learn{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:860px){.learn{grid-template-columns:1fr}}
+  .learn p,.learn li{font-size:14.5px} .learn ol,.learn ul{padding-left:20px;margin:6px 0}
+  details{margin-top:14px} summary{cursor:pointer;font-weight:700}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 2px 0;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{display:inline-block;width:24px;height:4px;border-radius:2px}
+  .hint{font-size:13px;color:var(--muted);margin-top:6px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a>
+      <a href="lan-flow.html"><span class="zh">🌃 看数据包穿越园区网（赛博朋克版）</span><span class="en">🌃 Follow a packet across the campus (cyberpunk)</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">LAN 架构实验室：网络是怎么"盖楼"的</span><span class="en">LAN Architecture Lab: How Networks Are Built</span></h1>
+  <p class="sub"><span class="zh">一个网络就像一座城市的交通系统：小区里的小路（接入层），把小路汇到一起的主干道（汇聚层），连接各个城区的高速公路（核心层）。不同规模的"城市"，用不同的设计。点设备看它负责什么，按流量按钮看数据怎么走，打开故障模式把东西弄坏试试。</span><span class="en">A network is like a city's road system: small streets in each neighborhood (access), main roads that gather the streets (distribution), and highways that link districts (core). Different-sized "cities" need different designs. Click a device to see its job, use the traffic buttons to watch data move, and turn on fault mode to break things.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab" data-t="three"><span class="zh">① 三层架构</span><span class="en">① Three-tier</span></button>
+    <button class="tab" data-t="two"><span class="zh">② 两层（折叠核心）</span><span class="en">② Two-tier (collapsed core)</span></button>
+    <button class="tab" data-t="spine"><span class="zh">③ Spine-Leaf</span><span class="en">③ Spine-leaf</span></button>
+    <button class="tab" data-t="soho">④ SOHO</button>
+    <button class="tab" data-t="shape"><span class="zh">⑤ 拓扑形状</span><span class="en">⑤ Topology shapes</span></button>
+  </div>
+
+  <div class="card">
+    <div class="controls" id="ctlArea"></div>
+    <div class="narr" id="narr"></div>
+    <canvas id="cv"></canvas>
+    <div class="legend" id="legend"></div>
+    <div class="hint"><span class="zh">提示：点击设备或连线查看说明；打开"🔧 故障模式"后，点击就会把它弄坏（再点一次修好）。</span><span class="en">Tip: click a device or link to learn about it. With "🔧 Fault mode" on, a click breaks it (click again to fix).</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card info" id="info"></div>
+    <div class="card"><h3>📊 <span class="zh">这张图的数据</span><span class="en">By the numbers</span></h3><div class="stats" id="stats"></div><div class="path" id="path"></div></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>⚖️ <span class="zh">四种架构一张表</span><span class="en">Four architectures, one table</span></h3>
+    <table class="zh">
+      <tr><th></th><th>三层架构</th><th>两层 / 折叠核心</th><th>Spine-Leaf</th><th>SOHO</th></tr>
+      <tr><td>用在哪</td><td>大型园区（很多栋楼）</td><td>中小园区、一栋楼</td><td>数据中心</td><td>家庭、小办公室</td></tr>
+      <tr><td>层次</td><td>接入 + 汇聚 + 核心</td><td>接入 + 核心（汇聚和核心合并）</td><td>Leaf + Spine</td><td>一台设备包办</td></tr>
+      <tr><td>主要流量</td><td>南北向（用户 ↔ 互联网/服务器）</td><td>南北向</td><td><b>东西向</b>（服务器 ↔ 服务器）</td><td>南北向（上网）</td></tr>
+      <tr><td>怎么扩展</td><td>加一栋楼 = 加一个汇聚块，接到核心</td><td>楼多了就要升级成三层</td><td>要端口加 leaf，要带宽加 spine</td><td>基本不扩展</td></tr>
+      <tr><td>关键规则</td><td>核心只管快速转发，不做复杂策略</td><td>省掉一层，省钱</td><td>每个 leaf 连每个 spine；leaf 之间、spine 之间不连；服务器只接 leaf</td><td>路由器 + 交换机 + AP + 防火墙装在一个盒子里</td></tr>
+    </table>
+    <table class="en">
+      <tr><th></th><th>Three-tier</th><th>Two-tier / collapsed core</th><th>Spine-leaf</th><th>SOHO</th></tr>
+      <tr><td>Used for</td><td>Large campus (many buildings)</td><td>Small/medium campus, one building</td><td>Data center</td><td>Home, small office</td></tr>
+      <tr><td>Layers</td><td>Access + distribution + core</td><td>Access + core (distribution and core merged)</td><td>Leaf + spine</td><td>One box does it all</td></tr>
+      <tr><td>Main traffic</td><td>North-south (users ↔ internet/servers)</td><td>North-south</td><td><b>East-west</b> (server ↔ server)</td><td>North-south (internet)</td></tr>
+      <tr><td>How it grows</td><td>New building = new distribution block, plugged into the core</td><td>Too many buildings → move to three-tier</td><td>More ports → add leaves; more bandwidth → add spines</td><td>It mostly doesn't</td></tr>
+      <tr><td>Key rule</td><td>Core just forwards fast; no heavy policies</td><td>One fewer layer, lower cost</td><td>Every leaf connects to every spine; no leaf-leaf or spine-spine links; servers only on leaves</td><td>Router + switch + AP + firewall in one box</td></tr>
+    </table>
+  </div>
+
+  <div class="learn">
+    <div class="card">
+      <h3>🧭 <span class="zh">南北向 vs 东西向</span><span class="en">North-south vs east-west</span></h3>
+      <div class="zh"><p>把网络图想成一张地图：<b>北</b>是互联网，<b>南</b>是用户。</p><ul><li><b>南北向</b>：进出这个网络的流量，比如你上网看视频。</li><li><b>东西向</b>：网络内部设备之间的流量，比如数据中心里一台服务器找另一台要数据。</li></ul><p>现代数据中心里东西向流量最多，三层架构绕来绕去不划算，所以发明了 Spine-Leaf：任意两台服务器之间永远只隔"leaf → spine → leaf"。</p></div>
+      <div class="en"><p>Picture the network diagram as a map: <b>north</b> is the internet, <b>south</b> is the users.</p><ul><li><b>North-south</b>: traffic entering or leaving the network, like you streaming a video.</li><li><b>East-west</b>: traffic between devices inside, like one server asking another for data.</li></ul><p>Modern data centers are mostly east-west, and three-tier paths zig-zag too much for that. Spine-leaf fixes it: any two servers are always exactly "leaf → spine → leaf" apart.</p></div>
+    </div>
+    <div class="card">
+      <h3>🏗️ <span class="zh">每一层只干自己的活</span><span class="en">Each layer does its own job</span></h3>
+      <div class="zh"><ul><li><b>接入层</b>：让设备接进来。PoE 给电话和 AP 供电，VLAN、Port Security、DHCP Snooping、DAI、QoS 标记都在这里做。</li><li><b>汇聚层</b>：把接入层汇集起来，是<b>二层和三层的分界线</b>：VLAN 网关（SVI）、VLAN 间路由、HSRP、ACL 策略、路由汇总。</li><li><b>核心层</b>：骨干，<b>只求又快又稳</b>。三层、高速、冗余，不做耗 CPU 的事。</li></ul></div>
+      <div class="en"><ul><li><b>Access</b>: lets devices in. PoE powers phones and APs; VLANs, port security, DHCP snooping, DAI and QoS marking live here.</li><li><b>Distribution</b>: aggregates access switches and is the <b>Layer 2 / Layer 3 boundary</b>: VLAN gateways (SVIs), inter-VLAN routing, HSRP, ACL policy, route summarization.</li><li><b>Core</b>: the backbone, built for <b>speed and stability only</b>. Layer 3, high-speed, redundant, no CPU-heavy features.</li></ul></div>
+    </div>
+    <div class="card">
+      <h3>☁️ <span class="zh">本地部署 vs 云</span><span class="en">On-premises vs cloud</span></h3>
+      <div class="zh"><p><b>本地部署（On-premises）</b>：服务器放在公司自己的机房里。全部自己买、自己管，控制力最强，前期花钱多。</p><p><b>云（Cloud）</b>：服务器租用 AWS、Azure 这类服务商的机房。按用量付费，扩容快，但流量要走互联网或专线（WAN）过去。</p><p>很多公司两者都用，叫<b>混合云</b>。考纲 1.2.f 只要求理解区别。</p></div>
+      <div class="en"><p><b>On-premises</b>: servers sit in the company's own server room. You buy and run everything yourself: most control, highest upfront cost.</p><p><b>Cloud</b>: servers rented from a provider such as AWS or Azure. Pay for what you use and scale fast, but traffic has to cross the internet or a private WAN link.</p><p>Many companies use both, called <b>hybrid cloud</b>. Objective 1.2.f only asks you to know the difference.</p></div>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：考纲对照和常考陷阱</span><span class="en">📘 Teacher notes: exam objectives and common traps</span></summary>
+    <div class="zh">
+      <table>
+        <tr><th>考纲</th><th>要点</th></tr>
+        <tr><td>1.1 网络组件的作用</td><td>路由器、二层/三层交换机、下一代防火墙和 IPS、AP、WLC（无线控制器）、终端、服务器、PoE。三层交换机 = 能用 SVI/路由口做路由的交换机，常放在汇聚层和核心层。</td></tr>
+        <tr><td>1.2.a 两层（折叠核心）</td><td>汇聚层 + 核心层合并。适合一栋楼 / 小园区。楼多了以后，汇聚块之间要全互联，链路数随楼数平方增长 → 该加核心层了（在 ① 里拖楼栋数、开关核心层看链路数）。</td></tr>
+        <tr><td>1.2.b 三层</td><td>接入 → 汇聚 → 核心。汇聚层是 L2/L3 边界；核心层要快、冗余，避免 ACL、包检查等耗 CPU 的功能。</td></tr>
+        <tr><td>1.2.c Spine-Leaf</td><td>每个 leaf 连接<b>每个</b> spine；leaf 之间不连，spine 之间不连；终端（服务器、防火墙、存储）只接 leaf。任意两个 leaf 之间路径长度相同（经过一个 spine），延迟可预测；多条等价路径（ECMP）。加 leaf 扩端口，加 spine 扩带宽。常与 Cisco ACI（SDN）一起出现。</td></tr>
+        <tr><td>1.2.e SOHO</td><td>一台"家用路由器"集成：路由器（NAT、DHCP）、交换机端口、无线 AP、防火墙，有时还有 DSL/Cable 调制解调器。</td></tr>
+        <tr><td>1.2.f 本地 vs 云</td><td>本地 = 自建自管（CapEx）；云 = 租用（OpEx）、弹性扩展；混合云。</td></tr>
+        <tr><td>拓扑形状</td><td>星型（n−1 条链路，中心单点故障）、全网状（n(n−1)/2 条）、部分网状、混合。全网状最可靠也最贵。</td></tr>
+      </table>
+      <p><b>常考陷阱</b>：① "哪一层接终端" → 接入层；② "哪一层是二三层分界、做 VLAN 间路由" → 汇聚层；③ "核心层应避免什么" → 复杂策略/慢速功能；④ "Spine-Leaf 里服务器接哪" → 只接 leaf；⑤ "leaf 能不能互连" → 不能；⑥ 折叠核心 = 汇聚和<b>核心</b>合并（不是接入和汇聚合并）。</p>
+      <p><b>动画的简化</b>：图中接入层到汇聚层的双上行链路都画成可用；真实网络里如果是二层上行，STP 会阻塞其中一条（除非用三层接入或 VSS/StackWise 等技术）。</p>
+    </div>
+    <div class="en">
+      <table>
+        <tr><th>Objective</th><th>Key points</th></tr>
+        <tr><td>1.1 Role of components</td><td>Routers, L2/L3 switches, next-gen firewalls and IPS, APs, WLCs (wireless LAN controllers), endpoints, servers, PoE. An L3 switch can route with SVIs/routed ports and usually sits at distribution and core.</td></tr>
+        <tr><td>1.2.a Two-tier (collapsed core)</td><td>Distribution and core merged. Fits one building / a small campus. With more buildings, distribution blocks must fully mesh and link count grows with the square of the building count → time for a core layer (drag the building slider in ① and toggle the core to watch the link count).</td></tr>
+        <tr><td>1.2.b Three-tier</td><td>Access → distribution → core. Distribution is the L2/L3 boundary; the core must be fast and redundant and avoid CPU-heavy features like ACLs and packet inspection.</td></tr>
+        <tr><td>1.2.c Spine-leaf</td><td>Every leaf connects to <b>every</b> spine; no leaf-to-leaf or spine-to-spine links; endpoints (servers, firewalls, storage) connect only to leaves. Every leaf-to-leaf path has the same length (one spine), so latency is predictable, with many equal-cost paths (ECMP). Add leaves for ports, spines for bandwidth. Often paired with Cisco ACI (SDN).</td></tr>
+        <tr><td>1.2.e SOHO</td><td>One "home router" combines a router (NAT, DHCP), switch ports, a wireless AP and a firewall, sometimes a DSL/cable modem too.</td></tr>
+        <tr><td>1.2.f On-prem vs cloud</td><td>On-prem = build and run it yourself (CapEx); cloud = rent it (OpEx), elastic scaling; hybrid cloud.</td></tr>
+        <tr><td>Topology shapes</td><td>Star (n−1 links, the center is a single point of failure), full mesh (n(n−1)/2 links), partial mesh, hybrid. Full mesh is the most reliable and the most expensive.</td></tr>
+      </table>
+      <p><b>Common traps</b>: ① "Which layer connects end devices?" → access. ② "Which layer is the L2/L3 boundary and does inter-VLAN routing?" → distribution. ③ "What should the core avoid?" → complex policies / slow features. ④ "Where do servers connect in spine-leaf?" → leaves only. ⑤ "Can leaves connect to each other?" → no. ⑥ Collapsed core = distribution merged with <b>core</b> (not access with distribution).</p>
+      <p><b>Simplification</b>: both access uplinks are drawn as usable. On a real Layer 2 uplink pair, STP would block one of them (unless you use routed access or VSS/StackWise-style technologies).</p>
+    </div>
+  </details>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG;
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const W = 1100, H = 580;
+const cv = $('cv'), ctx = cv.getContext('2d');
+
+// ---------- device type catalog ----------
+const TYPE = {
+  cloud:  { icon:'☁️', color:'#0284c7', name:['互联网','Internet'], role:['外部网络','Outside world'],
+            pts:[['"北边"：所有南北向流量的终点。','"North": where north-south traffic ends up.'],['企业通过边缘路由器 / 防火墙连到这里。','Enterprises reach it through an edge router / firewall.']] },
+  edge:   { icon:'🛡️', color:'#b91c1c', name:['边缘路由器 / 防火墙','Edge router / firewall'], role:['网络边界','Network edge'],
+            pts:[['内网和互联网（WAN）的分界线。','The boundary between the LAN and the internet (WAN).'],['做 NAT、默认路由、防火墙策略（NGFW / IPS 检查流量）。','Runs NAT, the default route and firewall policy (NGFW / IPS inspect traffic).'],['通常成对部署，避免单点故障。','Usually deployed in pairs to avoid a single point of failure.']], kw:'NAT · default route · NGFW · IPS' },
+  core:   { icon:'⚡', color:'#7c3aed', name:['核心交换机','Core switch'], role:['核心层 Core','Core layer'],
+            pts:[['网络的高速公路：连接所有汇聚块、数据中心和互联网出口。','The highway: links every distribution block, the data center and the internet edge.'],['只追求一件事：又快又稳地转发。','Only one goal: forward fast and reliably.'],['三层交换、高速链路、全冗余（成对部署）。','Layer 3, high-speed links, fully redundant (deployed in pairs).'],['避免耗 CPU 的功能：复杂 ACL、包检查、QoS 重新分类。','Avoid CPU-heavy features: complex ACLs, packet inspection, QoS re-classification.']], kw:'L3 · high speed · redundancy · fast convergence' },
+  dist:   { icon:'🔀', color:'#2563eb', name:['汇聚交换机','Distribution switch'], role:['汇聚层 Distribution','Distribution layer'],
+            pts:[['把一栋楼的接入交换机汇集起来，再连到核心。','Gathers a building\'s access switches and connects them to the core.'],['二层和三层的分界线：VLAN 的网关（SVI）就在这里，负责 VLAN 间路由。','The Layer 2 / Layer 3 boundary: VLAN gateways (SVIs) live here and do inter-VLAN routing.'],['做 FHRP（如 HSRP）网关备份、ACL 策略、路由汇总。','Runs FHRP (e.g. HSRP) gateway redundancy, ACL policy and route summarization.'],['成对部署，每台接入交换机连到两台汇聚交换机。','Deployed in pairs; every access switch uplinks to both.']], kw:'SVI · inter-VLAN routing · HSRP · ACL · summarization' },
+  cc:     { icon:'🔀', color:'#6d28d9', name:['折叠核心交换机','Collapsed core switch'], role:['核心 + 汇聚合一','Core + distribution in one'],
+            pts:[['两层架构里，汇聚层和核心层合并成这一层。','In two-tier designs, distribution and core are merged into this layer.'],['同时负责：VLAN 网关和 VLAN 间路由（汇聚的活）+ 连接出口和服务器的高速转发（核心的活）。','Does both jobs: VLAN gateways and inter-VLAN routing (distribution) plus fast forwarding to the edge and servers (core).'],['省掉一层设备，适合一栋楼或小园区。','Saves a whole layer of hardware; fits one building or a small campus.']], kw:'collapsed core · two-tier · SVI · HSRP' },
+  access: { icon:'🔌', color:'#0d9488', name:['接入交换机','Access switch'], role:['接入层 Access','Access layer'],
+            pts:[['终端设备（电脑、电话、AP、打印机）接入网络的地方。','Where end devices (PCs, phones, APs, printers) plug in.'],['端口多，常用 PoE 给 IP 电话和 AP 供电。','Lots of ports, often PoE to power IP phones and APs.'],['二层：划分 VLAN；安全功能在这里做：Port Security、DHCP Snooping、DAI。','Layer 2: assigns VLANs, and security lives here: port security, DHCP snooping, DAI.'],['QoS 的信任边界通常也在这里。','Usually the QoS trust boundary too.']], kw:'VLAN · PoE · port security · DHCP snooping · DAI · QoS marking' },
+  spine:  { icon:'🦴', color:'#7c3aed', name:['Spine 交换机','Spine switch'], role:['数据中心骨干','Data center backbone'],
+            pts:[['每台 spine 都连接每一台 leaf。','Every spine connects to every leaf.'],['spine 之间不互连；spine 上不接服务器。','Spines never connect to each other, and never to servers.'],['多加一台 spine = 每对 leaf 之间多一条等价路径（更多带宽，ECMP）。','Add a spine = one more equal-cost path between every leaf pair (more bandwidth, ECMP).']], kw:'every leaf ↔ every spine · ECMP · no spine-spine' },
+  leaf:   { icon:'🍃', color:'#059669', name:['Leaf 交换机','Leaf switch'], role:['数据中心接入','Data center access'],
+            pts:[['服务器、存储、防火墙都接在 leaf 上。','Servers, storage and firewalls all connect to leaves.'],['每台 leaf 连接每一台 spine；leaf 之间不互连。','Every leaf connects to every spine; leaves never connect to each other.'],['任意两台 leaf 之间永远只隔一台 spine → 延迟可预测。','Any two leaves are always exactly one spine apart → predictable latency.'],['多加一台 leaf = 多一批服务器端口。','Add a leaf = more server ports.']], kw:'leaf → spine → leaf · east-west' },
+  soho:   { icon:'📦', color:'#c2410c', name:['SOHO 路由器','SOHO router'], role:['一个盒子包办','All-in-one box'],
+            pts:[['家庭 / 小办公室用的"一体机"。','The all-in-one box for homes and small offices.'],['里面装着：路由器（NAT、DHCP）+ 交换机端口 + 无线 AP + 防火墙，有时还有调制解调器。','Inside: a router (NAT, DHCP) + switch ports + wireless AP + firewall, sometimes a modem too.'],['点上面的"拆开看"，看看它肚子里有什么。','Use "Open it up" above to see what\'s inside.']], kw:'NAT · DHCP · WiFi · firewall' },
+  modem:  { icon:'📟', color:'#a16207', name:['调制解调器','Modem'], role:['连接运营商线路','Talks to the ISP line'], pts:[['把运营商的线路（光纤 / DSL / Cable）信号转换成以太网。','Converts the ISP line (fiber / DSL / cable) into Ethernet.']] },
+  router: { icon:'🧭', color:'#b91c1c', name:['路由器功能','Router function'], role:['SOHO 内部','Inside the SOHO box'], pts:[['NAT：全家共用一个公网 IP 上网。','NAT: the whole household shares one public IP.'],['DHCP：自动给每台设备分配 IP。','DHCP: hands out IP addresses automatically.'],['防火墙：挡住外面主动打进来的连接。','Firewall: blocks unsolicited inbound connections.']] },
+  switch: { icon:'🔌', color:'#0d9488', name:['交换机端口','Switch ports'], role:['SOHO 内部','Inside the SOHO box'], pts:[['盒子背后那几个网口，就是一台小交换机。','The few ports on the back are a small switch.']] },
+  ap:     { icon:'📶', color:'#9333ea', name:['无线接入点 AP','Wireless AP'], role:['无线接入','Wireless access'], pts:[['让手机、笔记本用 Wi-Fi 接入网络。','Lets phones and laptops join over Wi-Fi.'],['企业里 AP 接在接入层，通常用 PoE 供电，由 WLC（无线控制器）统一管理。','In enterprises, APs hang off access switches, are PoE-powered and are managed by a WLC.']] },
+  pc:     { icon:'💻', color:'#475569', name:['终端','Endpoint'], role:['用户设备','User device'], pts:[['电脑、手机、打印机……网络存在的意义就是为它们服务。','PCs, phones, printers… the whole network exists to serve these.']] },
+  phone:  { icon:'☎️', color:'#475569', name:['IP 电话','IP phone'], role:['用户设备','User device'], pts:[['通常用 PoE 供电，放在语音 VLAN 里。','Usually PoE-powered, placed in the voice VLAN.']] },
+  printer:{ icon:'🖨️', color:'#475569', name:['打印机','Printer'], role:['用户设备','User device'], pts:[['常用静态 IP。','Often uses a static IP.']] },
+  server: { icon:'🗄️', color:'#334155', name:['服务器','Server'], role:['终端','Endpoint'], pts:[['提供服务（网页、文件、数据库）的终端。','An endpoint that provides services (web, files, databases).'],['在 Spine-Leaf 里只能接在 leaf 上。','In spine-leaf it connects only to leaves.']] },
+  hub:    { icon:'🔷', color:'#2563eb', name:['网络节点','Network node'], role:['拓扑示意','Topology node'], pts:[['可以是交换机、路由器或一个站点。','Could be a switch, a router or a whole site.']] },
+};
+const LINK = {
+  trunk: { color:'#0d9488', name:['802.1Q Trunk（二层上行）','802.1Q trunk (Layer 2 uplink)'], pts:[['接入层到汇聚层的上行链路，一根线跑多个 VLAN。','Access-to-distribution uplink carrying many VLANs on one cable.'],['双上行提供冗余；真实二层环境里 STP 会阻塞其中一条。','Dual uplinks give redundancy; on real Layer 2 links STP blocks one of them.']] },
+  routed:{ color:'#7c3aed', name:['三层路由链路','Layer 3 routed link'], pts:[['汇聚到核心、核心到核心之间通常是三层点对点链路，跑 OSPF。','Distribution-to-core and core-to-core links are usually Layer 3 point-to-point, running OSPF.'],['两条路径都能同时用（ECMP），不需要 STP 阻塞。','Both paths can be used at once (ECMP), no STP blocking.']] },
+  fabric:{ color:'#7c3aed', name:['Leaf-Spine 链路','Leaf-spine link'], pts:[['每个 leaf 到每个 spine 一条，全部同时转发（ECMP）。','One from every leaf to every spine, all forwarding at once (ECMP).']] },
+  mesh:  { color:'#dc2626', name:['汇聚块之间的全互联链路','Distribution-to-distribution mesh link'], pts:[['没有核心层时，每个汇聚块都要连到其他每个汇聚块。','Without a core, every distribution block must connect to every other block.'],['楼越多，这种线增长得越快（≈ 楼数²）。','The more buildings, the faster these multiply (≈ buildings²).']] },
+  host:  { color:'#94a3b8', name:['终端接入链路','Endpoint link'], pts:[['终端到接入交换机：一根线，一个 VLAN（access 口）。','Endpoint to access switch: one cable, one VLAN (access port).'],['终端只有一根线 → 这台接入交换机坏了，它就断网。','Endpoints have one cable → if that access switch dies, they\'re offline.']] },
+  wan:   { color:'#0284c7', name:['WAN / 互联网链路','WAN / internet link'], pts:[['连到运营商。','Connects to the service provider.']] },
+  wifi:  { color:'#9333ea', dash:[5,5], name:['Wi-Fi 无线','Wi-Fi'], pts:[['无线连接，没有网线。','A wireless connection, no cable.']] },
+  plain: { color:'#64748b', name:['链路','Link'], pts:[['两台设备之间的一条连接。','A connection between two devices.']] },
+};
+
+// ---------- state ----------
+let tab = 'three', G = null;
+let opt = { nb:3, core:true, ns:2, nl:4, open:false, shape:'star', nn:6 };
+let fault = false, broken = new Set(), selected = null, flow = null, flowPath = null, flowT = 0;
+
+function edgeKey(a,b){ return a < b ? a+'~'+b : b+'~'+a; }
+function ctrlPt(e){
+  if (e.kind !== 'mesh') return null;
+  const A = G.nodes[e.a], B = G.nodes[e.b], d = Math.abs(B.x - A.x);
+  return { x:(A.x+B.x)/2, y:Math.min(A.y,B.y) - 18 - d*0.42 };
+}
+function edgeAt(e, t, fromA){
+  const A = G.nodes[fromA ? e.a : e.b], B = G.nodes[fromA ? e.b : e.a], c = ctrlPt(e);
+  if (!c) return { x:A.x + (B.x-A.x)*t, y:A.y + (B.y-A.y)*t };
+  const u = 1 - t; return { x:u*u*A.x + 2*u*t*c.x + t*t*B.x, y:u*u*A.y + 2*u*t*c.y + t*t*B.y };
+}
+function findEdge(a,b){ const k = edgeKey(a,b); return G.edges.find(e => e.key === k); }
+function mk(){ return { nodes:{}, edges:[], tiers:[], boxes:[], flows:[] }; }
+function N(g,id,type,x,y,label,size){ g.nodes[id] = {id,type,x,y,label:label||id,size:size||1}; }
+function E(g,a,b,kind){ g.edges.push({a,b,kind,key:edgeKey(a,b)}); }
+
+// ---------- builders ----------
+function buildThree(){
+  const g = mk(), n = opt.nb, bw = 940/n, s = Math.min(1, 3.4/n + 0.15);
+  g.tiers = [[['核心层','CORE'],140],[['汇聚层','DISTRIBUTION'],285],[['接入层','ACCESS'],415]];
+  N(g,'net','cloud',90,60,['互联网','Internet']); N(g,'edge','edge',260,60,['边缘','Edge']); E(g,'net','edge','wan');
+  if (opt.core){ N(g,'C1','core',W/2-90,140,'Core-1'); N(g,'C2','core',W/2+90,140,'Core-2'); E(g,'C1','C2','routed'); E(g,'edge','C1','routed'); E(g,'edge','C2','routed'); }
+  for (let i=0;i<n;i++){
+    const cx = 140 + bw*(i+.5), dx = bw*0.22, b = i+1;
+    g.boxes.push({x:cx-bw/2+6, w:bw-12, y:245, h:310, label:L(`${b} 号楼`,`Building ${b}`)});
+    N(g,`D${b}a`,'dist',cx-dx,285,`D${b}a`,s); N(g,`D${b}b`,'dist',cx+dx,285,`D${b}b`,s); E(g,`D${b}a`,`D${b}b`,'routed');
+    N(g,`A${b}1`,'access',cx-dx,415,`A${b}-1`,s); N(g,`A${b}2`,'access',cx+dx,415,`A${b}-2`,s);
+    ['1','2'].forEach(k => { E(g,`A${b}${k}`,`D${b}a`,'trunk'); E(g,`A${b}${k}`,`D${b}b`,'trunk'); });
+    N(g,`P${b}1`,'pc',cx-dx,520,`PC${b}-1`,s); N(g,`P${b}2`,'pc',cx+dx,520,`PC${b}-2`,s);
+    E(g,`P${b}1`,`A${b}1`,'host'); E(g,`P${b}2`,`A${b}2`,'host');
+    if (opt.core){ ['a','b'].forEach(k => { E(g,`D${b}${k}`,'C1','routed'); E(g,`D${b}${k}`,'C2','routed'); }); }
+  }
+  if (!opt.core){
+    E(g,'edge','D1a','routed'); E(g,'edge','D1b','routed');
+    for (let i=1;i<=n;i++) for (let j=i+1;j<=n;j++) ['a','b'].forEach(x => ['a','b'].forEach(y => E(g,`D${i}${x}`,`D${j}${y}`,'mesh')));
+  }
+  g.flows = [
+    { id:'same', label:['同楼互访','Same building'], a:'P11', b:'P12', dir:'ew' },
+    { id:'cross', label:['跨楼互访','Across buildings'], a:'P11', b:`P${n}2`, dir:'ew' },
+    { id:'net', label:['上网','To the internet'], a:'P11', b:'net', dir:'ns' },
+  ];
+  return g;
+}
+function buildTwo(){
+  const g = mk();
+  g.tiers = [[['核心层（含汇聚）','CORE + DISTRIBUTION'],190],[['接入层','ACCESS'],350]];
+  N(g,'net','cloud',300,60,['互联网','Internet']); N(g,'edge','edge',550,60,['边缘','Edge']); E(g,'net','edge','wan');
+  N(g,'CC1','cc',430,190,'CC-1'); N(g,'CC2','cc',670,190,'CC-2'); E(g,'CC1','CC2','routed');
+  E(g,'edge','CC1','routed'); E(g,'edge','CC2','routed');
+  N(g,'SRV','server',880,190,['服务器','Server']); E(g,'SRV','CC1','routed'); E(g,'SRV','CC2','routed');
+  g.boxes.push({x:160, w:780, y:150, h:400, label:L('一栋楼 / 小园区','One building / small campus')});
+  const ends = [['pc','💻 PC'],['ap','AP'],['phone',['电话','Phone']],['printer',['打印机','Printer']]];
+  for (let i=0;i<4;i++){
+    const x = 250 + i*200;
+    N(g,`A${i+1}`,'access',x,350,`A-${i+1}`); E(g,`A${i+1}`,'CC1','trunk'); E(g,`A${i+1}`,'CC2','trunk');
+    N(g,`E${i+1}`,ends[i][0],x,480,ends[i][1]); E(g,`E${i+1}`,`A${i+1}`,'host');
+  }
+  N(g,'LAP','pc',250+200-70,545,['笔记本','Laptop']); E(g,'LAP','E2','wifi');
+  g.flows = [
+    { id:'srv', label:['访问服务器','Reach the server'], a:'E1', b:'SRV', dir:'ns' },
+    { id:'ee', label:['电脑 → 打印机','PC → printer'], a:'E1', b:'E4', dir:'ew' },
+    { id:'net', label:['笔记本上网','Laptop to internet'], a:'LAP', b:'net', dir:'ns' },
+  ];
+  return g;
+}
+function buildSpine(){
+  const g = mk(), S = opt.ns, Lf = opt.nl;
+  g.tiers = [[['Spine 层','SPINE'],140],[['Leaf 层','LEAF'],330]];
+  g.boxes.push({x:110, w:960, y:95, h:470, label:L('数据中心','Data center')});
+  for (let i=0;i<S;i++) N(g,`S${i+1}`,'spine',140 + 900*(i+.5)/S,140,`Spine-${i+1}`);
+  for (let j=0;j<Lf;j++){
+    const x = 140 + 900*(j+.5)/Lf;
+    N(g,`L${j+1}`,'leaf',x,330,`Leaf-${j+1}`);
+    for (let i=0;i<S;i++) E(g,`L${j+1}`,`S${i+1}`,'fabric');
+    const off = Math.min(48, 900/Lf*0.25);
+    N(g,`V${j+1}a`,'server',x-off,480,`Srv${j+1}a`,0.85); N(g,`V${j+1}b`,'server',x+off,480,`Srv${j+1}b`,0.85);
+    E(g,`V${j+1}a`,`L${j+1}`,'host'); E(g,`V${j+1}b`,`L${j+1}`,'host');
+  }
+  g.flows = [
+    { id:'rand', label:['随机两台服务器（东西向）','Random server pair (east-west)'], rand:true, dir:'ew' },
+    { id:'far', label:['最远的两台','The farthest pair'], a:'V1a', b:`V${Lf}b`, dir:'ew' },
+  ];
+  return g;
+}
+function buildSoho(){
+  const g = mk();
+  N(g,'net','cloud',550,60,['互联网','Internet']);
+  if (!opt.open){
+    N(g,'box','soho',550,240,['SOHO 路由器','SOHO router'],1.25); E(g,'net','box','wan');
+    [['LAP','pc',300,430,['笔记本','Laptop'],'wifi'],['PH','phone',460,450,['手机','Phone'],'wifi'],['PC','pc',640,450,'PC','host'],['PR','printer',800,430,['打印机','Printer'],'host']]
+      .forEach(([id,t,x,y,l,k]) => { N(g,id,t,x,y,l); E(g,id,'box',k); });
+  } else {
+    g.boxes.push({x:330, w:440, y:120, h:270, label:L('SOHO 路由器（拆开后）','SOHO router (opened up)')});
+    N(g,'MD','modem',550,160,['调制解调器','Modem']); E(g,'net','MD','wan');
+    N(g,'RT','router',550,250,['路由器+防火墙','Router + firewall']); E(g,'MD','RT','plain');
+    N(g,'SW','switch',680,340,['交换机端口','Switch ports']); E(g,'RT','SW','plain');
+    N(g,'AP','ap',420,340,'Wi-Fi AP'); E(g,'RT','AP','plain');
+    [['LAP','pc',300,470,['笔记本','Laptop'],'AP','wifi'],['PH','phone',460,490,['手机','Phone'],'AP','wifi'],['PC','pc',640,490,'PC','SW','host'],['PR','printer',800,470,['打印机','Printer'],'SW','host']]
+      .forEach(([id,t,x,y,l,to,k]) => { N(g,id,t,x,y,l); E(g,id,to,k); });
+  }
+  g.flows = [
+    { id:'ph', label:['手机上网','Phone to internet'], a:'PH', b:'net', dir:'ns' },
+    { id:'pr', label:['笔记本 → 打印机','Laptop → printer'], a:'LAP', b:'PR', dir:'ew' },
+  ];
+  return g;
+}
+function buildShape(){
+  const g = mk(), n = opt.nn, cx = W/2, cy = 300, r = 200;
+  const ids = [];
+  for (let i=0;i<n;i++){ const a = -Math.PI/2 + i*2*Math.PI/n; const id = `N${i+1}`; N(g,id,'hub',cx + r*Math.cos(a), cy + r*Math.sin(a), L(`站点 ${i+1}`,`Site ${i+1}`)); ids.push(id); }
+  if (opt.shape === 'star'){ N(g,'HUB','hub',cx,cy,L('中心','Center'),1.2); ids.forEach(id => E(g,id,'HUB','plain')); }
+  else if (opt.shape === 'full'){ for (let i=0;i<n;i++) for (let j=i+1;j<n;j++) E(g,ids[i],ids[j],'plain'); }
+  else { for (let i=0;i<n;i++) E(g,ids[i],ids[(i+1)%n],'plain'); for (let i=0;i<n;i+=2) E(g,ids[i],ids[(i+Math.floor(n/2))%n],'plain'); }
+  g.flows = [{ id:'opp', label:['站点 1 → 对面站点','Site 1 → opposite site'], a:'N1', b:`N${1+Math.floor(n/2)}`, dir:'ew' }];
+  return g;
+}
+function rebuild(){
+  G = tab === 'three' ? buildThree() : tab === 'two' ? buildTwo() : tab === 'spine' ? buildSpine() : tab === 'soho' ? buildSoho() : buildShape();
+  broken = new Set([...broken].filter(k => G.nodes[k] || G.edges.some(e => e.key === k)));
+  if (flow){ const f = G.flows.find(x => x.id === flow.id); flow = f ? (f.rand ? flow : f) : null; }
+  if (flow && flow.rand && !(G.nodes[flow.a] && G.nodes[flow.b])) flow = null;
+  if (selected && !(G.nodes[selected] || G.edges.some(e => e.key === selected))) selected = null;
+  computeFlow(); renderAll();
+}
+
+// ---------- graph logic ----------
+function neighbors(id){
+  if (broken.has(id)) return [];
+  const out = [];
+  G.edges.forEach(e => { if (broken.has(e.key)) return; const o = e.a === id ? e.b : e.b === id ? e.a : null; if (o && !broken.has(o)) out.push(o); });
+  return out;
+}
+function bfs(a, b, shuffle){
+  if (broken.has(a) || broken.has(b)) return null;
+  const prev = {[a]:null}, q = [a];
+  while (q.length){
+    const u = q.shift(); if (u === b) break;
+    let ns = neighbors(u); if (shuffle) ns = ns.sort(() => Math.random() - .5);
+    ns.forEach(v => { if (!(v in prev)){ prev[v] = u; q.push(v); } });
+  }
+  if (!(b in prev)) return null;
+  const p = []; for (let x = b; x !== null; x = prev[x]) p.unshift(x); return p;
+}
+function components(){
+  const seen = {}, comps = [];
+  Object.keys(G.nodes).forEach(id => {
+    if (seen[id] || broken.has(id)) return;
+    const c = [], q = [id]; seen[id] = 1;
+    while (q.length){ const u = q.shift(); c.push(u); neighbors(u).forEach(v => { if (!seen[v]){ seen[v] = 1; q.push(v); } }); }
+    comps.push(c);
+  });
+  comps.sort((a,b) => b.length - a.length); return comps;
+}
+function isolated(){
+  if (!broken.size) return new Set();
+  const comps = components(); const main = new Set(comps[0] || []);
+  return new Set(Object.keys(G.nodes).filter(id => !main.has(id) && !broken.has(id)));
+}
+function computeFlow(){
+  if (!flow){ flowPath = null; return; }
+  if (flow.rand && !flow.a){
+    const srv = Object.keys(G.nodes).filter(id => G.nodes[id].type === 'server');
+    let a = srv[Math.floor(Math.random()*srv.length)], b;
+    do { b = srv[Math.floor(Math.random()*srv.length)]; } while (G.nodes[a] && b && edgeLeaf(a) === edgeLeaf(b) && srv.length > 2);
+    flow = {...flow, a, b};
+  }
+  flowPath = bfs(flow.a, flow.b, tab === 'spine'); flowT = 0;
+}
+function edgeLeaf(s){ const e = G.edges.find(e => e.a === s || e.b === s); return e ? (e.a === s ? e.b : e.a) : null; }
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,w,h,r) : ctx.rect(x,y,w,h); }
+function text(s,x,y,size=13,color='#1f2937',align='center',weight='600'){
+  ctx.font = `${weight} ${size}px -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function nodeBox(n){ const s = n.size, w = 86*s, h = 46*s; return {w,h}; }
+function onPath(key){
+  if (!flowPath) return false;
+  for (let i=0;i<flowPath.length-1;i++) if (edgeKey(flowPath[i],flowPath[i+1]) === key) return true;
+  return false;
+}
+function draw(t){
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, sc = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0); ctx.clearRect(0,0,W,H);
+  // tiers
+  G.tiers.forEach(([lab,y]) => {
+    ctx.fillStyle = 'rgba(20,20,20,.045)'; ctx.fillRect(0,y-38,W,76);
+    text(TX(lab), 14, y-28, 11.5, '#3A3A3A', 'left', '800');
+  });
+  G.boxes.forEach(b => {
+    ctx.save(); ctx.setLineDash([6,5]); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5; rr(b.x,b.y,b.w,b.h,14); ctx.stroke(); ctx.restore();
+    text(b.label, b.x + b.w/2, b.y + b.h - 12, 12, '#94a3b8', 'center', '700');
+  });
+  const iso = isolated();
+  // edges
+  G.edges.forEach(e => {
+    const A = G.nodes[e.a], B = G.nodes[e.b], k = LINK[e.kind] || LINK.plain;
+    const br = broken.has(e.key), hot = onPath(e.key), sel = selected === e.key;
+    ctx.save();
+    if (k.dash) ctx.setLineDash(k.dash);
+    ctx.strokeStyle = br ? '#fca5a5' : hot ? (flow.dir === 'ns' ? '#f97316' : '#141414') : k.color;
+    ctx.globalAlpha = br ? .9 : hot ? 1 : (flowPath ? .28 : (e.kind === 'mesh' ? .55 : .7));
+    ctx.lineWidth = hot ? 5 : sel ? 4 : (e.kind === 'host' ? 1.6 : 2.4);
+    const c = ctrlPt(e); ctx.beginPath(); ctx.moveTo(A.x,A.y); c ? ctx.quadraticCurveTo(c.x,c.y,B.x,B.y) : ctx.lineTo(B.x,B.y); ctx.stroke(); ctx.restore();
+    if (br){ const m = edgeAt(e,.5,true); text('✖', m.x, m.y, 16, '#dc2626'); }
+  });
+  // flow dots
+  if (flowPath && flowPath.length > 1){
+    const pts = [];
+    for (let i=0;i<flowPath.length-1;i++){ const e = findEdge(flowPath[i], flowPath[i+1]), fa = e.a === flowPath[i]; for (let k=0;k<16;k++) pts.push(edgeAt(e, k/16, fa)); }
+    pts.push(G.nodes[flowPath[flowPath.length-1]]);
+    const segs = []; let tot = 0;
+    for (let i=0;i<pts.length-1;i++){ const d = Math.hypot(pts[i+1].x-pts[i].x, pts[i+1].y-pts[i].y); segs.push(d); tot += d; }
+    for (let k=0;k<4;k++){
+      let dist = ((t*260 + k*tot/4) % tot), i = 0;
+      while (i < segs.length-1 && dist > segs[i]){ dist -= segs[i]; i++; }
+      const f = segs[i] ? dist/segs[i] : 0, x = pts[i].x + (pts[i+1].x-pts[i].x)*f, y = pts[i].y + (pts[i+1].y-pts[i].y)*f;
+      ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fillStyle = flow.dir === 'ns' ? '#f97316' : '#141414'; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+  // nodes
+  Object.values(G.nodes).forEach(n => {
+    const T = TYPE[n.type], {w,h} = nodeBox(n), br = broken.has(n.id), is = iso.has(n.id), inP = flowPath && flowPath.includes(n.id);
+    ctx.save();
+    if (flowPath && !inP && !br) ctx.globalAlpha = .55;
+    rr(n.x-w/2, n.y-h/2, w, h, 10);
+    ctx.fillStyle = br ? '#fee2e2' : is ? '#fff7ed' : '#fff'; ctx.fill();
+    ctx.lineWidth = selected === n.id ? 3.5 : inP ? 3 : 2; ctx.strokeStyle = br ? '#dc2626' : is ? '#f97316' : inP ? (flow.dir === 'ns' ? '#f97316' : '#141414') : T.color; ctx.stroke();
+    text(T.icon, n.x, n.y - h*0.16, 17*n.size);
+    const lab = TX(n.label); text(lab, n.x, n.y + h*0.27, Math.max(9.5, 11.5*n.size), br ? '#991b1b' : '#1f2937', 'center', '700');
+    if (br) text('✖', n.x + w/2 - 6, n.y - h/2 + 6, 14, '#dc2626');
+    if (is) text(L('断网','offline'), n.x, n.y - h/2 - 9, 11, '#ea580c', 'center', '800');
+    ctx.restore();
+  });
+}
+
+// ---------- panels ----------
+function infoHTML(){
+  if (!selected){
+    return `<h3>👆 ${L('点一台设备或一条线','Click a device or a link')}</h3><p style="font-size:14px;color:#6b7280">${L('这里会告诉你它在架构里负责什么、考试会怎么问。','You\'ll see what it does in the architecture and how the exam asks about it.')}</p>`;
+  }
+  const n = G.nodes[selected];
+  if (n){
+    const T = TYPE[n.type];
+    return `<h4>${T.icon} ${TX(T.name)} <span style="color:#6b7280;font-weight:500;font-size:14px">· ${TX(n.label)}</span></h4><span class="role">${TX(T.role)}</span>
+      <ul>${T.pts.map(p => `<li>${TX(p)}</li>`).join('')}</ul>${T.kw ? `<div class="kw">${L('考试关键词','Exam keywords')}: <code>${T.kw}</code></div>` : ''}`;
+  }
+  const e = G.edges.find(e => e.key === selected); if (!e) return '';
+  const K = LINK[e.kind] || LINK.plain;
+  return `<h4>〰️ ${TX(K.name)}</h4><span class="role">${TX(G.nodes[e.a].label)} ↔ ${TX(G.nodes[e.b].label)}</span><ul>${K.pts.map(p => `<li>${TX(p)}</li>`).join('')}</ul>`;
+}
+function stat(k,v){ return `<div><small>${k}</small><b>${v}</b></div>`; }
+function statsHTML(){
+  const nodes = Object.values(G.nodes), cnt = t => nodes.filter(n => t.includes(n.type)).length;
+  const links = G.edges.filter(e => !['host','wifi','wan'].includes(e.kind)).length;
+  let s = '';
+  if (tab === 'three'){
+    const n = opt.nb, mesh = G.edges.filter(e => e.kind === 'mesh').length;
+    const upl = G.edges.filter(e => e.kind === 'routed' && (e.a.startsWith('C') || e.b.startsWith('C')) && !(e.a.startsWith('C') && e.b.startsWith('C'))).length;
+    s = stat(L('楼栋（汇聚块）','Buildings (dist. blocks)'), n) + stat(L('交换机总数','Switches'), cnt(['core','dist','access']))
+      + stat(L('汇聚块之间的互联线','Block-to-block links'), opt.core ? `${upl} <small style="display:inline">${L('（全部接到核心）','(all to the core)')}</small>` : `<span style="color:#dc2626">${mesh}</span>`)
+      + stat(L('如果不用核心 / 用核心','Without core / with core'), `${2*n*(n-1)} / ${4*n}`);
+  } else if (tab === 'two'){
+    s = stat(L('层数','Layers'), 2) + stat(L('交换机','Switches'), cnt(['cc','access'])) + stat(L('交换机间链路','Switch links'), links) + stat(L('接入交换机上行','Uplinks per access switch'), 2);
+  } else if (tab === 'spine'){
+    s = stat('Spine', opt.ns) + stat('Leaf', opt.nl) + stat(L('Leaf-Spine 链路（= S × L）','Leaf-spine links (= S × L)'), opt.ns*opt.nl) + stat(L('任意两台 leaf 间的等价路径','Equal-cost paths between leaves'), opt.ns);
+  } else if (tab === 'soho'){
+    s = stat(L('物理设备','Physical boxes'), 1) + stat(L('里面装的功能','Functions inside'), opt.open ? 4 : '?') + stat(L('有线设备','Wired devices'), 2) + stat(L('无线设备','Wireless devices'), 2);
+  } else {
+    const n = opt.nn, e = G.edges.length;
+    const f = opt.shape === 'star' ? 'n − 1' : opt.shape === 'full' ? 'n(n−1)/2' : L('介于两者之间','in between');
+    s = stat(L('站点数 n','Sites n'), n) + stat(L('链路数','Links'), e) + stat(L('公式','Formula'), f) + stat(L('单点故障','Single point of failure'), opt.shape === 'star' ? L('中心节点','the center') : L('没有','none'));
+  }
+  return s;
+}
+function pathHTML(){
+  if (!flow) return `<span style="color:#6b7280">${L('点上面的蓝色流量按钮，看数据怎么走。','Press a traffic button above to see the path.')}</span>`;
+  if (!flowPath) return `<b style="color:#dc2626">${L('❌ 不通！路径上的设备或链路坏了，而且没有备用路线。','❌ No path! Something on the way is broken and there\'s no backup route.')}</b>`;
+  const hops = flowPath.map(id => { const n = G.nodes[id]; return `<span class="hop" style="background:${TYPE[n.type].color}">${TX(n.label)}</span>`; }).join(' → ');
+  const dev = flowPath.length - 2;
+  return `<div>${flow.dir === 'ns' ? L('🧭 南北向流量','🧭 North-south traffic') : L('↔️ 东西向流量','↔️ East-west traffic')} · ${L(`中间经过 ${dev} 台网络设备`,`${dev} network devices in between`)}</div>${hops}`;
+}
+function narr(){
+  const el = $('narr'); let m, c = '';
+  const iso = isolated();
+  if (flow && !flowPath){ m = L('❌ 这条路走不通了。看看哪个环节没有备份？','❌ This path is dead. Which piece had no backup?'); c = 'warn'; }
+  else if (broken.size && iso.size){ m = L(`⚠️ 有 ${iso.size} 台设备断网了（橙色）。通常是终端：它们只有一根线接到一台接入交换机。`,`⚠️ ${iso.size} devices are offline (orange). Usually endpoints: they have a single cable to one access switch.`); c = 'warn'; }
+  else if (broken.size){ m = L('✅ 坏了东西，但流量自动绕路了——这就是成对部署、双上行的意义：冗余。','✅ Something broke, but traffic simply took another path. That\'s why we deploy in pairs with dual uplinks: redundancy.'); c = 'ok'; }
+  else if (tab === 'three') m = opt.core
+    ? L('三层架构：每栋楼是一个"汇聚块"，所有汇聚块都接到核心层。再加一栋楼，只要把它接到核心上。试试关掉核心层，把楼栋数拉到 8。','Three-tier: each building is a "distribution block", and every block plugs into the core. A new building just connects to the core. Try turning the core off and sliding to 8 buildings.')
+    : L(`没有核心层：${opt.nb} 栋楼的汇聚块必须两两互连，红线有 ${2*opt.nb*(opt.nb-1)} 条！楼越多越乱，这就是需要核心层的原因。`,`No core: the ${opt.nb} distribution blocks must all interconnect: ${2*opt.nb*(opt.nb-1)} red links! More buildings, more chaos. That's why a core layer exists.`);
+  else if (tab === 'two') m = L('两层架构（折叠核心）：一栋楼不需要单独的核心层，把汇聚层和核心层合成一层，省钱又够用。','Two-tier (collapsed core): one building doesn\'t need a separate core, so distribution and core merge into one layer: cheaper and good enough.');
+  else if (tab === 'spine') m = L(`Spine-Leaf：每个 leaf 连每个 spine，所以任意两台服务器之间永远是 leaf → spine → leaf。现在有 ${opt.ns} 条等价路径，多加 spine 就多一条。`,`Spine-leaf: every leaf connects to every spine, so any two servers are always leaf → spine → leaf. There are ${opt.ns} equal-cost paths now; each extra spine adds one.`);
+  else if (tab === 'soho') m = opt.open
+    ? L('拆开后：一个盒子里其实藏着调制解调器、路由器（NAT/DHCP/防火墙）、交换机和无线 AP。','Opened up: one box actually hides a modem, a router (NAT/DHCP/firewall), a switch and a wireless AP.')
+    : L('家里和小办公室：一个 SOHO 路由器就是整个网络。点"拆开看"。','Home and small office: one SOHO router is the whole network. Press "Open it up".');
+  else m = opt.shape === 'star' ? L('星型：所有站点都连到中心。线最少，但中心一坏全断——试试打开故障模式点中心。','Star: every site connects to the center. Fewest links, but if the center fails everything is cut off. Turn on fault mode and click the center.')
+    : opt.shape === 'full' ? L(`全网状：每个站点都和其他所有站点直连，${opt.nn} 个站点要 ${opt.nn*(opt.nn-1)/2} 条线。最可靠，也最贵。`,`Full mesh: every site links directly to every other. ${opt.nn} sites need ${opt.nn*(opt.nn-1)/2} links. Most reliable, most expensive.`)
+    : L('部分网状：只在重要的站点之间多拉几条线，在成本和可靠性之间折中。','Partial mesh: extra links only between important sites, a compromise between cost and reliability.');
+  el.textContent = m; el.className = 'narr ' + c;
+}
+function legend(){
+  const items = tab === 'three' ? ['trunk','routed', ...(opt.core ? [] : ['mesh']),'host'] : tab === 'two' ? ['trunk','routed','host','wifi'] : tab === 'spine' ? ['fabric','host'] : tab === 'soho' ? ['wan','plain','host','wifi'] : ['plain'];
+  $('legend').innerHTML = items.map(k => `<span><i style="background:${LINK[k].color}${LINK[k].dash ? ';background:repeating-linear-gradient(90deg,'+LINK[k].color+' 0 5px,transparent 5px 10px)' : ''}"></i>${TX(LINK[k].name)}</span>`).join('')
+    + `<span><i style="background:#141414"></i>${L('东西向流量','East-west traffic')}</span><span><i style="background:#f97316"></i>${L('南北向流量','North-south traffic')}</span>`;
+}
+function controls(){
+  let h = '';
+  if (tab === 'three') h += `<div class="ctl"><label>${L('楼栋数','Buildings')}: <b>${opt.nb}</b></label><input type="range" min="2" max="8" value="${opt.nb}" data-o="nb"></div>
+    <div class="ctl"><label>${L('核心层','Core layer')}</label><div class="seg"><button data-core="1" class="${opt.core?'sel':''}">${L('有','On')}</button><button data-core="0" class="${!opt.core?'sel':''}">${L('没有','Off')}</button></div></div>`;
+  if (tab === 'spine') h += `<div class="ctl"><label>Spine: <b>${opt.ns}</b></label><input type="range" min="2" max="4" value="${opt.ns}" data-o="ns"></div>
+    <div class="ctl"><label>Leaf: <b>${opt.nl}</b></label><input type="range" min="2" max="6" value="${opt.nl}" data-o="nl"></div>`;
+  if (tab === 'soho') h += `<div class="ctl"><label>${L('SOHO 路由器','SOHO router')}</label><div class="seg"><button data-open="0" class="${!opt.open?'sel':''}">${L('合起来','Closed')}</button><button data-open="1" class="${opt.open?'sel':''}">${L('拆开看','Open it up')}</button></div></div>`;
+  if (tab === 'shape') h += `<div class="ctl"><label>${L('形状','Shape')}</label><div class="seg">${[['star',L('星型','Star')],['full',L('全网状','Full mesh')],['partial',L('部分网状','Partial mesh')]].map(([v,l]) => `<button data-shape="${v}" class="${opt.shape===v?'sel':''}">${l}</button>`).join('')}</div></div>
+    <div class="ctl"><label>${L('站点数','Sites')}: <b>${opt.nn}</b></label><input type="range" min="3" max="10" value="${opt.nn}" data-o="nn"></div>`;
+  h += `<div class="ctl"><label>${L('看流量','Show traffic')}</label><div style="display:flex;gap:6px;flex-wrap:wrap">${G.flows.map(f => `<button class="b flow ${flow && flow.id===f.id?'sel':''}" data-flow="${f.id}">${TX(f.label)}</button>`).join('')}</div></div>
+    <div class="ctl"><label>${L('故障','Faults')}</label><div style="display:flex;gap:6px"><button class="b fault ${fault?'sel':''}" id="faultBtn">🔧 ${L('故障模式','Fault mode')}${fault ? ' ON' : ''}</button><button class="b" id="fixAll">${L('全部修好','Fix all')}${broken.size ? ` (${broken.size})` : ''}</button></div></div>`;
+  $('ctlArea').innerHTML = h;
+  $('ctlArea').querySelectorAll('input[data-o]').forEach(i => i.oninput = () => { opt[i.dataset.o] = +i.value; rebuild(); });
+  $('ctlArea').querySelectorAll('[data-core]').forEach(b => b.onclick = () => { opt.core = b.dataset.core === '1'; rebuild(); });
+  $('ctlArea').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { opt.open = b.dataset.open === '1'; broken.clear(); rebuild(); });
+  $('ctlArea').querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { opt.shape = b.dataset.shape; broken.clear(); rebuild(); });
+  $('ctlArea').querySelectorAll('[data-flow]').forEach(b => b.onclick = () => {
+    const f = G.flows.find(x => x.id === b.dataset.flow);
+    if (flow && flow.id === f.id && !f.rand) flow = null; else flow = f.rand ? {...f} : f;
+    computeFlow(); renderAll();
+  });
+  $('faultBtn').onclick = () => { fault = !fault; renderAll(); };
+  $('fixAll').onclick = () => { broken.clear(); computeFlow(); renderAll(); };
+}
+function renderAll(){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('sel', t.dataset.t === tab));
+  controls(); narr(); legend();
+  $('info').innerHTML = infoHTML(); $('stats').innerHTML = statsHTML(); $('path').innerHTML = pathHTML();
+  document.title = L('LAN 架构实验室 · CCNA 互动实验室','LAN Architecture Lab · CCNA Interactive Lab');
+}
+
+// ---------- interaction ----------
+function hit(mx, my){
+  for (const n of Object.values(G.nodes)){ const {w,h} = nodeBox(n); if (Math.abs(mx-n.x) <= w/2 && Math.abs(my-n.y) <= h/2) return n.id; }
+  let best = null, bd = 9;
+  G.edges.forEach(e => {
+    for (let k=0;k<=40;k++){ const p = edgeAt(e, k/40, true), d = Math.hypot(mx-p.x, my-p.y); if (d < bd){ bd = d; best = e.key; } }
+  });
+  return best;
+}
+cv.addEventListener('click', ev => {
+  const r = cv.getBoundingClientRect(), mx = (ev.clientX - r.left) * W / r.width, my = (ev.clientY - r.top) * H / r.height;
+  const k = hit(mx, my); if (!k) return;
+  selected = k;
+  if (fault && !(G.nodes[k] && ['cloud'].includes(G.nodes[k].type))){ broken.has(k) ? broken.delete(k) : broken.add(k); computeFlow(); }
+  renderAll();
+});
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { tab = t.dataset.t; flow = null; selected = null; broken.clear(); rebuild(); });
+
+let t0 = performance.now();
+function loop(){ draw((performance.now() - t0)/1000); requestAnimationFrame(loop); }
+window.addEventListener('resize', () => draw((performance.now()-t0)/1000));
+initLang(() => rebuild());
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCNA 互动实验室 · CCNA Interactive Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* VOICE: newspaper graphics desk. IDEA: the exam blueprint as a front page.
+     PICTURE: one bar, split by exam weight, inked where a lab exists.
+     COLOUR: white, ink #141414, signal red #C8321C for gaps. TYPE: Inter Tight / Inter / Noto Sans SC.
+     LAYOUT: masthead, headline finding + bar, three-column brief, one table per domain. */
+  :root{--ink:#141414;--muted:#5C5C5C;--line:#E2E2E2;--paper:#F6F6F4;--red:#C8321C;--green:#0B7A3E;
+    --sans:"Inter","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--head:"Inter Tight","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+  a{color:var(--ink)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px 72px}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:20px 0;border-bottom:3px solid var(--ink)}
+  .brand{font:800 20px var(--head);text-decoration:none}
+  .date{margin-left:auto;font-size:14px;color:var(--muted)}
+  .lang{display:inline-flex;border:1px solid var(--ink)}
+  .lang button{font:600 13px var(--sans);padding:10px 13px;border:0;background:#fff;color:var(--ink);cursor:pointer;min-height:40px}
+  .lang button.sel{background:var(--ink);color:#fff}
+  .hero{padding:44px 0 36px;border-bottom:1px solid var(--line)}
+  h1{font:800 clamp(30px,4.6vw,48px)/1.08 var(--head);letter-spacing:-.01em;margin:0 0 14px;max-width:920px;text-wrap:balance}
+  h1 em{font-style:normal;color:var(--red)}
+  .deck{font-size:18px;color:#3F3F3F;margin:0 0 30px;max-width:740px}
+  .bar{display:flex;gap:3px;height:92px}
+  .seg{position:relative;background:#ECECEA;overflow:hidden;text-decoration:none;display:block}
+  .seg i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+  .seg b{position:absolute;left:10px;top:8px;font:800 22px var(--head);color:#fff;mix-blend-mode:difference}
+  .seg:hover{outline:2px solid var(--red);outline-offset:2px}
+  .labels{display:flex;gap:3px;margin-top:10px}
+  .labels div{font-size:14px;line-height:1.3;padding-right:6px;overflow-wrap:anywhere}
+  .labels small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  .labels .gap{color:var(--red)}
+  .key{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px;font-size:13.5px;color:var(--muted)}
+  .key span{display:inline-flex;align-items:center;gap:7px} .key i{width:14px;height:14px;display:inline-block}
+  .brief{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+  .brief>div{padding:24px 24px 24px 0}
+  .brief>div+div{padding-left:24px;border-left:1px solid var(--line)}
+  .kicker{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+  .kicker.red{color:var(--red)}
+  .big{font:800 34px/1.1 var(--head)}
+  .mid{font:700 22px/1.25 var(--head);text-decoration:none;display:block}
+  a.mid:hover{color:var(--red)}
+  .brief p{margin:8px 0 0;font-size:15px;color:#444}
+  .domain{margin-top:40px}
+  .dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+  .dh h2{margin:0;font:800 26px var(--head)}
+  .dh span{font-size:15px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th{text-align:left;font-weight:500;font-size:13px;color:var(--muted);padding:10px 12px 8px 0}
+  td{border-top:1px solid var(--line);padding:12px 12px 12px 0;vertical-align:top}
+  td.n{font-weight:600;width:30%}
+  td.n a{text-decoration:none;border-bottom:1px solid #BDBDBD}
+  td.n a:hover{color:var(--red);border-color:var(--red)}
+  td.n.off{color:#8A8A8A;font-weight:500}
+  td.d{color:#444}
+  td.s,th.s{text-align:right;white-space:nowrap;padding-right:0}
+  td.s{font-size:14px;font-weight:600}
+  .s-q{color:var(--green)} .s-l{color:var(--red)} .s-x{color:#8A8A8A;font-weight:500}
+  footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+  :focus-visible{outline:2px solid var(--red);outline-offset:2px}
+  @media (max-width:760px){.brief{grid-template-columns:1fr}.brief>div,.brief>div+div{padding:20px 0;border-left:0}.brief>div+div{border-top:1px solid var(--line)}}
+  @media (max-width:600px){.wrap{padding:0 16px 56px}.date{margin-left:0;width:100%;order:3}.bar{height:64px}.seg b{font-size:15px;left:5px}.labels div{font-size:12px}.labels small{display:none}.labels .ln{display:none}.labels div{text-align:center;padding:0}td.d,th.d{display:none}td.n{width:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html"><span class="zh">CCNA 互动实验室</span><span class="en">CCNA Interactive Lab</span></a>
+    <span class="date" id="date"></span>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </header>
+
+  <section class="hero">
+    <h1 id="headline"></h1>
+    <p class="deck"><span class="zh">按 Cisco CCNA 200-301 六大模块的考试占比加权计算。条越宽，这一块考得越多；涂黑的部分，是已经有实验可以动手玩的。点一块直接跳到那个模块。</span><span class="en">Weighted by the exam share of the six CCNA 200-301 domains. The wider a block, the more of the exam it covers; the inked part already has hands-on labs. Click a block to jump to that domain.</span></p>
+    <div class="bar" id="bar" role="img"></div>
+    <div class="labels" id="labels"></div>
+    <div class="key"><span><i style="background:var(--ink)"></i><span class="zh">已有实验</span><span class="en">Has labs</span></span><span><i style="background:#ECECEA"></i><span class="zh">还没做</span><span class="en">Not built yet</span></span><span style="color:var(--red)"><span class="zh">红字 = 整块空白</span><span class="en">Red = nothing built yet</span></span></div>
+  </section>
+
+  <section class="brief" id="brief"></section>
+  <div id="domains"></div>
+
+  <footer><span class="zh">按 Cisco CCNA 200-301 v1.1 考纲整理。互动实验配一个"慢镜头"页（深色），一个看机制，一个看每个包。</span><span class="en">Organized by the Cisco CCNA 200-301 v1.1 blueprint. Each interactive lab pairs with a dark "slow-mo" page: one shows the mechanism, the other every packet.</span></footer>
+</div>
+<script>
+{
+// Add a topic: put an object in the module's "topics" list. Set href when the page is live; set q (e.g. '7/10') once its quiz is done.
+const MODULES = [
+  { n:1, w:20, zh:'网络基础', en:'Network Fundamentals', topics:[
+    { zh:'LAN 架构', en:'LAN architecture', dzh:'三层、两层、Spine-Leaf、SOHO、拓扑形状：点设备、看流量、弄坏它', den:'Three-tier, two-tier, spine-leaf, SOHO, topology shapes: click, trace, break', href:'topics/lan-architecture.html' },
+    { zh:'园区网数据流向', en:'Campus data flow', dzh:'慢镜头：每一跳 MAC、VLAN 标签、TTL 怎么变', den:'Slow-mo: how MACs, VLAN tags and TTL change at every hop', href:'topics/lan-flow.html' },
+    { zh:'WAN 架构', en:'WAN architecture', dzh:'专线 / Metro Ethernet / MPLS / VPN、WAN 拓扑、冗余接入、E-Line/E-LAN/E-Tree', den:'Leased line / Metro Ethernet / MPLS / VPN, WAN topologies, redundant access, E-Line/E-LAN/E-Tree', href:'topics/wan-architecture.html' },
+    { zh:'数据包穿越 WAN', en:'WAN packet flow', dzh:'慢镜头：MPLS 标签压入/交换/弹出、IPsec 封装、远程 VPN 穿越 NAT、Q-in-Q', den:'Slow-mo: MPLS push/swap/pop, IPsec encapsulation, remote VPN through NAT, Q-in-Q', href:'topics/wan-flow.html' },
+    { zh:'子网划分', en:'Subnetting', dzh:'块大小法，一眼看出网络/广播/可用范围', den:'The block-size method: spot network, broadcast and host range fast' },
+    { zh:'TCP vs UDP', en:'TCP vs UDP', dzh:'三次握手、确认和重传 vs "发了就不管"', den:'Three-way handshake, ACKs and retransmits vs. fire-and-forget' },
+    { zh:'交换机 MAC 学习', en:'Switch MAC learning', dzh:'交换机怎么记住谁在哪个口', den:'How a switch learns which device is on which port' },
+  ]},
+  { n:2, w:20, zh:'网络接入', en:'Network Access', topics:[
+    { zh:'STP 生成树实验室', en:'STP Lab', dzh:'改 priority / 带宽看根桥和阻塞口怎么变、随机出题判断端口角色、802.1D vs RSTP 计时器、PortFast 和各种 Guard', den:'Move the root and blocked ports, random port-role quizzes, 802.1D vs RSTP timers, PortFast and the Guards', href:'topics/stp.html' },
+    { zh:'BPDU 慢镜头', en:'BPDU slow-mo', dzh:'开机选举、Proposal/Agreement 握手、根口断了 + TC、私接交换机被 BPDU Guard 关掉', den:'Boot-up election, Proposal/Agreement, root port failure + TC, a rogue switch vs BPDU Guard', href:'topics/stp-flow.html' },
+    { zh:'CDP / LLDP 邻居发现', en:'CDP / LLDP discovery', dzh:'在 Cisco 设备上敲 show cdp / lldp neighbors、看 holdtime 倒数、关接口收发、多厂商、偷听者', den:'show cdp / lldp neighbors on Cisco gear, holdtime countdown, per-port send/receive, mixed vendors, an eavesdropper', href:'topics/cdp-lldp.html', q:'3/3' },
+    { zh:'CDP / LLDP 慢镜头', en:'CDP / LLDP slow-mo', dzh:'名片里的 TLV 逐个拆开、组播 MAC、holdtime 倒计时 vs LLDP 告别帧', den:'Every TLV unpacked, multicast MACs, holdtime countdown vs the LLDP goodbye frame', href:'topics/cdp-lldp-flow.html', q:'3/3' },
+    { zh:'VLAN 与 Trunk 实验室', en:'VLAN & Trunk Lab', dzh:'两台交换机 + 单臂路由 / 三层交换机：改 access / trunk / native / allowed，8 种故障（含 🎲 随机故障）、DTP 谈判表、802.1Q 标签放大镜', den:'Two switches + router on a stick / L3 switch: change access, trunk, native and allowed lists, 8 faults (incl. 🎲 random), DTP table, 802.1Q tag up close', href:'topics/vlan.html' },
+    { zh:'VLAN / 802.1Q 慢镜头', en:'VLAN / 802.1Q slow-mo', dzh:'标签怎么插进去又摘掉、广播出不了 VLAN、单臂路由换 VID、native 不一致串 VLAN、语音 VLAN', den:'How tags are inserted and stripped, broadcasts staying in a VLAN, a router swapping VIDs, native mismatch leaks, the voice VLAN', href:'topics/vlan-flow.html' },
+    { zh:'EtherChannel', en:'EtherChannel', dzh:'多条线捆成一条', den:'Bundling several links into one' },
+    { zh:'无线架构', en:'Wireless architecture', dzh:'自治 AP / 轻量 AP + WLC / FlexConnect / Meraki、8 种 AP 模式、LAG、WLC GUI 建 WLAN', den:'Autonomous / lightweight + WLC / FlexConnect / Meraki, 8 AP modes, LAG, building a WLAN in the WLC GUI', href:'topics/wireless-architecture.html' },
+    { zh:'CAPWAP 数据包慢镜头', en:'CAPWAP packet flow', dzh:'AP 加入 WLC、集中交换、FlexConnect 断网照常打印、漫游 IP 不变', den:'AP joins the WLC, central switching, FlexConnect surviving a WAN outage, roaming', href:'topics/wireless-flow.html' },
+  ]},
+  { n:3, w:25, zh:'IP 连通性', en:'IP Connectivity', topics:[
+    { zh:'路由查表', en:'Routing table lookup', dzh:'最长前缀匹配和管理距离 AD', den:'Longest prefix match and administrative distance' },
+    { zh:'OSPF 实验室', en:'OSPF Lab', dzh:'邻居排障（随机故障考你）、DR/BDR 不抢占、cost 与最短路径', den:'Adjacency troubleshooting (random-fault quiz), non-preemptive DR/BDR, cost & shortest path', href:'topics/ospf.html', q:'7/10' },
+    { zh:'OSPF 邻居建立慢镜头', en:'OSPF adjacency slow-mo', dzh:'Hello/DBD/LSR/LSU/LSAck 逐包拆开，MTU 卡死、LSA 洪泛', den:'Hello/DBD/LSR/LSU/LSAck unpacked, MTU deadlock, LSA flooding', href:'topics/ospf-flow.html', q:'7/10' },
+    { zh:'HSRP 网关备份', en:'HSRP failover', dzh:'主网关挂了，备用怎么接管', den:'How the standby gateway takes over' },
+  ]},
+  { n:4, w:10, zh:'IP 服务', en:'IP Services', topics:[
+    { zh:'QoS 交通指挥官', en:'QoS Traffic Cop', dzh:'堵车时让视频通话先走', den:'Let the video call go first in a traffic jam', href:'topics/qos.html' },
+    { zh:'NAT / PAT', en:'NAT / PAT', dzh:'很多私网地址共用一个公网地址', den:'Many private addresses sharing one public address' },
+    { zh:'DHCP DORA', en:'DHCP DORA', dzh:'新电脑怎么自动拿到 IP', den:'How a new computer gets an IP automatically' },
+    { zh:'FTP vs TFTP', en:'FTP vs TFTP', dzh:'登录 + 两条连接 vs 一块一块传：传文件大比拼', den:'Login + two connections vs. one block at a time: a file transfer race', href:'topics/ftp-tftp.html' },
+    { zh:'FTP / TFTP 数据包慢镜头', en:'FTP / TFTP packet flow', dzh:'控制连接、数据连接、主动 vs 被动，每个包的头部逐层拆开', den:'Control and data connections, active vs. passive, every header unpacked', href:'topics/ftp-tftp-flow.html' },
+    { zh:'DNS 解析', en:'DNS resolution', dzh:'网址怎么变成 IP 地址', den:'How a name becomes an IP address' },
+  ]},
+  { n:5, w:15, zh:'安全基础', en:'Security Fundamentals', topics:[
+    { zh:'ARP 欺骗 vs DAI', en:'ARP spoofing vs DAI', dzh:'中间人攻击是怎么被挡住的', den:'How a man-in-the-middle attack gets stopped' },
+    { zh:'伪造 DHCP vs Snooping', en:'Rogue DHCP vs snooping', dzh:'冒牌 DHCP 服务器被拦下', den:'Blocking a fake DHCP server' },
+    { zh:'Port Security', en:'Port Security', dzh:'protect / restrict / shutdown 三种违规处理', den:'The protect / restrict / shutdown violation modes' },
+    { zh:'ACL 匹配顺序', en:'ACL matching order', dzh:'从上往下，匹配即停，最后隐式拒绝', den:'Top-down, first match wins, implicit deny at the end' },
+  ]},
+  { n:6, w:10, zh:'自动化与可编程性', en:'Automation & Programmability', topics:[
+    { zh:'传统网络 vs SDN', en:'Traditional vs SDN', dzh:'控制平面集中到控制器', den:'Moving the control plane to a controller' },
+    { zh:'REST API 与 JSON', en:'REST APIs & JSON', dzh:'程序怎么和网络设备对话', den:'How programs talk to network devices' },
+  ]},
+];
+// What to do first today (teach → practice → confirm): the newest lab whose quiz is still owed.
+const TODAY = { href:'topics/vlan.html', zh:'VLAN 实验室：🎲 随机故障 + 测验', en:'VLAN lab: 🎲 random fault + quiz', pzh:'新页面刚上线。先玩 3 个随机故障，再做页面底部的测验，专门复测 native 子接口和 allowed add 这两个薄弱点。', pen:'New page just went live. Solve 3 random faults, then take the quiz at the bottom; it re-tests your two weak spots, native subinterfaces and allowed add.' };
+const RETIRE = new Date('2027-02-02T00:00:00');
+
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const $ = id => document.getElementById(id);
+
+function stats(){
+  const ds = MODULES.map(m => { const live = m.topics.filter(t => t.href).length; return { ...m, live, total:m.topics.length, cov:live / m.topics.length }; });
+  const coverage = ds.reduce((a, d) => a + d.w * d.cov, 0);
+  const all = ds.flatMap(d => d.topics), live = all.filter(t => t.href);
+  const owed = live.filter(t => !t.q).length, tested = live.filter(t => t.q).length;
+  const blank = ds.filter(d => d.live === 0).sort((a, b) => b.w - a.w)[0];
+  const gap = ds.slice().sort((a, b) => b.w * (1 - b.cov) - a.w * (1 - a.cov))[0];
+  return { ds, coverage, all:all.length, live:live.length, owed, tested, blank, gap };
+}
+function render(){
+  const S = stats();
+  const days = Math.max(0, Math.ceil((RETIRE - new Date()) / 864e5));
+  const today = new Date();
+  $('date').textContent = L(`${today.getFullYear()} 年 ${today.getMonth()+1} 月 ${today.getDate()} 日 · 距 v1.1 考纲退役 ${days} 天`, `${today.toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })} · ${days} days until blueprint v1.1 retires`);
+  const pct = Math.round(S.coverage);
+  $('headline').innerHTML = S.blank
+    ? L(`实验已经覆盖约 ${pct}% 的考试分量，<em>${esc(S.blank.zh)}的 ${S.blank.w}% 还是空白</em>`, `Labs now cover about ${pct}% of the exam, <em>but ${esc(S.blank.en)} (${S.blank.w}%) is still blank</em>`)
+    : L(`实验已经覆盖约 ${pct}% 的考试分量`, `Labs now cover about ${pct}% of the exam`);
+  $('bar').setAttribute('aria-label', L(`六大模块考试占比与实验覆盖，总覆盖约 ${pct}%`, `Exam weight and lab coverage of the six domains, about ${pct}% overall`));
+  $('bar').innerHTML = S.ds.map(d => `<a class="seg" href="#d${d.n}" style="flex:${d.w} 1 0" title="${esc(L(d.zh, d.en))}: ${d.live}/${d.total}"><i style="width:${Math.round(d.cov*100)}%"></i><b>${d.w}%</b></a>`).join('');
+  $('labels').innerHTML = S.ds.map(d => `<div style="flex:${d.w} 1 0" class="${d.live ? '' : 'gap'}">D${d.n}<span class="ln"> ${esc(L(d.zh, d.en))}</span><small>${L(`${d.live} / ${d.total} 个实验`, `${d.live} / ${d.total} labs`)}</small></div>`).join('');
+  const g = S.gap, gNext = g.topics.find(t => !t.href);
+  $('brief').innerHTML = `
+    <div><div class="kicker red">${L('今天先做','Do this first today')}</div><a class="mid" href="${TODAY.href}">${esc(L(TODAY.zh, TODAY.en))} →</a><p>${esc(L(TODAY.pzh, TODAY.pen))}</p></div>
+    <div><div class="kicker">${L('测验欠账','Quizzes owed')}</div><div class="big">${S.owed}</div><p>${L(`${S.live} 个已上线的实验里，只有 ${S.tested} 个测过。教完要练，练完才算会。`, `Of ${S.live} live labs, only ${S.tested} have been quizzed. Taught isn't learned until it's practised.`)}</p></div>
+    <div><div class="kicker">${L('按分量算，最大的空白','Biggest gap by exam weight')}</div><div class="mid">D${g.n} ${esc(L(g.zh, g.en))}</div><p>${L(`占考试 ${g.w}%，目前 ${g.live} / ${g.total} 个实验。`, `${g.w}% of the exam, ${g.live} / ${g.total} labs so far.`)}${gNext ? L(`可以从「${esc(gNext.zh)}」开始。`, ` Start with "${esc(gNext.en)}".`) : ''}</p></div>`;
+  $('domains').innerHTML = S.ds.map(d => `
+    <section class="domain" id="d${d.n}">
+      <div class="dh"><h2>D${d.n} ${esc(L(d.zh, d.en))}</h2><span>${L(`考试占比 ${d.w}% · 已上线 ${d.live} / ${d.total}`, `${d.w}% of the exam · ${d.live} / ${d.total} live`)}</span></div>
+      <table><thead><tr><th>${L('实验','Lab')}</th><th class="d">${L('你会看到什么','What you\'ll see')}</th><th class="s">${L('状态','Status')}</th></tr></thead><tbody>
+      ${d.topics.map(t => `<tr>
+        <td class="n ${t.href ? '' : 'off'}">${t.href ? `<a href="${t.href}">${esc(L(t.zh, t.en))}</a>` : esc(L(t.zh, t.en))}</td>
+        <td class="d">${esc(L(t.dzh, t.den))}</td>
+        <td class="s ${t.q ? 's-q' : t.href ? 's-l' : 's-x'}">${t.q ? L(`已测 ${t.q}`, `Quizzed ${t.q}`) : t.href ? L('已上线 · 待测验', 'Live · quiz owed') : L('制作中', 'Coming soon')}</td></tr>`).join('')}
+      </tbody></table>
+    </section>`).join('');
+  document.title = L('CCNA 互动实验室','CCNA Interactive Lab');
+}
+let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+const apply = () => { document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG)); render(); };
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+apply();
+}
+</script>
+</body>
+</html>

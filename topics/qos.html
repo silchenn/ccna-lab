@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QoS 交通指挥官 · QoS Traffic Cop</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--video:#ef4444;--web:#3b82f6;--dl:#d97706;--good:#16a34a;--accent:#141414}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Roboto,sans-serif;line-height:1.55}
+  .wrap{max-width:1120px;margin:0 auto;padding:16px 16px 48px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:14px}
+  .topbar a{color:var(--accent);text-decoration:none;font-weight:600}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+  .lang button{border:none;background:none;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+  .lang button.sel{background:var(--accent);color:#fff}
+  h1{font-size:26px;margin:4px 0 4px}
+  .sub{color:var(--muted);margin:0 0 16px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin-bottom:12px}
+  .qos-toggle{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+  .switch{position:relative;width:76px;height:38px;border-radius:999px;background:#d1d5db;border:none;cursor:pointer;transition:.25s;padding:0}
+  .switch::after{content:"";position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.25s}
+  .switch.on{background:var(--good)} .switch.on::after{left:42px}
+  .qos-state{min-width:70px}
+  .ctl{display:flex;flex-direction:column;gap:2px;font-size:14px}
+  .ctl label{color:var(--muted)} .ctl b{color:var(--ink)}
+  input[type=range]{width:170px;accent-color:var(--accent)}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+  button.b{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+  button.b:hover{background:#f3f4f6}
+  button.b.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .narr{font-size:16px;font-weight:600;padding:10px 14px;border-radius:10px;margin-bottom:10px;background:#F2F2F0;color:#141414;min-height:46px;display:flex;align-items:center;transition:background .3s,color .3s}
+  .narr.warn{background:#fef2f2;color:#991b1b} .narr.ok{background:#ecfdf5;color:#065f46}
+  canvas{width:100%;display:block;border-radius:12px;background:#fbfcfe;border:1px solid var(--line)}
+  .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:14px}
+  @media (max-width:820px){.grid{grid-template-columns:1fr}}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .st{border-radius:10px;padding:10px;border:1px solid var(--line)}
+  .st h4{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:6px}
+  .dot{width:12px;height:12px;border-radius:4px;display:inline-block}
+  .st .row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);gap:6px}
+  .st .row b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .meter{margin-top:12px}
+  .meter .lbl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px;gap:8px}
+  .bar{height:14px;background:#eef0f4;border-radius:999px;position:relative}
+  .bar i{display:block;height:100%;border-radius:999px;transition:width .3s,background .3s}
+  .bar .cap{position:absolute;top:-3px;bottom:-3px;width:2px;background:#111}
+  .vc{display:flex;gap:14px;align-items:center}
+  .screen{width:130px;height:96px;border-radius:10px;background:linear-gradient(135deg,#bfdbfe,#D6D6D2);display:flex;align-items:center;justify-content:center;font-size:52px;position:relative;overflow:hidden;flex-shrink:0;border:3px solid #1f2937;transition:filter .3s}
+  .screen.mid{filter:blur(1.2px) saturate(.7)} .screen.bad{filter:blur(3px) grayscale(1)}
+  .screen .ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;background:rgba(0,0,0,.45)}
+  .vstate{font-size:22px;font-weight:800}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+  @media (max-width:560px){.steps{grid-template-columns:repeat(2,1fr)}}
+  .step{border:2px solid var(--line);border-radius:10px;padding:8px;font-size:13px;transition:.2s;background:#fff}
+  .step .n{font-weight:800;font-size:15px}
+  .step.lit{border-color:var(--accent);background:#F2F2F0;transform:translateY(-2px)}
+  .step.off{opacity:.38}
+  .fifo-note{font-size:13px;color:var(--muted);margin-top:6px}
+  h3{margin:2px 0 8px;font-size:17px}
+  .learn{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:820px){.learn{grid-template-columns:1fr}}
+  .learn p,.learn li{font-size:14.5px} .learn ol{padding-left:20px;margin:6px 0}
+  details{margin-top:14px} summary{cursor:pointer;font-weight:700}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+  td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{background:#f9fafb}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:8px 2px 0;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:5px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">QoS 交通指挥官</span><span class="en">QoS Traffic Cop</span></h1>
+  <p class="sub">
+    <span class="zh">网络出口就像一条窄路。数据包太多时就会堵车。<b>QoS（服务质量）</b>就是路口的交警：认出谁最着急，让它先走。</span>
+    <span class="en">A network's exit to the internet is like a narrow road. When too many packets show up, there's a traffic jam. <b>QoS (Quality of Service)</b> is the traffic cop: it spots who is in the biggest hurry and lets them go first.</span>
+  </p>
+
+  <div class="card controls">
+    <div class="qos-toggle">QoS <button class="switch" id="qosBtn" aria-label="QoS"></button><span class="qos-state" id="qosState"></span></div>
+    <div class="ctl">
+      <label><span class="zh">📦 小刚下载的流量（制造堵车）：</span><span class="en">📦 Sam's download traffic (makes the jam): </span><b id="dlVal">6</b> <span class="zh">包/秒</span><span class="en">packets/s</span></label>
+      <input type="range" id="dl" min="0" max="10" step="1" value="6">
+    </div>
+    <div class="ctl">
+      <label><span class="zh">🛣️ 出口宽度（带宽）：</span><span class="en">🛣️ Exit width (bandwidth): </span><b id="bwVal">6</b> <span class="zh">包/秒</span><span class="en">packets/s</span></label>
+      <input type="range" id="bw" min="3" max="14" step="1" value="6">
+    </div>
+    <div class="btns">
+      <button class="b" id="pause"></button>
+      <button class="b" id="reset"><span class="zh">↺ 重来</span><span class="en">↺ Restart</span></button>
+      <button class="b sp" data-s="0.5"><span class="zh">慢速</span><span class="en">Slow</span></button>
+      <button class="b sp sel" data-s="1"><span class="zh">正常</span><span class="en">Normal</span></button>
+      <button class="b sp" data-s="2"><span class="zh">快进</span><span class="en">Fast</span></button>
+    </div>
+  </div>
+
+  <div class="narr" id="narr"></div>
+
+  <div class="card" style="padding:8px">
+    <canvas id="cv"></canvas>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--video)"></i><span class="zh">视频通话的包（最着急）</span><span class="en">Video call packets (most urgent)</span></span>
+      <span><i class="dot" style="background:var(--web)"></i><span class="zh">刷网页的包（普通）</span><span class="en">Web browsing packets (normal)</span></span>
+      <span><i class="dot" style="background:var(--dl)"></i><span class="zh">下载文件的包（不着急）</span><span class="en">File download packets (not in a hurry)</span></span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>📊 <span class="zh">实时成绩单</span><span class="en">Live scoreboard</span> <span style="font-size:12px;color:var(--muted);font-weight:500"><span class="zh">（开关 QoS 后重新计数）</span><span class="en">(resets when you flip QoS)</span></span></h3>
+      <div class="stats" id="stats"></div>
+      <div class="meter">
+        <div class="lbl"><span><span class="zh">想走的包 vs 出口能放行的包</span><span class="en">Packets that want to leave vs. what the exit can handle</span></span><span id="loadTxt"></span></div>
+        <div class="bar"><i id="loadBar"></i><span class="cap" id="capMark"></span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>📹 <span class="zh">小明的视频通话</span><span class="en">Max's video call</span></h3>
+      <div class="vc">
+        <div class="screen" id="screen"><span id="face">🙂</span><div class="ov" id="ov"><span class="zh">⏳ 卡住了…</span><span class="en">⏳ Frozen…</span></div></div>
+        <div><div class="vstate" id="vstate"></div><div style="font-size:14px;color:var(--muted)" id="vdesc"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>🧠 <span class="zh">打开 QoS 后，路由器做的 4 件事（正在做的那一步会亮）</span><span class="en">The 4 jobs a router does with QoS on (the active step lights up)</span></h3>
+    <div class="steps">
+      <div class="step" id="s1"><div class="n"><span class="zh">① 分类</span><span class="en">① Classify</span></div><span class="zh">认出这个包是谁的：视频？网页？下载？</span><span class="en">Figure out what each packet is: video? web? download?</span></div>
+      <div class="step" id="s2"><div class="n"><span class="zh">② 贴标签</span><span class="en">② Mark</span></div><span class="zh">给包贴上"VIP / 普通 / 慢"的标签，后面的设备一看就懂。</span><span class="en">Stick a "VIP / Normal / Slow" label on it so every device down the line knows at a glance.</span></div>
+      <div class="step" id="s3"><div class="n"><span class="zh">③ 分车道排队</span><span class="en">③ Queue by lane</span></div><span class="zh">不同标签进不同的队。车道满了，后来的包就被扔掉（丢包）。</span><span class="en">Each label gets its own line. When a lane is full, newcomers get thrown away (packet loss).</span></div>
+      <div class="step" id="s4"><div class="n"><span class="zh">④ 调度放行</span><span class="en">④ Schedule</span></div><span class="zh">VIP 车道有包就先放；剩下的按 2:1 轮流放普通和慢车道。</span><span class="en">Anything in the VIP lane goes first. After that, Normal and Slow take turns 2:1.</span></div>
+    </div>
+    <div class="fifo-note" id="fifoNote"><span class="zh">QoS 现在是关闭的：路由器不看包是谁的，只做一件事——先来先走，队满了就把新来的扔掉。打开上面的开关试试。</span><span class="en">QoS is OFF: the router doesn't care what a packet is. It just lets them out in arrival order and throws away newcomers when the line is full. Flip the switch above to try QoS.</span></div>
+  </div>
+
+  <div class="learn">
+    <div class="card">
+      <h3>🚑 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <div class="zh"><p>QoS <b>不会让路变宽</b>，网速不会变快。它只决定：<b>堵车的时候谁先走，排不下的时候先放弃谁。</b></p><p>就像救护车走应急车道：路还是那条路，但最着急的不用跟大货车一起排队。</p></div>
+      <div class="en"><p>QoS <b>does not make the road wider</b>, so your internet doesn't get faster. It only decides <b>who goes first in a jam, and who gets dropped when there's no room.</b></p><p>Think of an ambulance using the emergency lane: same road, but the most urgent vehicle doesn't have to wait behind the trucks.</p></div>
+    </div>
+    <div class="card">
+      <h3>🤔 <span class="zh">为什么视频通话最着急？</span><span class="en">Why is the video call the most urgent?</span></h3>
+      <div class="zh"><p><b>视频/语音怕"等"</b>：晚到 1 秒的画面已经没用了，只能卡住或跳过。</p><p><b>下载怕"丢"，但不怕等</b>：慢几秒没人注意到；丢了的包电脑会自动重新要一次。</p><p>所以交警让视频先走、让下载多等一会儿，大家都能接受。</p></div>
+      <div class="en"><p><b>Video and voice hate waiting.</b> A frame that arrives a second late is useless, so the call freezes or skips.</p><p><b>Downloads don't mind waiting.</b> A few seconds slower and nobody notices; if a packet is lost, the computer just asks for it again.</p><p>So the cop lets video go first and makes downloads wait a bit, and everyone is happy.</p></div>
+    </div>
+    <div class="card">
+      <h3>🧪 <span class="zh">动手做 3 个小实验</span><span class="en">Try these 3 experiments</span></h3>
+      <ol class="zh">
+        <li>QoS <b>关闭</b>，把下载流量拉到 8 以上：看排队区和小明的视频。</li>
+        <li>打开 <b>QoS</b>：视频包去哪条车道了？现在被丢掉的大多是谁的包？</li>
+        <li>把<b>出口宽度</b>拉到 14：不堵车时，开不开 QoS 还有区别吗？为什么？</li>
+      </ol>
+      <ol class="en">
+        <li>With QoS <b>OFF</b>, push download traffic to 8 or more. Watch the queue and Max's video.</li>
+        <li>Turn <b>QoS ON</b>. Which lane do the video packets use? Whose packets get dropped now?</li>
+        <li>Set the <b>exit width</b> to 14. With no jam, does QoS still make a difference? Why?</li>
+      </ol>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：这些动画对应的真实术语（CCNA 层面）</span><span class="en">📘 Teacher notes: the real terms behind the animation (CCNA level)</span></summary>
+    <table class="zh">
+      <tr><th>动画里</th><th>真实网络里</th></tr>
+      <tr><td>出口太窄、排队</td><td><b>拥塞（Congestion）</b>：入方向速率大于出接口速率（如 1G 局域网 → 100M 广域网），包在出接口的队列里等待。只在拥塞时 QoS 的排队机制才起作用。</td></tr>
+      <tr><td>一条队，先来先走</td><td><b>FIFO</b>：默认队列。满了以后新来的包被丢掉 = <b>尾丢弃（Tail Drop）</b>。</td></tr>
+      <tr><td>① 分类</td><td><b>Classification</b>：按 ACL、端口号、NBAR（应用识别）等判断流量类型。</td></tr>
+      <tr><td>② 贴标签</td><td><b>Marking</b>：在 IP 头写 <b>DSCP</b>（如语音 EF = 46，视频常用 AF41，普通流量 BE/默认 = 0），或在 802.1Q 帧头写 <b>CoS</b>（0–7）。标记的信任起点叫 <b>Trust Boundary</b>（通常在接入交换机/IP 电话）。</td></tr>
+      <tr><td>VIP 车道永远先走</td><td><b>LLQ（低延迟队列）</b>：严格优先队列，但设有带宽上限，防止它饿死其他队列。</td></tr>
+      <tr><td>普通/慢车道 2:1 轮流</td><td><b>CBWFQ</b>：按类分配带宽比例，类似加权轮询（Weighted Round Robin）。</td></tr>
+      <tr><td>车道满了就丢</td><td>Tail Drop；更聪明的做法是 <b>WRED</b>：队列快满时提前随机丢一些低优先级 TCP 包，让发送端主动减速，避免 TCP 全局同步。</td></tr>
+      <tr><td>（未画出）</td><td><b>Policing</b>（超速直接丢/降级）vs <b>Shaping</b>（超速先缓存再慢慢发）；语音的经典指标：单向延迟 ≤ 150 ms、抖动 ≤ 30 ms、丢包 ≤ 1%。</td></tr>
+    </table>
+    <table class="en">
+      <tr><th>In the animation</th><th>In a real network</th></tr>
+      <tr><td>Narrow exit, packets waiting</td><td><b>Congestion</b>: traffic arrives faster than the egress interface can send it (e.g. 1 Gbps LAN → 100 Mbps WAN), so packets wait in the egress queue. QoS queuing only matters during congestion.</td></tr>
+      <tr><td>One line, first come first served</td><td><b>FIFO</b>: the default queue. When it's full, new arrivals are discarded = <b>tail drop</b>.</td></tr>
+      <tr><td>① Classify</td><td><b>Classification</b>: identify traffic by ACL, port number, NBAR (application recognition), etc.</td></tr>
+      <tr><td>② Mark</td><td><b>Marking</b>: set <b>DSCP</b> in the IP header (voice EF = 46, video often AF41, default/BE = 0), or <b>CoS</b> (0–7) in the 802.1Q tag. Where markings start being trusted is the <b>trust boundary</b> (usually the access switch or IP phone).</td></tr>
+      <tr><td>VIP lane always goes first</td><td><b>LLQ (Low Latency Queuing)</b>: a strict priority queue, but policed to a bandwidth limit so it can't starve the other queues.</td></tr>
+      <tr><td>Normal/Slow take turns 2:1</td><td><b>CBWFQ</b>: each class gets a guaranteed share of bandwidth, similar to weighted round robin.</td></tr>
+      <tr><td>Full lane → drop</td><td>Tail drop. A smarter option is <b>WRED</b>: as a queue fills, randomly drop some lower-priority TCP packets early so senders slow down, avoiding TCP global synchronization.</td></tr>
+      <tr><td>(not shown)</td><td><b>Policing</b> (excess traffic is dropped or re-marked) vs <b>shaping</b> (excess is buffered and sent later). Classic voice targets: one-way delay ≤ 150 ms, jitter ≤ 30 ms, loss ≤ 1%.</td></tr>
+    </table>
+    <p style="font-size:13px;color:var(--muted)"><span class="zh">动画做了简化：时间放慢了很多（真实网络里是毫秒级），交换机只做转发，分类和标记都放在路由器上演示。</span><span class="en">Simplifications: time is slowed down a lot (real networks work in milliseconds), the switch only forwards, and classification/marking are shown on the router for clarity.</span></p>
+  </details>
+</div>
+
+<script>
+// ---- shared language handling (same pattern on every page of the site) ----
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG;
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => {
+    LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply();
+  });
+  apply();
+}
+
+(() => {
+const W = 1000, H = 500;
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+
+const TYPES = {
+  video: { name:['视频通话','Video call'],   who:['小明','Max'],  icon:'📹', color:'#ef4444', badge:['VIP','VIP'],   lane:0, y:110 },
+  web:   { name:['刷网页','Web browsing'],   who:['小红','Lily'], icon:'🌐', color:'#3b82f6', badge:['普通','Normal'], lane:1, y:250 },
+  dl:    { name:['下载文件','Download'],     who:['小刚','Sam'],  icon:'📦', color:'#d97706', badge:['慢','Slow'],    lane:2, y:390 },
+};
+const T = a => L(a[0], a[1]);
+const ORDER = ['video','web','dl'];
+const PC_X = 80, SW = {x:250,y:250}, ENTR = {x:382,y:250}, CLS = {x:418,y:250};
+const EXIT = {x:742,y:250}, CLOUD = {x:915,y:250}, TRASH = {x:575,y:462};
+const SLOT0 = 712, SPACING = 26, FIFO_CAP = 10, LANE_CAP = 8;
+const LANE_Y = [165,250,335];
+const DELAY_BAD = 0.6;
+
+let qos = false, paused = false, speed = 1, dlRate = 6, bw = 6;
+let now, packets, fifo, lanes, sendTimer, wrr, enqSeq = 0, stats, recentVideo, lastDrop, gen;
+let lit = {s1:-9,s2:-9,s3:-9,s4:-9};
+
+function resetStats(){ stats = {}; ORDER.forEach(k => stats[k] = {sent:0, drop:0, delays:[]}); recentVideo = []; }
+function reset(){
+  now = 0; packets = []; fifo = []; lanes = [[],[],[]]; sendTimer = 0; wrr = 0;
+  resetStats(); lastDrop = {t:-9,type:null}; gen = {video:0.2, web:0.6, dl:0.4};
+}
+reset();
+
+function nextInterval(type){
+  if (type === 'video') return 0.5;
+  if (type === 'web') return 0.25 + Math.random()*0.9;
+  if (dlRate <= 0) return 9999;
+  return (1/dlRate)*(0.7+Math.random()*0.6);
+}
+function spawn(type){
+  packets.push({type, x:PC_X+30, y:TYPES[type].y, born:now, state:'lan',
+    path:[{x:SW.x,y:SW.y},{x:ENTR.x,y:ENTR.y}], tag:false, flash:0, alpha:1, wait:0, qwait:0});
+}
+function moveToward(p, tx, ty, sp, dt){
+  const dx = tx-p.x, dy = ty-p.y, d = Math.hypot(dx,dy), step = sp*dt;
+  if (d <= step){ p.x = tx; p.y = ty; return true; }
+  p.x += dx/d*step; p.y += dy/d*step; return false;
+}
+const laneOf = p => TYPES[p.type].lane;
+const queueFor = p => qos ? lanes[laneOf(p)] : fifo;
+const capFor = () => qos ? LANE_CAP : FIFO_CAP;
+function slotPos(p){
+  if (qos){ const i = lanes[laneOf(p)].indexOf(p); return {x:SLOT0 - i*SPACING, y:LANE_Y[laneOf(p)]}; }
+  return {x:SLOT0 - fifo.indexOf(p)*SPACING, y:250};
+}
+function pushVideo(ok, delay){
+  recentVideo.push(ok ? (delay > DELAY_BAD ? 'late' : 'ok') : 'drop');
+  if (recentVideo.length > 10) recentVideo.shift();
+}
+function dropPacket(p){
+  p.state = 'drop'; stats[p.type].drop++; lastDrop = {t:now,type:p.type};
+  if (p.type === 'video') pushVideo(false);
+}
+function enqueue(p){
+  const q = queueFor(p); lit.s3 = now;
+  if (q.length >= capFor()) return dropPacket(p);
+  p.enq = enqSeq++; q.push(p); p.state = 'queue';
+}
+function headReady(q){
+  if (!q.length) return null;
+  const p = q[0], s = slotPos(p);
+  return Math.hypot(p.x-s.x, p.y-s.y) < 6 ? p : null;
+}
+function pickNext(){
+  if (!qos){ const p = headReady(fifo); if (p) fifo.shift(); return p; }
+  const v = headReady(lanes[0]);
+  if (v){ lanes[0].shift(); return v; }
+  const cycle = [1,1,2];
+  for (let k=0;k<3;k++){
+    const li = cycle[(wrr+k)%3], p = headReady(lanes[li]);
+    if (p){ wrr = (wrr+k+1)%3; lanes[li].shift(); return p; }
+  }
+  return null;
+}
+function setQos(on){
+  if (on === qos) return;
+  qos = on;
+  if (on){
+    const old = fifo; fifo = [];
+    old.forEach(p => { p.tag = true; const q = lanes[laneOf(p)]; if (q.length >= LANE_CAP) dropPacket(p); else q.push(p); });
+  } else {
+    const all = lanes.flat().sort((a,b)=>a.enq-b.enq); lanes = [[],[],[]];
+    all.forEach(p => { if (fifo.length >= FIFO_CAP) dropPacket(p); else fifo.push(p); });
+  }
+  resetStats(); refreshStatic();
+}
+
+function step(dt){
+  now += dt;
+  ORDER.forEach(k => { gen[k] -= dt; while (gen[k] <= 0){ spawn(k); gen[k] += nextInterval(k); } });
+  const interval = 1/bw;
+  sendTimer = Math.min(sendTimer + dt, interval);
+  if (sendTimer >= interval){
+    const p = pickNext();
+    if (p){ sendTimer = 0; p.state = 'send'; p.path = [{...EXIT},{x:CLOUD.x-10,y:CLOUD.y}]; lit.s4 = now; }
+  }
+  for (const p of packets){
+    if (p.flash > 0) p.flash -= dt;
+    if (p.state === 'lan'){
+      const tgt = p.path[0];
+      if (moveToward(p, tgt.x, tgt.y, 420, dt)){
+        p.path.shift();
+        if (!p.path.length){ if (qos){ p.state = 'classify'; p.wait = 0.18; } else enqueue(p); }
+      }
+    } else if (p.state === 'classify'){
+      moveToward(p, CLS.x, CLS.y, 300, dt); lit.s1 = now; p.wait -= dt;
+      if (p.wait <= 0){ p.tag = qos; if (qos){ p.flash = 0.35; lit.s2 = now; } enqueue(p); }
+    } else if (p.state === 'queue'){
+      const s = slotPos(p); if (moveToward(p, s.x, s.y, 520, dt)) p.qwait += dt;
+    } else if (p.state === 'send'){
+      const tgt = p.path[0];
+      if (moveToward(p, tgt.x, tgt.y, 300, dt)){
+        p.path.shift();
+        if (!p.path.length){
+          p.state = 'done'; const s = stats[p.type]; s.sent++; s.delays.push(p.qwait);
+          if (s.delays.length > 20) s.delays.shift();
+          if (p.type === 'video') pushVideo(true, p.qwait);
+        }
+      }
+    } else if (p.state === 'drop'){
+      if (moveToward(p, TRASH.x, TRASH.y-8, 260, dt)) p.alpha -= dt*2.5;
+    }
+  }
+  packets = packets.filter(p => p.state !== 'done' && p.alpha > 0);
+}
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,w,h,r) : ctx.rect(x,y,w,h); }
+function text(s,x,y,size=14,color='#1f2937',align='center',weight='600'){
+  ctx.font = `${weight} ${size}px -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function line(x1,y1,x2,y2,w,c,dash){
+  ctx.save(); ctx.strokeStyle=c; ctx.lineWidth=w; ctx.lineCap='round'; if(dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.restore();
+}
+function drawPC(type){
+  const t = TYPES[type], x = PC_X, y = t.y;
+  line(x+30,y, SW.x-50, SW.y + (y-SW.y)*0.15, 10, '#dbe3ee');
+  rr(x-30,y-26,60,42,6); ctx.fillStyle='#1f2937'; ctx.fill();
+  rr(x-25,y-21,50,32,4); ctx.fillStyle='#e0ecff'; ctx.fill();
+  text(t.icon,x,y-5,20);
+  ctx.fillStyle='#1f2937'; ctx.fillRect(x-4,y+16,8,7); ctx.fillRect(x-14,y+22,28,4);
+  text(`${T(t.who)} · ${T(t.name)}`, x, y+40, 13, t.color, 'center', '700');
+}
+function drawSwitch(){
+  line(SW.x+50,SW.y, ENTR.x,ENTR.y, 10, '#dbe3ee');
+  rr(SW.x-50,SW.y-22,100,44,8); ctx.fillStyle='#0ea5e9'; ctx.fill();
+  for(let i=0;i<6;i++){ ctx.fillStyle='#075985'; ctx.fillRect(SW.x-40+i*14,SW.y+4,9,8); }
+  text(L('交换机','Switch'), SW.x, SW.y-8, 14, '#fff', 'center','700');
+  text(L('只负责转发','Just forwards'), SW.x, SW.y+36, 11.5, '#6b7280','center','500');
+  text(L('局域网路很宽，不堵','LAN: wide road, no jam'), SW.x, SW.y+52, 11.5, '#6b7280','center','500');
+}
+function drawRouter(){
+  const x0=360,y0=88,x1=762,y1=412;
+  rr(x0,y0,x1-x0,y1-y0,16); ctx.fillStyle='#f1f5f9'; ctx.fill();
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=2; ctx.stroke();
+  text(L('🛜 路由器 · 出口排队区','🛜 Router · exit queue'), x0+14, y0+18, 15, '#334155','left','800');
+  if (qos){
+    const names = [L('🚑 VIP 车道（视频）— 有包就先走','🚑 VIP lane (video) — always first'),
+                   L('🚗 普通车道（网页）','🚗 Normal lane (web)'),
+                   L('🚚 慢车道（下载）— 满了先丢它','🚚 Slow lane (download) — dropped first')];
+    const cols = ['#ef4444','#3b82f6','#d97706'];
+    for (let i=0;i<3;i++){
+      const y = LANE_Y[i], xs = SLOT0 - (LANE_CAP-1)*SPACING - 16;
+      rr(xs, y-15, SLOT0+16-xs, 30, 8); ctx.fillStyle='#fff'; ctx.fill();
+      ctx.strokeStyle=cols[i]; ctx.lineWidth=1.5; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+      text(names[i], xs+2, y-27, 12, cols[i], 'left','700');
+      text(`${lanes[i].length}/${LANE_CAP}`, xs-8, y, 11, '#64748b','right','600');
+      line(CLS.x+14, CLS.y, xs, y, 2, '#cbd5e1', [3,4]);
+    }
+    ctx.beginPath(); ctx.arc(CLS.x, CLS.y, 17, 0, Math.PI*2); ctx.fillStyle = (now-lit.s1<0.3)?'#D6D6D2':'#E8E8E5'; ctx.fill();
+    ctx.strokeStyle='#141414'; ctx.lineWidth=2; ctx.stroke();
+    text('🔍', CLS.x, CLS.y, 15);
+    text(L('分类+贴标签','Classify + mark'), CLS.x, CLS.y+32, 11.5, '#141414','center','700');
+  } else {
+    const xs = SLOT0 - (FIFO_CAP-1)*SPACING - 16;
+    rr(xs, 235, SLOT0+16-xs, 30, 8); ctx.fillStyle='#fff'; ctx.fill();
+    ctx.strokeStyle='#64748b'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+    text(L('所有人排同一条队 — 先来先走','Everyone in one line — first come, first served'), xs+2, 222, 12.5, '#475569','left','700');
+    text(`${fifo.length}/${FIFO_CAP}`, (xs+SLOT0)/2, 282, 11.5, fifo.length>=FIFO_CAP?'#dc2626':'#64748b','center','700');
+    line(ENTR.x, ENTR.y, xs, 250, 2, '#cbd5e1',[3,4]);
+  }
+  ctx.beginPath(); ctx.arc(EXIT.x-6, EXIT.y, 15, 0, Math.PI*2);
+  ctx.fillStyle = (now-lit.s4<0.15)?'#bbf7d0':'#fff'; ctx.fill(); ctx.strokeStyle='#16a34a'; ctx.lineWidth=2; ctx.stroke();
+  text('🚦', EXIT.x-6, EXIT.y, 14);
+  text(qos ? L('调度器','Scheduler') : L('出口','Exit'), EXIT.x-6, EXIT.y+28, 11.5, '#16a34a','center','700');
+}
+function drawWan(){
+  line(EXIT.x+12, EXIT.y, CLOUD.x-46, CLOUD.y, 2 + bw*0.7, '#a3b1c6');
+  text(L('窄出口','Narrow exit'), (EXIT.x+CLOUD.x)/2-14, EXIT.y-26, 13, '#334155','center','800');
+  text(L(`每秒只能放 ${bw} 个包`,`only ${bw} packets/s`), (EXIT.x+CLOUD.x)/2-14, EXIT.y+26, 11.5, '#6b7280','center','600');
+  ctx.fillStyle='#e0f2fe';
+  [[-24,4,24],[0,-10,28],[24,4,24],[0,12,24]].forEach(([dx,dy,r])=>{ctx.beginPath();ctx.arc(CLOUD.x+dx,CLOUD.y+dy,r,0,Math.PI*2);ctx.fill();});
+  text(L('🌐 互联网','🌐 Internet'), CLOUD.x, CLOUD.y+50, 14, '#0369a1','center','800');
+}
+function drawTrash(){
+  const tot = ORDER.reduce((a,k)=>a+stats[k].drop,0), hot = now - lastDrop.t < 0.6;
+  rr(TRASH.x-24, TRASH.y-14, 48, 34, 6); ctx.fillStyle = hot?'#fecaca':'#e5e7eb'; ctx.fill();
+  ctx.fillStyle='#9ca3af'; ctx.fillRect(TRASH.x-28, TRASH.y-19, 56, 6);
+  text('🗑️', TRASH.x, TRASH.y+3, 17);
+  text(L(`丢包 ${tot}`,`Dropped ${tot}`), TRASH.x+36, TRASH.y+2, 13, hot?'#dc2626':'#6b7280','left','800');
+}
+function drawPacket(p){
+  ctx.save(); ctx.globalAlpha = Math.max(0,p.alpha);
+  if (p.flash > 0){ ctx.beginPath(); ctx.arc(p.x,p.y,16,0,Math.PI*2); ctx.fillStyle='rgba(20,20,20,.25)'; ctx.fill(); }
+  rr(p.x-10,p.y-7,20,14,4); ctx.fillStyle=TYPES[p.type].color; ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.18)'; ctx.lineWidth=1; ctx.stroke();
+  if (p.tag && p.state!=='drop'){
+    const b = T(TYPES[p.type].badge); ctx.font='700 9px sans-serif';
+    const w = ctx.measureText(b).width+6;
+    rr(p.x-w/2, p.y-19, w, 11, 3); ctx.fillStyle='#111827'; ctx.fill();
+    text(b, p.x, p.y-13.5, 8.5, '#fff','center','700');
+  }
+  if (p.state==='drop'){ line(p.x-6,p.y-5,p.x+6,p.y+5,2.5,'#7f1d1d'); line(p.x+6,p.y-5,p.x-6,p.y+5,2.5,'#7f1d1d'); }
+  ctx.restore();
+}
+function draw(){
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, s = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(s*dpr,0,0,s*dpr,0,0); ctx.clearRect(0,0,W,H);
+  ORDER.forEach(drawPC); drawSwitch(); drawRouter(); drawWan(); drawTrash();
+  packets.forEach(drawPacket);
+  if (paused){ ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(0,0,W,H);
+    text(L('⏸ 已暂停：可以停下来数一数每条队里有谁','⏸ Paused: count who is waiting in each line'), W/2, H/2, 22, '#111827','center','800'); }
+}
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
+function refreshStatic(){
+  $('qosBtn').classList.toggle('on', qos);
+  $('qosState').textContent = qos ? L('开启 ✅','ON ✅') : L('关闭','OFF');
+  $('pause').textContent = paused ? L('▶ 继续','▶ Resume') : L('⏸ 暂停','⏸ Pause');
+  document.title = L('QoS 交通指挥官 · CCNA 互动实验室','QoS Traffic Cop · CCNA Interactive Lab');
+  $('fifoNote').style.display = qos ? 'none' : '';
+  updateUI();
+}
+function updateUI(){
+  $('stats').innerHTML = ORDER.map(k=>{
+    const t=TYPES[k], s=stats[k], tot=s.sent+s.drop, loss = tot? Math.round(s.drop/tot*100):0, d = avg(s.delays);
+    return `<div class="st" style="border-top:4px solid ${t.color}">
+      <h4><span class="dot" style="background:${t.color}"></span>${t.icon} ${T(t.name)}</h4>
+      <div class="row">${L('送到了','Delivered')}<b>${s.sent}</b></div>
+      <div class="row">${L('被丢掉','Dropped')}<b style="color:${s.drop?'#dc2626':'inherit'}">${s.drop} (${loss}%)</b></div>
+      <div class="row">${L('最近平均排队','Avg wait (recent)')}<b style="color:${d>DELAY_BAD?'#dc2626':'inherit'}">${d.toFixed(2)} ${L('秒','s')}</b></div>
+    </div>`;
+  }).join('');
+
+  const demand = 2 + 1.5 + dlRate, maxv = 16;
+  $('loadBar').style.width = Math.min(100, demand/maxv*100)+'%';
+  $('loadBar').style.background = demand > bw ? '#ef4444' : '#22c55e';
+  $('capMark').style.left = (bw/maxv*100)+'%';
+  $('loadTxt').innerHTML = demand > bw
+    ? `<b style="color:#dc2626">${L(`约 ${demand.toFixed(1)} 包/秒 &gt; ${bw}：堵车！`,`~${demand.toFixed(1)}/s &gt; ${bw}: traffic jam!`)}</b>`
+    : `<b style="color:#16a34a">${L(`约 ${demand.toFixed(1)} 包/秒 ≤ ${bw}：通畅`,`~${demand.toFixed(1)}/s ≤ ${bw}: clear road`)}</b>`;
+
+  const bad = recentVideo.filter(x=>x!=='ok').length, drops = recentVideo.filter(x=>x==='drop').length;
+  const sc = $('screen'), vs = $('vstate'), vd = $('vdesc');
+  sc.classList.remove('mid','bad'); $('ov').style.display='none';
+  if (recentVideo.length < 3){ $('face').textContent='🙂'; vs.textContent=L('连接中…','Connecting…'); vs.style.color='#6b7280'; vd.textContent=L('等几个视频包送到。','Waiting for the first video packets.'); }
+  else if (bad >= 3){ sc.classList.add('bad'); $('ov').style.display='flex'; $('face').textContent='😣';
+    vs.textContent=L('严重卡顿','Badly frozen'); vs.style.color='#dc2626';
+    vd.textContent = drops ? L('视频包被堵在下载包后面，有的迟到、有的直接被丢了。','Video packets are stuck behind download packets. Some arrive late, some get dropped.')
+                           : L('视频包在队里等太久，到的时候画面已经过时了。','Video packets wait too long in line. By the time they arrive, the picture is out of date.'); }
+  else if (bad >= 1){ sc.classList.add('mid'); $('face').textContent='😐'; vs.textContent=L('有点卡','A bit choppy'); vs.style.color='#d97706'; vd.textContent=L('偶尔有视频包迟到或丢失。','Now and then a video packet is late or lost.'); }
+  else { $('face').textContent='🙂'; vs.textContent=L('流畅','Smooth'); vs.style.color='#16a34a'; vd.textContent=L('视频包按时到达，画面很顺。','Video packets arrive on time and the picture is smooth.'); }
+
+  ['s1','s2','s3','s4'].forEach(id=>{ const el=$(id); el.classList.toggle('off', !qos); el.classList.toggle('lit', qos && now - lit[id] < 0.35); });
+
+  const n = $('narr'), qlen = qos ? lanes.reduce((a,q)=>a+q.length,0) : fifo.length;
+  const recentDrop = now - lastDrop.t < 1.2, dn = lastDrop.type ? TYPES[lastDrop.type].name : ['',''];
+  let msg, cls='ok';
+  if (demand <= bw && qlen < 4){
+    msg = qos ? L('😎 路很通畅：没人需要排队，所以 QoS 这时几乎没起作用。QoS 只在堵车时才派上用场。','😎 The road is clear: nobody has to wait, so QoS barely does anything. QoS only matters during a jam.')
+              : L('😎 路很通畅：出口够用，包一到就走，不用排队。试试把下载流量拉高，制造堵车。','😎 The road is clear: the exit has room, so packets leave right away. Try turning up download traffic to cause a jam.');
+  } else if (!qos){
+    cls='warn';
+    msg = recentDrop ? L(`⚠️ 队伍满了！新来的${dn[0]}包被扔进垃圾桶。不管是谁的包，都一视同仁地丢。`,`⚠️ The line is full! A new ${dn[1].toLowerCase()} packet went in the trash. The router drops anyone, no matter how urgent.`)
+                     : L('🚗 出口太窄，所有包挤在一条队里。小明的视频包只能排在一堆下载包后面慢慢等…','🚗 The exit is too narrow and everyone is squeezed into one line. Max\'s video packets are stuck waiting behind a pile of download packets…');
+  } else if (recentDrop && lastDrop.type === 'video'){
+    cls='warn'; msg = L('⚠️ 连 VIP 车道都满了——视频流量本身就超过了出口能力，QoS 也救不了，只能加宽出口（升级带宽）。','⚠️ Even the VIP lane is full: the video traffic alone is more than the exit can carry. QoS can\'t fix that; you need a wider exit (more bandwidth).');
+  } else {
+    msg = recentDrop ? L(`✅ QoS 开启：车道满了，丢掉的是${dn[0]}包（不着急，电脑会重新下载）。视频包照样优先走。`,`✅ QoS ON: a lane filled up, so a ${dn[1].toLowerCase()} packet was dropped (not urgent; the computer will re-send it). Video still goes first.`)
+                     : L('✅ QoS 开启：视频包贴上 VIP 标签，走专用车道，一到就先放行；下载包多等一会儿也没关系。','✅ QoS ON: video packets get a VIP label and their own lane, so they leave as soon as they arrive. Downloads wait a little, and that\'s fine.');
+  }
+  n.textContent = msg; n.className = 'narr ' + cls;
+}
+
+let last = performance.now(), uiT = 0;
+function loop(t){
+  const dt = Math.min(0.05, (t-last)/1000); last = t;
+  if (!paused){ const total = dt*speed, n = Math.ceil(total/0.02); for (let i=0;i<n;i++) step(total/n); }
+  draw();
+  uiT += dt; if (uiT > 0.15){ uiT = 0; updateUI(); }
+  requestAnimationFrame(loop);
+}
+
+$('qosBtn').onclick = () => setQos(!qos);
+$('dl').oninput = e => { dlRate = +e.target.value; $('dlVal').textContent = dlRate; gen.dl = Math.min(gen.dl, nextInterval('dl')); };
+$('bw').oninput = e => { bw = +e.target.value; $('bwVal').textContent = bw; };
+$('pause').onclick = () => { paused = !paused; refreshStatic(); };
+$('reset').onclick = () => reset();
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => {
+  speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x=>x.classList.toggle('sel', x===b));
+});
+window.addEventListener('resize', draw);
+initLang(refreshStatic);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

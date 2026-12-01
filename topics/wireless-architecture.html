@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无线架构实验室 · Wireless Architecture Lab</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#141414;--good:#16a34a;--bad:#dc2626}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Roboto,sans-serif;line-height:1.55}
+  .wrap{max-width:1160px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--accent);text-decoration:none;font-weight:600}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+  .lang button{border:none;background:none;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+  .lang button.sel{background:var(--accent);color:#fff}
+  h1{font-size:26px;margin:4px 0 4px}
+  .sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-size:14.5px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .tab.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+  .controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:10px}
+  .ctl{display:flex;flex-direction:column;gap:3px;font-size:14px}
+  .ctl label{color:var(--muted)} .ctl b{color:var(--ink)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+  .seg button{border:none;background:#fff;padding:7px 11px;font-size:13.5px;cursor:pointer;color:var(--ink);border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:none}
+  .seg button.sel{background:var(--accent);color:#fff}
+  button.b{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+  button.b:hover{background:#f3f4f6}
+  button.b.flow{border-color:#9A9A9A;background:#F2F2F0;color:#141414;font-weight:600}
+  button.b.flow.sel{background:#141414;color:#fff}
+  button.b.fault{border-color:#fca5a5;color:#991b1b}
+  button.b.fault.sel{background:var(--bad);color:#fff;border-color:var(--bad)}
+  button.b.go{background:#16a34a;border-color:#16a34a;color:#fff;font-weight:700}
+  .narr{font-size:15.5px;font-weight:600;padding:10px 14px;border-radius:10px;margin-bottom:10px;background:#F2F2F0;color:#141414;min-height:44px}
+  .narr.warn{background:#fef2f2;color:#991b1b} .narr.ok{background:#ecfdf5;color:#065f46} .narr.amber{background:#fffbeb;color:#92400e}
+  canvas{width:100%;display:block;border-radius:12px;background:#fbfcfe;border:1px solid var(--line);cursor:pointer}
+  .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:14px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .grid>*{min-width:0}
+  h3{margin:2px 0 8px;font-size:17px}
+  .info h4{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+  .info .role{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;background:#F2F2F0;color:#141414}
+  .info ul{margin:6px 0 0;padding-left:20px;font-size:14px}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .stats div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .stats small{display:block;color:var(--muted);font-size:12px}
+  .stats b{font-size:15.5px}
+  .path{margin-top:10px;font-size:14px;line-height:2}
+  .path span.hop{display:inline-block;border-radius:6px;padding:0 7px;margin:0 2px;font-weight:700;font-size:13px;color:#fff}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+  td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{background:#f9fafb}
+  table.cmp td.on,table.cmp th.on,tr.on td{background:#F2F2F0}
+  .learn{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:860px){.learn{grid-template-columns:1fr}}
+  .learn p,.learn li{font-size:14.5px} .learn ul{padding-left:20px;margin:6px 0}
+  .learn table{font-size:13.5px}
+  details{margin-top:14px} summary{cursor:pointer;font-weight:700}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 2px 0;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{display:inline-block;width:24px;height:4px;border-radius:2px}
+  .hint{font-size:13px;color:var(--muted);margin-top:6px}
+  pre.cfg{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-size:13px;overflow:auto;margin:8px 0 0;line-height:1.5}
+  pre.cfg .c{color:#94a3b8}
+  .chk{font-size:14px;margin-top:8px} .chk div{padding:3px 0;border-bottom:1px dashed var(--line)}
+  .gui{border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;width:100%}
+  .gui .gbar{background:#1e3a5f;color:#fff;font-size:13px;padding:6px 10px;display:flex;gap:14px;font-weight:600}
+  .gui .gbar span.on{border-bottom:2px solid #7dd3fc}
+  .gui .gbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 18px;padding:10px 12px;background:#f8fafc}
+  .gui .row{display:flex;flex-direction:column;gap:3px;font-size:13px}
+  .gui .row>label{color:#475569;font-weight:600}
+  .gui input[type=text],.gui select{font-size:13.5px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+  .gui .cb{display:flex;align-items:center;gap:6px;font-size:13.5px;white-space:nowrap}
+  .gui .phone{background:#fdf4ff;border-top:1px dashed #e9d5ff}
+  .gui .gfoot{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#fff;border-top:1px solid #e2e8f0;flex-wrap:wrap}
+  .wl td,.wl th{font-size:12.5px;padding:4px 6px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a>
+      <a href="wireless-flow.html"><span class="zh">🛰️ 看 CAPWAP 数据包慢镜头（赛博朋克版）</span><span class="en">🛰️ CAPWAP packet slow-mo (cyberpunk)</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">无线架构实验室：AP 自己当家，还是听控制器的？</span><span class="en">Wireless Architecture Lab: Does the AP Run Itself, or Take Orders?</span></h1>
+  <p class="sub"><span class="zh">想象一家连锁奶茶店。<b>自治 AP</b> 是每家店的店长自己定菜单，10 家店就要去 10 家改一遍。<b>轻量 AP + WLC</b> 是总部（WLC）定好一切，店员（AP）只管做奶茶，订单还都要先送回总部过一遍。<b>FlexConnect</b> 是外地分店：菜单听总部的，奶茶在店里直接做，总部电话断了也照常营业。<b>云管理</b>是总部把系统放在网上，店长在手机上点几下就改好了。点设备看介绍，按按钮看流量，打开故障模式弄坏东西。</span><span class="en">Picture a bubble-tea chain. An <b>autonomous AP</b> is a store manager writing their own menu: ten stores means ten trips to change it. <b>Lightweight AP + WLC</b> means headquarters (the WLC) decides everything; the staff (APs) just make drinks, and every order goes back through HQ first. <b>FlexConnect</b> is an out-of-town branch: the menu comes from HQ, drinks are made right in the store, and it keeps selling even when the line to HQ goes dead. <b>Cloud-managed</b> means HQ runs the system online and a manager changes it from a phone. Click devices to learn, press buttons to see traffic, and break things in fault mode.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab" data-t="arch"><span class="zh">① 四种无线架构</span><span class="en">① Four architectures</span></button>
+    <button class="tab" data-t="modes"><span class="zh">② AP 模式</span><span class="en">② AP modes</span></button>
+    <button class="tab" data-t="phys"><span class="zh">③ 物理连接：交换机口怎么配</span><span class="en">③ Physical connections</span></button>
+    <button class="tab" data-t="gui"><span class="zh">④ WLC GUI：建一个 WLAN</span><span class="en">④ WLC GUI: build a WLAN</span></button>
+  </div>
+
+  <div class="card">
+    <div class="controls" id="ctlArea"></div>
+    <div class="narr" id="narr"></div>
+    <canvas id="cv"></canvas>
+    <div class="legend" id="legend"></div>
+    <div class="hint" id="hint"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card info" id="info"></div>
+    <div class="card"><h3>📊 <span class="zh">这张图的数据</span><span class="en">By the numbers</span></h3><div class="stats" id="stats"></div><div class="path" id="path"></div><div id="extra"></div></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>⚖️ <span class="zh">四种架构对比</span><span class="en">The four architectures compared</span></h3>
+    <div id="cmpTable"></div>
+  </div>
+
+  <div class="learn">
+    <div class="card">
+      <h3>✂️ <span class="zh">Split-MAC：AP 和 WLC 怎么分工</span><span class="en">Split-MAC: who does what</span></h3>
+      <table class="zh">
+        <tr><th>AP（要快的、实时的）</th><th>WLC（要全局视角的）</th></tr>
+        <tr><td>发 Beacon、回 Probe Response</td><td>认证（802.1X / PSK）、关联</td></tr>
+        <tr><td>802.11 的 ACK 和重传</td><td>漫游（客户端换 AP）</td></tr>
+        <tr><td>帧排队、优先级</td><td>RF 管理：自动调信道和功率（RRM）</td></tr>
+        <tr><td>802.11 加密 / 解密</td><td>安全策略、QoS 策略、SSID → VLAN 映射</td></tr>
+      </table>
+      <table class="en">
+        <tr><th>AP (fast, real-time work)</th><th>WLC (needs the big picture)</th></tr>
+        <tr><td>Sends beacons, answers probes</td><td>Authentication (802.1X / PSK), association</td></tr>
+        <tr><td>802.11 ACKs and retransmissions</td><td>Roaming (clients changing APs)</td></tr>
+        <tr><td>Frame queuing and priority</td><td>RF management: channels and power (RRM)</td></tr>
+        <tr><td>802.11 encryption / decryption</td><td>Security policy, QoS policy, SSID → VLAN mapping</td></tr>
+      </table>
+      <p class="zh" style="font-size:13.5px;color:#6b7280">AP 和 WLC 之间用 <b>CAPWAP</b> 隧道：控制 UDP <b>5246</b>（默认 DTLS 加密），数据 UDP <b>5247</b>（默认<b>不</b>加密）。</p>
+      <p class="en" style="font-size:13.5px;color:#6b7280">AP and WLC talk through a <b>CAPWAP</b> tunnel: control on UDP <b>5246</b> (DTLS-encrypted by default), data on UDP <b>5247</b> (<b>not</b> encrypted by default).</p>
+    </div>
+    <div class="card">
+      <h3>🔌 <span class="zh">WLC 的"口"和"接口"</span><span class="en">WLC ports vs. interfaces</span></h3>
+      <table class="zh">
+        <tr><th>物理口</th><th>干什么</th></tr>
+        <tr><td>Service port</td><td>带外管理（OOB），初次配置、救急；接 access 口，<b>不支持</b> VLAN 标签</td></tr>
+        <tr><td>Distribution system 口</td><td>真正干活的口：接 <b>trunk</b>，可以捆成 <b>LAG</b></td></tr>
+        <tr><td>Console</td><td>串口直连</td></tr>
+        <tr><td>Redundancy port</td><td>连另一台 WLC 做高可用（HA SSO）</td></tr>
+      </table>
+      <table class="zh" style="margin-top:6px">
+        <tr><th>逻辑接口</th><th>干什么</th></tr>
+        <tr><td>Management</td><td>带内管理 + AP 的 CAPWAP 都连到这里</td></tr>
+        <tr><td>Dynamic</td><td>每个 VLAN 一个，WLAN 就映射到它（像 SVI）</td></tr>
+        <tr><td>Virtual</td><td>DHCP 中继、Web 认证跳转，用 192.0.2.1 这种不路由的地址</td></tr>
+        <tr><td>Service-port</td><td>绑定 service port 的管理地址</td></tr>
+      </table>
+      <table class="en">
+        <tr><th>Physical port</th><th>Job</th></tr>
+        <tr><td>Service port</td><td>Out-of-band management, initial setup, recovery. Goes to an access port; <b>no</b> VLAN tags</td></tr>
+        <tr><td>Distribution system ports</td><td>The working ports: connect to <b>trunks</b>, can be bundled into a <b>LAG</b></td></tr>
+        <tr><td>Console</td><td>Direct serial access</td></tr>
+        <tr><td>Redundancy port</td><td>Links to a second WLC for high availability (HA SSO)</td></tr>
+      </table>
+      <table class="en" style="margin-top:6px">
+        <tr><th>Logical interface</th><th>Job</th></tr>
+        <tr><td>Management</td><td>In-band management; APs' CAPWAP tunnels terminate here</td></tr>
+        <tr><td>Dynamic</td><td>One per VLAN; WLANs map to them (like SVIs)</td></tr>
+        <tr><td>Virtual</td><td>DHCP relay and web-auth redirect; uses a non-routed address such as 192.0.2.1</td></tr>
+        <tr><td>Service-port</td><td>The management address bound to the service port</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>🔑 <span class="zh">管理 WLC 的方式（考纲 2.8）</span><span class="en">Managing the WLC (objective 2.8)</span></h3>
+      <table class="zh">
+        <tr><th>方式</th><th>端口</th><th>安全吗</th></tr>
+        <tr><td>Console</td><td>串口</td><td>✅ 要人在旁边</td></tr>
+        <tr><td>SSH</td><td>TCP 22</td><td>✅ 加密</td></tr>
+        <tr><td>HTTPS（GUI）</td><td>TCP 443</td><td>✅ 加密</td></tr>
+        <tr><td>Telnet</td><td>TCP 23</td><td>❌ 明文，默认关</td></tr>
+        <tr><td>HTTP（GUI）</td><td>TCP 80</td><td>❌ 明文</td></tr>
+      </table>
+      <p class="zh" style="font-size:13.5px">谁能登录，交给 AAA 服务器：<b>TACACS+</b>（TCP 49，<b>整包加密</b>，三个 A 分开做，适合管设备的人）或 <b>RADIUS</b>（UDP 1812/1813，只加密密码，适合用户上网认证）。</p>
+      <table class="en">
+        <tr><th>Method</th><th>Port</th><th>Secure?</th></tr>
+        <tr><td>Console</td><td>Serial</td><td>✅ needs physical access</td></tr>
+        <tr><td>SSH</td><td>TCP 22</td><td>✅ encrypted</td></tr>
+        <tr><td>HTTPS (GUI)</td><td>TCP 443</td><td>✅ encrypted</td></tr>
+        <tr><td>Telnet</td><td>TCP 23</td><td>❌ plain text, off by default</td></tr>
+        <tr><td>HTTP (GUI)</td><td>TCP 80</td><td>❌ plain text</td></tr>
+      </table>
+      <p class="en" style="font-size:13.5px">Who may log in is decided by an AAA server: <b>TACACS+</b> (TCP 49, <b>encrypts the whole packet</b>, separates the three A's; best for device admins) or <b>RADIUS</b> (UDP 1812/1813, encrypts only the password; best for user network access).</p>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：考纲对照和常考陷阱</span><span class="en">📘 Teacher notes: exam objectives and common traps</span></summary>
+    <div class="zh">
+      <table>
+        <tr><th>考纲</th><th>要点</th></tr>
+        <tr><td>2.6 无线架构和 AP 模式</td><td>自治 AP / 轻量 AP（split-MAC + WLC + CAPWAP）/ 云管理（Meraki）。WLC 放在哪：<b>Unified</b>（独立 WLC 设备放在核心）、<b>Cloud-based</b>（WLC 是跑在数据中心或云里的虚拟机，如 Catalyst 9800-CL）、<b>Embedded</b>（WLC 集成在接入交换机里）、<b>Mobility Express / EWC</b>（WLC 跑在某一台 AP 里，适合小网络）。AP 模式：Local、FlexConnect、Monitor、Sniffer、Rogue detector、SE-Connect、Bridge/Mesh、Flex+Bridge。</td></tr>
+        <tr><td>2.7 物理连接</td><td>自治 AP → trunk；轻量 AP（Local 模式）→ <b>access</b>（所有流量都在 CAPWAP 里）；FlexConnect AP → trunk（要本地交换到多个 VLAN）；WLC distribution 口 → trunk，可以做 LAG。</td></tr>
+        <tr><td>2.7 LAG</td><td>WLC <b>不支持 LACP / PAgP</b>，交换机必须 <code>channel-group X mode on</code>；AireOS WLC 只支持一个 LAG，所有 distribution 口都进这个 LAG。</td></tr>
+        <tr><td>2.8 管理访问</td><td>Telnet、SSH、HTTP、HTTPS、Console、TACACS+/RADIUS。</td></tr>
+        <tr><td>2.9 GUI 建 WLAN</td><td>先建 RADIUS 服务器和动态接口，再 WLANs → Create New：Profile 名、SSID、WLAN ID → General（Status、Interface、Broadcast SSID）→ Security（WPA2/WPA3，PSK 或 802.1X）→ QoS（Platinum 语音 / Gold 视频 / <b>Silver 默认</b> / Bronze 后台）→ Advanced。</td></tr>
+      </table>
+      <p><b>常考陷阱</b>：① 轻量 AP 接 access 口不是 trunk；② CAPWAP 端口 5246 控制 / 5247 数据，控制默认加密、数据默认不加密；③ Local 模式下，同一台 AP 下的两个客户端互访也要绕到 WLC（集中交换）；④ FlexConnect 断了 WAN 进入 <b>standalone</b> 模式，已连上的客户端继续本地交换；⑤ Monitor / Sniffer / SE-Connect / Rogue detector 模式<b>不服务客户端</b>；⑥ Rogue detector 模式射频关闭，靠有线网（ARP）找流氓设备；⑦ WLC LAG 只能 mode on；⑧ "cloud-based WLC"（9800-CL 虚拟机）和 Meraki "云管理"是两回事；⑨ Meraki 的用户数据<b>不经过</b>云，断了互联网照常上网，只是不能改配置。</p>
+      <p><b>动画简化说明</b>：Local 模式的 AP 找不到 WLC 时，实际会先重启、重新发现 WLC；FlexConnect standalone 模式下新客户端能不能连，取决于认证是不是在本地（PSK / 本地 RADIUS）。GUI 模拟按 AireOS 界面写，Catalyst 9800 的菜单名字不同，但步骤思路一样。</p>
+    </div>
+    <div class="en">
+      <table>
+        <tr><th>Objective</th><th>Key points</th></tr>
+        <tr><td>2.6 Architectures & AP modes</td><td>Autonomous / lightweight (split-MAC + WLC + CAPWAP) / cloud-managed (Meraki). WLC placement: <b>Unified</b> (a WLC appliance at the core), <b>Cloud-based</b> (the WLC as a VM in a data center or cloud, e.g. Catalyst 9800-CL), <b>Embedded</b> (the WLC built into an access switch), <b>Mobility Express / EWC</b> (the WLC runs inside one AP, for small networks). AP modes: Local, FlexConnect, Monitor, Sniffer, Rogue detector, SE-Connect, Bridge/Mesh, Flex+Bridge.</td></tr>
+        <tr><td>2.7 Physical connections</td><td>Autonomous AP → trunk. Lightweight AP (local mode) → <b>access</b> (everything rides in CAPWAP). FlexConnect AP → trunk (local switching to several VLANs). WLC distribution ports → trunk, optionally a LAG.</td></tr>
+        <tr><td>2.7 LAG</td><td>The WLC does <b>not run LACP or PAgP</b>; the switch must use <code>channel-group X mode on</code>. An AireOS WLC supports one LAG, and every distribution port joins it.</td></tr>
+        <tr><td>2.8 Management access</td><td>Telnet, SSH, HTTP, HTTPS, console, TACACS+/RADIUS.</td></tr>
+        <tr><td>2.9 Building a WLAN in the GUI</td><td>Create the RADIUS server and dynamic interface first, then WLANs → Create New: profile name, SSID, WLAN ID → General (Status, Interface, Broadcast SSID) → Security (WPA2/WPA3, PSK or 802.1X) → QoS (Platinum voice / Gold video / <b>Silver default</b> / Bronze background) → Advanced.</td></tr>
+      </table>
+      <p><b>Common traps</b>: ① Lightweight APs go on access ports, not trunks. ② CAPWAP uses 5246 for control and 5247 for data; control is encrypted by default, data isn't. ③ In local mode, even two clients on the same AP talk through the WLC (central switching). ④ When FlexConnect loses the WAN it enters <b>standalone</b> mode, and connected clients keep switching locally. ⑤ Monitor / Sniffer / SE-Connect / Rogue detector modes <b>serve no clients</b>. ⑥ Rogue detector mode turns the radio off and hunts rogues on the wire (via ARP). ⑦ A WLC LAG can only be mode on. ⑧ A "cloud-based WLC" (a 9800-CL VM) is not the same as Meraki "cloud-managed". ⑨ Meraki user data does <b>not</b> pass through the cloud; if the internet drops, users keep working but nobody can change the config.</p>
+      <p><b>Animation simplifications</b>: a local-mode AP that loses its WLC actually reboots and rediscovers a controller. In FlexConnect standalone mode, whether new clients can join depends on authentication being local (PSK / local RADIUS). The GUI simulator follows the AireOS layout; Catalyst 9800 menus are named differently but the steps follow the same logic.</p>
+    </div>
+  </details>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const W = 1100, H = 560, cv = $('cv'), ctx = cv.getContext('2d');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const TYPE = {
+  aap:  { icon:'📡', color:'#a16207', name:['自治 AP','Autonomous AP'], role:['自己当家','Runs itself'], pts:[['每台 AP 都有完整的配置（SSID、VLAN、安全、信道），要<b>一台一台</b>单独登录去配。','Every AP holds its full config (SSIDs, VLANs, security, channel), and you log in to <b>each one separately</b>.'],['它就像一台"带天线的交换机"：把无线帧转换成以太网帧，按 SSID 放进对应 VLAN，所以上联要接 <b>trunk</b>。','It acts like a switch with antennas: it converts wireless frames to Ethernet and puts each SSID in its VLAN, so its uplink is a <b>trunk</b>.'],['同一台 AP 下的两个客户端互访，在 AP 里就直接转过去了。','Two clients on the same AP talk to each other right inside the AP.'],['适合很小的网络；AP 一多，管理就是噩梦（信道、功率都要手动调）。','Fine for tiny networks. With many APs it becomes a nightmare (channels and power set by hand).']] },
+  ap:   { icon:'📶', color:'#141414', name:['轻量 AP（Local 模式）','Lightweight AP (local mode)'], role:['Split-MAC','Split-MAC'], pts:[['自己<b>不存配置</b>，开机后先找 WLC，从 WLC 那里下载一切。','It <b>stores no config</b>: at boot it finds a WLC and downloads everything from it.'],['只做实时的活：发 Beacon、回 Probe、ACK、加解密。认证、漫游、信道和功率都交给 WLC（split-MAC）。','It does only the real-time work: beacons, probe responses, ACKs, encryption. Authentication, roaming, channels and power belong to the WLC (split-MAC).'],['客户端的<b>所有数据</b>都装进 CAPWAP 隧道送到 WLC（集中交换），所以上联只需要一个 VLAN：<b>access 口</b>。','<b>All client data</b> is wrapped in the CAPWAP tunnel to the WLC (central switching), so the uplink needs one VLAN: an <b>access port</b>.']], kw:'CAPWAP UDP 5246/5247 · access port' },
+  fap:  { icon:'📶', color:'#0f766e', name:['FlexConnect AP','FlexConnect AP'], role:['分支机构用','For branch offices'], pts:[['WLC 在远方总部，中间隔着 WAN。','The WLC sits at a distant HQ, across the WAN.'],['控制流量（CAPWAP 控制）还是走 WLC；客户端数据可以<b>本地交换</b>：直接放进分支自己的 VLAN，不用绕到总部。','Control traffic (CAPWAP control) still goes to the WLC, but client data can be <b>switched locally</b>: dropped straight into the branch\'s own VLANs, no trip to HQ.'],['WAN 断了 → 进入 <b>standalone（独立）模式</b>，已连上的客户端照常上本地网络。','If the WAN fails → <b>standalone mode</b>: connected clients keep using the local network.'],['要把不同 SSID 放进不同 VLAN，上联接 <b>trunk</b>。','To put SSIDs into different VLANs, the uplink is a <b>trunk</b>.']], kw:'connected / standalone · local switching' },
+  cap:  { icon:'📶', color:'#0284c7', name:['云管理 AP（Meraki）','Cloud-managed AP (Meraki)'], role:['云管理','Cloud-managed'], pts:[['没有本地 WLC。AP 通过互联网和 <b>Meraki 云端</b>保持一条管理隧道。','No local WLC. The AP keeps a management tunnel to the <b>Meraki cloud</b> over the internet.'],['配置、监控、固件升级都在网页 Dashboard 上点。','Configuration, monitoring and firmware upgrades are all clicks in a web dashboard.'],['<b>用户数据不经过云</b>，直接在本地转发。互联网断了照样能上内网，只是改不了配置。','<b>User data never goes through the cloud</b>; it is forwarded locally. If the internet drops, the LAN keeps working; you just can\'t change the config.']] },
+  wlc:  { icon:'🧠', color:'#7c3aed', name:['无线控制器 WLC','Wireless LAN Controller (WLC)'], role:['大脑','The brain'], pts:[['集中管理几十到几千台 AP：一处配置，全网生效。','Manages dozens to thousands of APs: configure once, applied everywhere.'],['负责认证、关联、漫游、RF 管理（自动调信道 / 功率，RRM）、安全和 QoS 策略。','Handles authentication, association, roaming, RF management (automatic channel / power, RRM), security and QoS policy.'],['Local 模式下，客户端数据从 CAPWAP 里拆出来，按 WLAN 放进对应的 VLAN（动态接口），再发上 trunk。','In local mode it unwraps client data from CAPWAP, drops it into the WLAN\'s VLAN (dynamic interface) and sends it out the trunk.'],['它挂了，Local 模式的 AP 全部停止服务，所以常配<b>备份 WLC</b>（N+1 / HA）。','If it dies, every local-mode AP stops serving clients, so a <b>backup WLC</b> (N+1 / HA) is common.']], kw:'management interface · dynamic interface · LAG' },
+  mk:   { icon:'☁️', color:'#0284c7', name:['Meraki 云端 Dashboard','Meraki cloud dashboard'], role:['只管配置','Management only'], pts:[['Cisco 托管的管理平台，管理员用浏览器登录。','A Cisco-hosted management platform; admins log in with a browser.'],['只走管理流量：配置、统计、告警。用户流量不会上来。','Carries management traffic only: config, statistics, alerts. User traffic never comes here.']] },
+  sw:   { icon:'🔀', color:'#0d9488', name:['接入交换机','Access switch'], role:['有线接入','Wired access'], pts:[['AP 插在它上面。端口配 access 还是 trunk，要看 AP 是哪种（看第 ③ 个标签）。','The APs plug into it. Whether the port is access or trunk depends on the AP type (see tab ③).']] },
+  core: { icon:'🏛️', color:'#334155', name:['核心 / 汇聚三层交换机','Core / distribution L3 switch'], role:['路由 + 网关','Routing + gateways'], pts:[['各个 VLAN 的网关（SVI）都在这里。','Every VLAN\'s gateway (SVI) lives here.'],['WLC 通常接在核心或汇聚层，用 trunk（常做 LAG）。','The WLC usually connects at the core or distribution layer over a trunk (often a LAG).']] },
+  rtr:  { icon:'🛣️', color:'#c2410c', name:['路由器','Router'], role:['出口','Edge'], pts:[['连接 WAN 或互联网。','Connects to the WAN or the internet.']] },
+  wan:  { icon:'🌐', color:'#64748b', name:['WAN（MPLS / 互联网 VPN）','WAN (MPLS / internet VPN)'], role:['分支 ↔ 总部','Branch ↔ HQ'], pts:[['分支和总部之间的广域网。比局域网慢、贵，还可能断。','The wide-area link between branch and HQ: slower and pricier than a LAN, and it can fail.']] },
+  net:  { icon:'☁️', color:'#0284c7', name:['互联网','Internet'], role:['公共网络','Public network'], pts:[['云管理 AP 通过它连到 Meraki 云。','Cloud-managed APs reach the Meraki cloud through it.']] },
+  srv:  { icon:'🗄️', color:'#475569', name:['服务器','Server'], role:['目的地','Destination'], pts:[['公司内网的服务器。','An internal company server.']] },
+  prn:  { icon:'🖨️', color:'#475569', name:['分支打印机','Branch printer'], role:['本地资源','Local resource'], pts:[['就在分支里。打个印还要绕到总部再回来，就太傻了。','It\'s right in the branch. Sending a print job to HQ and back would be silly.']] },
+  cl:   { icon:'📱', color:'#475569', name:['无线客户端','Wireless client'], role:['用户','User'], pts:[['手机、笔记本：连到某个 SSID 上。','A phone or laptop joined to an SSID.']] },
+  pc:   { icon:'💻', color:'#475569', name:['有线电脑','Wired PC'], role:['用户','User'], pts:[['插网线的电脑。','A PC on a cable.']] },
+  adm:  { icon:'🧑‍💻', color:'#be185d', name:['网管电脑','Admin PC'], role:['管理员','Administrator'], pts:[['网络管理员在这里改配置。看看他要登录几台设备。','The network admin changes config from here. Count how many boxes they must log in to.']] },
+  ws:   { icon:'🦈', color:'#0369a1', name:['Wireshark 抓包电脑','Wireshark PC'], role:['分析','Analysis'], pts:[['Sniffer 模式的 AP 把抓到的 802.11 帧封装好发到这里，用 Wireshark / OmniPeek 看。','A sniffer-mode AP wraps captured 802.11 frames and sends them here for Wireshark / OmniPeek.']] },
+  spec: { icon:'📈', color:'#0369a1', name:['频谱分析电脑','Spectrum analysis PC'], role:['分析','Analysis'], pts:[['SE-Connect 模式的 AP 把整个频段的原始射频数据送到这里（Cisco Spectrum Expert），用来找干扰源。','A SE-Connect AP streams raw RF data for the whole band here (Cisco Spectrum Expert) to find interference.']] },
+  rogue:{ icon:'😈', color:'#dc2626', name:['流氓 AP','Rogue AP'], role:['未经授权','Unauthorized'], pts:[['员工自己买来插在墙上网口里的 AP，或者攻击者伪造的 AP。','An AP an employee bought and plugged into a wall jack, or one an attacker set up.'],['它绕过了公司所有的安全策略，等于在墙上开了个洞。','It bypasses every company security policy: a hole in the wall.']] },
+  mw:   { icon:'🍿', color:'#dc2626', name:['微波炉（干扰源）','Microwave oven (interference)'], role:['非 Wi-Fi 干扰','Non-Wi-Fi interference'], pts:[['微波炉工作在 2.4 GHz，会干扰 Wi-Fi。普通 Wi-Fi 网卡只能看到"信道很吵"，看不出是谁在吵。','Microwaves run at 2.4 GHz and interfere with Wi-Fi. A normal Wi-Fi radio sees "the channel is noisy" but not who is causing it.']] },
+  dhcp: { icon:'📬', color:'#475569', name:['DHCP 服务器','DHCP server'], role:['发 IP','Hands out IPs'], pts:[['每个 VLAN 一个地址池。','One address pool per VLAN.']] },
+  rad:  { icon:'🔐', color:'#be185d', name:['RADIUS 服务器（如 Cisco ISE）','RADIUS server (e.g. Cisco ISE)'], role:['AAA','AAA'], pts:[['802.1X（WPA2/3-Enterprise）时，WLC 把用户名密码转给它来判断。','For 802.1X (WPA2/3-Enterprise) the WLC forwards credentials here to be checked.'],['UDP 1812 认证 / 1813 计费。','UDP 1812 authentication / 1813 accounting.']] },
+};
+const LINK = {
+  wifi:   { color:'#9333ea', w:2, dash:[5,5], name:['无线（802.11）','Wireless (802.11)'], pts:[['客户端和 AP 之间的空气。','The air between client and AP.']] },
+  access: { color:'#0d9488', w:3, tag:'access', name:['Access 口（只有一个 VLAN）','Access port (one VLAN)'], pts:[['只承载一个 VLAN，不打标签。','Carries one VLAN, untagged.']] },
+  trunk:  { color:'#2563eb', w:4, tag:'trunk', name:['Trunk（802.1Q，多个 VLAN）','Trunk (802.1Q, many VLANs)'], pts:[['用 802.1Q 标签同时承载多个 VLAN。','Carries several VLANs at once with 802.1Q tags.']] },
+  lag:    { color:'#2563eb', w:7, tag:'trunk + LAG', name:['Trunk + LAG（WLC 多口捆绑）','Trunk + LAG (bundled WLC ports)'], pts:[['WLC 的多个 distribution 口捆成一条逻辑链路。','Several WLC distribution ports bundled into one logical link.'],['交换机侧必须 <code>channel-group 1 mode on</code>：WLC 不跑 LACP / PAgP。','The switch side must be <code>channel-group 1 mode on</code>: the WLC runs neither LACP nor PAgP.']] },
+  lan:    { color:'#94a3b8', w:2, name:['有线链路','Wired link'], pts:[['普通网线。','An ordinary cable.']] },
+  wan:    { color:'#64748b', w:3, name:['WAN 链路','WAN link'], pts:[['分支和总部之间的广域网链路。','The wide-area link between branch and HQ.']] },
+  inet:   { color:'#0284c7', w:3, name:['互联网链路','Internet link'], pts:[['接到互联网。','Connects to the internet.']] },
+  bh:     { color:'#9333ea', w:4, dash:[12,6], name:['无线回传（AP 到 AP）','Wireless backhaul (AP to AP)'], pts:[['两栋楼之间拉不了网线，就让两台 AP 用无线连起来（点对点桥接 / Mesh）。','No cable between buildings, so two APs link wirelessly (point-to-point bridge / mesh).'],['RAP（Root AP）接有线网，MAP（Mesh AP）通过无线回传到 RAP。','The RAP (root AP) is wired; the MAP (mesh AP) backhauls wirelessly to it.']] },
+  capwap: { color:'#16a34a', w:2.5, dash:[8,6], logical:true, name:['CAPWAP 隧道（逻辑）','CAPWAP tunnel (logical)'], pts:[['AP 和 WLC 之间的隧道，基于 UDP：控制 <b>5246</b>（DTLS 加密），数据 <b>5247</b>（默认不加密）。','The UDP tunnel between AP and WLC: control on <b>5246</b> (DTLS-encrypted), data on <b>5247</b> (unencrypted by default).'],['真正的包还是走实线（交换机、核心），只是外面套了一层 CAPWAP 信封。','Real packets still travel the solid lines (switch, core), wrapped in a CAPWAP envelope.']] },
+  capwapc:{ color:'#16a34a', w:2.5, dash:[3,6], logical:true, name:['CAPWAP 控制隧道（只走控制）','CAPWAP control tunnel (control only)'], pts:[['FlexConnect：这条隧道只传控制信息（配置、心跳、认证），客户端数据本地交换，不进隧道。','FlexConnect: this tunnel carries only control (config, heartbeats, authentication); client data is switched locally and skips it.']] },
+  mgmt:   { color:'#be185d', w:2, dash:[4,5], logical:true, name:['管理员登录（逻辑）','Admin login (logical)'], pts:[['管理员要登录并配置的设备。线越多，活越累。','Devices the admin must log in to and configure. More lines, more work.']] },
+  cloud:  { color:'#0284c7', w:2.5, dash:[8,6], logical:true, name:['云管理隧道（逻辑）','Cloud management tunnel (logical)'], pts:[['AP 和 Meraki 云之间的加密管理通道，经过互联网。','An encrypted management channel between AP and Meraki cloud, across the internet.'],['只装管理流量，用户数据不进去。','Management traffic only; no user data.']] },
+  sense:  { color:'#dc2626', w:2, dash:[3,5], logical:true, name:['探测 / 收听（逻辑）','Detect / listen (logical)'], pts:[['AP 在"听"这个东西，不是和它通信。','The AP is listening to this, not talking with it.']] },
+};
+
+let tab = 'arch', G, opt = { arch:'local', wlc2:false, flexMode:'flex', mode:'local', dev:'ap', port:'access', links:1, ecm:'on' };
+let fault = false, broken = new Set(), selected = null, flow = null, flowPath = null, flowColor = '#f97316';
+let ST = { ap:{}, off:new Set(), tags:{} };
+const gui = { name:'Staff', ssid:'CORP-STAFF', id:'1', en:true, bc:true, ifc:'staff', sec:'psk', psk:'Cisco12345', aaa:false, qos:'silver', allow:{10:true,20:true,30:false}, pwd:'Cisco12345', manual:false };
+let run = null;
+const edgeKey = (a,b) => a < b ? a+'~'+b : b+'~'+a;
+function mk(){ return { nodes:{}, edges:[], boxes:[], flows:[], fx:null }; }
+function N(g,id,type,x,y,label,size){ g.nodes[id] = { id, type, x, y, label: label || id, size: size || 1 }; return g.nodes[id]; }
+function E(g,a,b,kind){ g.edges.push({ a, b, kind, key: edgeKey(a,b) + (LINK[kind].logical ? '#v' : '') }); }
+
+// ---------- builders: architectures ----------
+function campus(g, type, apm, up){
+  N(g,'CORE','core',550,170,L('核心交换机','Core switch')); N(g,'SRV','srv',860,170,L('服务器','Server'));
+  N(g,'SW','sw',550,330,L('接入交换机','Access switch'));
+  N(g,'AP1',type,320,330,'AP-1').apm = apm; N(g,'AP2',type,780,330,'AP-2').apm = apm;
+  N(g,'C1','cl',220,485,L('手机 A','Phone A'),.9).ap = 'AP1'; N(g,'C2','cl',420,495,L('电脑 B','Laptop B'),.9).ap = 'AP1'; N(g,'C3','cl',780,485,L('手机 C','Phone C'),.9).ap = 'AP2';
+  E(g,'C1','AP1','wifi'); E(g,'C2','AP1','wifi'); E(g,'C3','AP2','wifi');
+  E(g,'AP1','SW',up); E(g,'AP2','SW',up); E(g,'SW','CORE','trunk'); E(g,'CORE','SRV','lan');
+}
+function buildArch(){
+  const g = mk(), a = opt.arch;
+  if (a === 'auto'){
+    campus(g,'aap','auto','trunk');
+    N(g,'ADM','adm',120,250,L('网管','Admin')); E(g,'ADM','CORE','lan'); E(g,'ADM','AP1','mgmt'); E(g,'ADM','AP2','mgmt');
+    g.flows = [{ id:'srv', label:['手机 A → 服务器','Phone A → server'], a:'C1', b:'SRV' }, { id:'cc', label:['手机 A → 电脑 B（同一台 AP）','Phone A → Laptop B (same AP)'], a:'C1', b:'C2' }];
+  } else if (a === 'local'){
+    campus(g,'ap','local','access');
+    N(g,'WLC','wlc',300,170,'WLC-1'); E(g,'WLC','CORE','lag');
+    if (opt.wlc2){ N(g,'WLC2','wlc',300,60,L('WLC-2（备份）','WLC-2 (backup)')); E(g,'WLC2','CORE','trunk'); }
+    N(g,'ADM','adm',110,300,L('网管','Admin')); E(g,'ADM','CORE','lan'); E(g,'ADM','WLC','mgmt');
+    ['AP1','AP2'].forEach(ap => { E(g,ap,'WLC','capwap'); if (opt.wlc2) E(g,ap,'WLC2','capwap'); });
+    g.flows = [{ id:'srv', label:['手机 A → 服务器','Phone A → server'], a:'C1', b:'SRV', via:'ctl' }, { id:'cc', label:['手机 A → 电脑 B（同一台 AP）','Phone A → Laptop B (same AP)'], a:'C1', b:'C2', via:'ctl' }];
+  } else if (a === 'flex'){
+    const fx = opt.flexMode === 'flex';
+    N(g,'APB', fx ? 'fap' : 'ap', 220,380,'AP-BR').apm = fx ? 'flex' : 'local';
+    N(g,'C1','cl',120,495,L('手机 A','Phone A'),.9).ap = 'APB'; N(g,'C2','cl',330,500,L('电脑 B','Laptop B'),.9).ap = 'APB';
+    E(g,'C1','APB','wifi'); E(g,'C2','APB','wifi');
+    N(g,'BSW','sw',220,250,L('分支交换机','Branch switch')); N(g,'PRN','prn',80,140,L('打印机','Printer'),.9);
+    N(g,'BR','rtr',390,140,L('分支路由器','Branch router')); N(g,'WAN','wan',570,140,'WAN',1.05);
+    N(g,'HR','rtr',740,140,L('总部路由器','HQ router')); N(g,'CORE','core',880,270,L('核心交换机','Core switch'));
+    N(g,'WLC','wlc',1030,150,'WLC-1'); N(g,'SRV','srv',1030,390,L('服务器','Server'));
+    E(g,'APB','BSW', fx ? 'trunk' : 'access'); E(g,'BSW','PRN','lan'); E(g,'BSW','BR','trunk'); E(g,'BR','WAN','wan'); E(g,'WAN','HR','wan'); E(g,'HR','CORE','lan'); E(g,'CORE','WLC','lag'); E(g,'CORE','SRV','lan');
+    E(g,'APB','WLC', fx ? 'capwapc' : 'capwap');
+    g.boxes.push({ x:20, w:450, y:80, h:460, label:L('分支（没有 WLC）','Branch (no WLC)') }, { x:670, w:420, y:80, h:380, label:L('总部','Headquarters') });
+    g.flows = [{ id:'prn', label:['手机 A → 分支打印机','Phone A → branch printer'], a:'C1', b:'PRN', via:'ctl' }, { id:'srv', label:['手机 A → 总部服务器','Phone A → HQ server'], a:'C1', b:'SRV', via:'ctl' }];
+  } else {
+    N(g,'CORE','core',450,170,L('核心交换机','Core switch')); N(g,'SRV','srv',230,170,L('服务器','Server'));
+    N(g,'SW','sw',450,330,L('接入交换机','Access switch'));
+    N(g,'AP1','cap',250,330,'MR-1').apm = 'cloud'; N(g,'AP2','cap',650,330,'MR-2').apm = 'cloud';
+    N(g,'C1','cl',160,485,L('手机 A','Phone A'),.9).ap = 'AP1'; N(g,'C2','cl',340,495,L('电脑 B','Laptop B'),.9).ap = 'AP1'; N(g,'C3','cl',650,485,L('手机 C','Phone C'),.9).ap = 'AP2';
+    E(g,'C1','AP1','wifi'); E(g,'C2','AP1','wifi'); E(g,'C3','AP2','wifi');
+    E(g,'AP1','SW','trunk'); E(g,'AP2','SW','trunk'); E(g,'SW','CORE','trunk'); E(g,'CORE','SRV','lan');
+    N(g,'RTR','rtr',700,170,L('出口路由器','Edge router')); N(g,'NET','net',870,170,L('互联网','Internet'),1.1);
+    N(g,'MK','mk',1010,70,'Meraki Dashboard'); N(g,'ADM','adm',1000,330,L('网管（随便在哪）','Admin (anywhere)'));
+    E(g,'CORE','RTR','lan'); E(g,'RTR','NET','inet'); E(g,'NET','MK','inet'); E(g,'NET','ADM','inet');
+    E(g,'AP1','MK','cloud'); E(g,'AP2','MK','cloud'); E(g,'ADM','MK','mgmt');
+    g.flows = [{ id:'srv', label:['手机 A → 服务器','Phone A → server'], a:'C1', b:'SRV' }, { id:'web', label:['手机 A → 上网','Phone A → internet'], a:'C1', b:'NET' }];
+  }
+  return g;
+}
+
+// ---------- builders: AP modes ----------
+const MODES = {
+  local:     { serve:true,  radio:'serve', name:['Local','Local'], one:['默认模式：服务客户端，数据全部经 CAPWAP 送到 WLC。空闲时还会抽空扫一下其他信道。','The default: serves clients and sends all data to the WLC over CAPWAP. In idle moments it briefly scans other channels too.'], port:'access' },
+  flex:      { serve:true,  radio:'serve', name:['FlexConnect','FlexConnect'], one:['服务客户端，数据可以本地交换；和 WLC 断了也能继续工作。给分支用。','Serves clients and can switch data locally; keeps working if the WLC link drops. Made for branches.'], port:'trunk' },
+  monitor:   { serve:false, radio:'scan',  name:['Monitor','Monitor'], one:['<b>不服务客户端</b>。射频专门用来轮流扫描所有信道：找流氓 AP、做入侵检测（wIPS）、定位。','<b>Serves no clients</b>. The radio scans every channel in turn: rogue detection, intrusion detection (wIPS), location tracking.'], port:'access' },
+  sniffer:   { serve:false, radio:'listen',name:['Sniffer','Sniffer'], one:['<b>不服务客户端</b>。固定在一个信道上抓所有 802.11 帧，转发给装着 Wireshark / OmniPeek 的电脑分析。','<b>Serves no clients</b>. Captures every 802.11 frame on one channel and forwards them to a PC running Wireshark / OmniPeek.'], port:'access' },
+  rogue:     { serve:false, radio:'off',   name:['Rogue detector','Rogue detector'], one:['<b>射频关闭</b>，只听有线网：拿 WLC 给的"流氓客户端 MAC"名单去比对有线网上的 ARP，找出插在公司网口里的流氓 AP。','<b>Radio off</b>; it listens to the wire. It compares ARP traffic against the WLC\'s list of rogue-client MACs to find rogue APs plugged into company jacks.'], port:'trunk' },
+  se:        { serve:false, radio:'spec',  name:['SE-Connect','SE-Connect'], one:['<b>不服务客户端</b>。专做频谱分析（Spectrum Expert）：把所有信道的原始射频数据送到分析电脑，能认出微波炉、蓝牙这类非 Wi-Fi 干扰。','<b>Serves no clients</b>. Dedicated spectrum analysis (Spectrum Expert): sends raw RF from every channel to an analysis PC, which can spot non-Wi-Fi interferers like microwaves or Bluetooth.'], port:'access' },
+  bridge:    { serve:true,  radio:'bridge',name:['Bridge / Mesh','Bridge / Mesh'], one:['AP 之间用无线互连：两栋楼之间点对点桥接，或者一片 Mesh 网。RAP 接有线，MAP 无线回传。也能同时服务客户端。','APs link to each other wirelessly: a point-to-point bridge between buildings, or a mesh. The RAP is wired; MAPs backhaul over the air. Can also serve clients.'], port:'access' },
+  flexbridge:{ serve:true,  radio:'bridge',name:['Flex+Bridge','Flex+Bridge'], one:['Bridge/Mesh 加上 FlexConnect：网状 AP 也能本地交换，WAN 断了也能继续工作。','Bridge/mesh plus FlexConnect: mesh APs switch locally and survive a WAN outage.'], port:'trunk' },
+};
+function buildModes(){
+  const g = mk(), m = opt.mode, M = MODES[m];
+  if (m === 'bridge' || m === 'flexbridge'){
+    N(g,'SRV','srv',110,110,L('服务器','Server')); N(g,'SW','sw',330,110,L('楼 A 交换机','Building A switch')); N(g,'WLC','wlc',560,110,'WLC');
+    N(g,'RAP','ap',330,300,L('RAP（根 AP）','RAP (root AP)')).apm = 'mode'; N(g,'MAP','ap',800,300,L('MAP（网状 AP）','MAP (mesh AP)')).apm = 'mode';
+    N(g,'SW2','sw',800,120,L('楼 B 交换机','Building B switch')); N(g,'PCB','pc',1010,120,L('楼 B 电脑','Building B PC'));
+    N(g,'C1','cl',800,470,L('手机 A','Phone A'),.9).ap = 'MAP';
+    E(g,'SRV','SW','lan'); E(g,'SW','WLC','trunk'); E(g,'RAP','SW', M.port); E(g,'RAP','MAP','bh'); E(g,'MAP','SW2','lan'); E(g,'SW2','PCB','lan'); E(g,'C1','MAP','wifi');
+    E(g,'RAP','WLC','capwap'); E(g,'MAP','WLC','capwap');
+    g.boxes.push({ x:30, w:640, y:50, h:330, label:L('楼 A（有网线）','Building A (wired)') }, { x:690, w:390, y:50, h:330, label:L('楼 B（拉不了网线）','Building B (no cable)') });
+    g.flows = [{ id:'pc', label:['楼 B 电脑 → 服务器','Building B PC → server'], a:'PCB', b:'SRV' }, { id:'cl', label:['手机 A → 服务器','Phone A → server'], a:'C1', b:'SRV', via: m === 'bridge' ? 'WLC' : null }];
+    g.fx = { aps:['RAP','MAP'], radio:'bridge' };
+    return g;
+  }
+  N(g,'SRV','srv',220,100,L('服务器','Server')); N(g,'SW','sw',550,100,L('接入交换机','Access switch')); N(g,'WLC','wlc',880,100,'WLC');
+  N(g,'AP','ap',550,290,`AP · ${TX(M.name)}`, 1.15).apm = 'mode';
+  N(g,'C1','cl',380,470,L('手机 A','Phone A'),.9).ap = 'AP'; N(g,'C2','cl',720,470,L('电脑 B','Laptop B'),.9).ap = 'AP';
+  E(g,'SRV','SW','lan'); E(g,'SW','WLC','trunk'); E(g,'AP','SW', M.port); E(g,'AP','WLC', m === 'flex' ? 'capwapc' : 'capwap');
+  if (M.serve){ E(g,'C1','AP','wifi'); E(g,'C2','AP','wifi'); }
+  else if (m !== 'rogue'){ E(g,'C1','AP','sense'); E(g,'C2','AP','sense'); }
+  if (m === 'monitor'){ N(g,'RG','rogue',960,330,L('流氓 AP','Rogue AP')); E(g,'AP','RG','sense'); }
+  if (m === 'sniffer'){ N(g,'WS','ws',180,300,'Wireshark PC'); E(g,'WS','SW','lan'); g.flows = [{ id:'cap', label:['抓到的帧 → Wireshark','Captured frames → Wireshark'], a:'AP', b:'WS' }]; }
+  if (m === 'rogue'){ N(g,'RG','rogue',920,300,L('插在墙上网口的流氓 AP','Rogue AP in a wall jack')); N(g,'RC','cl',990,470,L('流氓 AP 的客户端','Rogue AP\'s client'),.9); E(g,'RG','SW','lan'); E(g,'RC','RG','wifi'); E(g,'AP','RG','sense'); }
+  if (m === 'se'){ N(g,'SPEC','spec',180,300,L('频谱分析电脑','Spectrum PC')); N(g,'MW','mw',950,330,L('微波炉','Microwave')); E(g,'SPEC','SW','lan'); E(g,'MW','AP','sense'); g.flows = [{ id:'spec', label:['射频数据 → 分析电脑','RF data → analysis PC'], a:'AP', b:'SPEC' }]; }
+  if (m === 'local') g.flows = [{ id:'srv', label:['手机 A → 服务器','Phone A → server'], a:'C1', b:'SRV', via:'WLC' }, { id:'cc', label:['手机 A → 电脑 B','Phone A → Laptop B'], a:'C1', b:'C2', via:'WLC' }];
+  if (m === 'flex') g.flows = [{ id:'srv', label:['手机 A → 服务器','Phone A → server'], a:'C1', b:'SRV' }, { id:'cc', label:['手机 A → 电脑 B','Phone A → Laptop B'], a:'C1', b:'C2' }];
+  g.fx = { aps:['AP'], radio:M.radio };
+  g.noServe = !M.serve;
+  return g;
+}
+
+// ---------- builder: GUI tab ----------
+const IFACE = { management:{ vlan:10, net:'10.10.10' }, staff:{ vlan:20, net:'10.20.0' }, guest:{ vlan:30, net:'10.30.0' } };
+function buildGui(){
+  const g = mk();
+  N(g,'PHONE','cl',100,450,L('手机','Phone')); N(g,'AP','ap',310,450,'AP-1').apm = 'gui';
+  N(g,'SW','sw',540,450,L('接入交换机','Access switch')); N(g,'CORE','core',540,260,L('核心交换机','Core switch'));
+  N(g,'WLC','wlc',860,260,'WLC-1'); N(g,'DHCP','dhcp',230,150,'DHCP 10.1.0.10'); N(g,'RAD','rad',860,90,'RADIUS 10.1.0.20');
+  E(g,'PHONE','AP','wifi'); E(g,'AP','SW','access'); E(g,'SW','CORE','trunk'); E(g,'CORE','WLC','trunk'); E(g,'CORE','DHCP','lan'); E(g,'CORE','RAD','lan'); E(g,'AP','WLC','capwap');
+  return g;
+}
+
+function rebuild(){
+  if (tab === 'phys'){ G = mk(); selected = selected && PORTINFO[selected] ? selected : null; renderAll(); return; }
+  G = tab === 'arch' ? buildArch() : tab === 'modes' ? buildModes() : buildGui();
+  broken = new Set([...broken].filter(k => G.nodes[k] || G.edges.some(e => e.key === k)));
+  if (flow){ flow = G.flows.find(f => f.id === flow.id) || null; }
+  if (selected && !(G.nodes[selected] || G.edges.some(e => e.key === selected))) selected = null;
+  computeState(); computeFlow(); renderAll();
+}
+
+// ---------- graph ----------
+function neighbors(id){
+  if (broken.has(id)) return [];
+  const out = [];
+  G.edges.forEach(e => {
+    if (LINK[e.kind].logical || broken.has(e.key)) return;
+    const o = e.a === id ? e.b : e.b === id ? e.a : null; if (!o || broken.has(o)) return;
+    if (e.kind === 'wifi' && (ST.off.has(e.a) || ST.off.has(e.b))) return;
+    out.push(o);
+  });
+  return out;
+}
+function bfs(a, b){
+  if (broken.has(a) || broken.has(b)) return null;
+  const prev = { [a]:null }, q = [a];
+  while (q.length){ const u = q.shift(); if (u === b) break; neighbors(u).forEach(v => { if (!(v in prev)){ prev[v] = u; q.push(v); } }); }
+  if (!(b in prev)) return null;
+  const p = []; for (let x = b; x !== null; x = prev[x]) p.unshift(x); return p;
+}
+function computeState(){
+  ST = { ap:{}, off:new Set(), tags:{} };
+  const res = {};
+  Object.values(G.nodes).filter(n => n.apm).forEach(n => {
+    const id = n.id;
+    if (broken.has(id)){ res[id] = { serve:false }; return; }
+    if (n.apm === 'auto' || n.apm === 'gui'){ res[id] = { serve:true }; return; }
+    if (n.apm === 'mode'){
+      const ok = !!bfs(id,'WLC');
+      res[id] = { serve: !G.noServe, tag: G.noServe ? L('不服务客户端','serves no clients') : (!ok ? L('连不上 WLC','WLC unreachable') : null) }; return;
+    }
+    if (n.apm === 'cloud'){ const ok = !!bfs(id,'MK'); res[id] = { serve:true, tag: ok ? null : L('云管理断开 · 照常转发','cloud lost · still forwarding'), amber: !ok }; return; }
+    const ctl = ['WLC','WLC2'].find(w => G.nodes[w] && bfs(id,w)) || null;
+    if (n.apm === 'local') res[id] = ctl ? { serve:true, ctl, tag: ctl === 'WLC2' ? L('已切到备份 WLC','failed over to backup') : null, amber: ctl === 'WLC2' } : { serve:false, tag:L('找不到 WLC · 停止服务','no WLC · not serving') };
+    else res[id] = ctl ? { serve:true, ctl } : { serve:true, ctl:null, tag:L('独立模式 Standalone','standalone mode'), amber:true };
+  });
+  ST.ap = res;
+  Object.values(G.nodes).forEach(n => {
+    if (n.apm && !res[n.id].serve && !broken.has(n.id) && !G.noServe) ST.off.add(n.id);
+    if (n.ap && !broken.has(n.id)){
+      const r = res[n.ap], e = G.edges.find(x => x.key === edgeKey(n.id, n.ap));
+      if (!r || !r.serve || (e && broken.has(e.key))) ST.off.add(n.id);
+    }
+  });
+  Object.entries(res).forEach(([id,r]) => { if (r.tag) ST.tags[id] = r; });
+}
+function computeFlow(){
+  flowColor = '#f97316';
+  if (!flow){ flowPath = null; return; }
+  if (ST.off.has(flow.a) || ST.off.has(flow.b)){ flowPath = null; return; }
+  const pts = [flow.a], src = G.nodes[flow.a];
+  if (flow.via === 'ctl'){ const r = ST.ap[src.ap]; if (G.nodes[src.ap].apm === 'local' && r && r.ctl) pts.push(r.ctl); }
+  else if (flow.via) pts.push(flow.via);
+  pts.push(flow.b);
+  let path = [flow.a];
+  for (let i=0;i<pts.length-1;i++){ const seg = bfs(pts[i], pts[i+1]); if (!seg){ flowPath = null; return; } path = path.concat(seg.slice(1)); }
+  flowPath = path;
+}
+function viaWLC(){ return flowPath && flowPath.some(id => G.nodes[id] && G.nodes[id].type === 'wlc'); }
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,w,h,r) : ctx.rect(x,y,w,h); }
+function text(s,x,y,size=13,color='#1f2937',align='center',weight='600'){
+  ctx.font = `${weight} ${size}px -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function pill(s,x,y,bg,fg,size=11){
+  ctx.font = `800 ${size}px -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif`;
+  const w = ctx.measureText(s).width + 12; rr(x-w/2, y-9, w, 18, 9); ctx.fillStyle = bg; ctx.fill(); text(s, x, y+.5, size, fg, 'center', '800');
+}
+const nodeBox = n => ({ w: 110*n.size, h: 50*n.size });
+function onPath(e){ if (!flowPath || LINK[e.kind].logical) return false; for (let i=0;i<flowPath.length-1;i++) if (edgeKey(flowPath[i],flowPath[i+1]) === e.key) return true; return false; }
+function tunnelActive(e){
+  if (!flowPath || !['capwap','capwapc'].includes(e.kind)) return false;
+  if (run && run.cur && run.cur.capwap) return true;
+  return viaWLC() && flowPath.includes(e.a) && flowPath.includes(e.b);
+}
+function curveCtl(e){
+  if (!LINK[e.kind].logical) return null;
+  const A = G.nodes[e.a], B = G.nodes[e.b], mx = (A.x+B.x)/2, my = (A.y+B.y)/2, dx = B.x-A.x, dy = B.y-A.y;
+  return { x: mx - dy*0.16, y: my + dx*0.16 };
+}
+function capwapDim(e){
+  if (!['capwap','capwapc'].includes(e.kind)) return false;
+  const ap = G.nodes[e.a].apm ? e.a : e.b, wl = ap === e.a ? e.b : e.a, r = ST.ap[ap];
+  if (!r) return false;
+  if (G.nodes[ap].apm === 'local' || G.nodes[ap].apm === 'flex') return r.ctl !== wl;
+  return broken.has(ap) || broken.has(wl);
+}
+function drawRadio(t){
+  if (!G.fx) return;
+  G.fx.aps.forEach(id => {
+    const n = G.nodes[id]; if (!n || broken.has(id)) return;
+    const r = G.fx.radio;
+    if (r === 'off'){ pill(L('📴 射频关闭','📴 radio off'), n.x, n.y + 46, '#f1f5f9', '#475569', 12); return; }
+    const col = { serve:'147,51,234', scan:'217,119,6', listen:'2,132,199', spec:'3,105,161', bridge:'147,51,234' }[r];
+    for (let k=0;k<3;k++){
+      const p = ((t*0.7 + k/3) % 1), rad = 45 + p*120;
+      ctx.save(); ctx.globalAlpha = (1-p)*.45; ctx.strokeStyle = `rgb(${col})`; ctx.lineWidth = r === 'spec' ? 3 : 2;
+      if (r === 'spec') ctx.setLineDash([2,4]);
+      ctx.beginPath(); ctx.arc(n.x, n.y, rad, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+    }
+    if (r === 'scan'){ const ch = [1,6,11,36,40,44,48,52,149,153][Math.floor(t*2) % 10]; pill(L(`🔍 轮流扫描 · 信道 ${ch}`,`🔍 scanning · channel ${ch}`), n.x, n.y - 48, '#fef3c7', '#92400e', 12); }
+    if (r === 'listen') pill(L('👂 固定监听信道 6','👂 locked on channel 6'), n.x, n.y - 48, '#e0f2fe', '#075985', 12);
+    if (r === 'spec') pill(L('📈 扫描整个 2.4/5 GHz 频谱','📈 sweeping the 2.4/5 GHz spectrum'), n.x, n.y - 48, '#e0f2fe', '#075985', 12);
+  });
+}
+function draw(t){
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, sc = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0); ctx.clearRect(0,0,W,H);
+  if (tab === 'phys'){ drawPhys(t); return; }
+  G.boxes.forEach(b => {
+    ctx.save(); ctx.fillStyle = 'rgba(20,20,20,.04)'; rr(b.x,b.y,b.w,b.h,24); ctx.fill(); ctx.setLineDash([6,5]); ctx.strokeStyle = '#D6D6D2'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+    text(b.label, b.x + b.w/2, b.y + b.h - 13, 12, '#3A3A3A', 'center', '700');
+  });
+  drawRadio(t);
+  G.edges.forEach(e => {
+    const A = G.nodes[e.a], B = G.nodes[e.b], k = LINK[e.kind], br = broken.has(e.key), hot = onPath(e) || tunnelActive(e), c = curveCtl(e), dim = capwapDim(e);
+    const fail = run && run.failEdge === e.key;
+    ctx.save(); if (k.dash) ctx.setLineDash(k.dash);
+    if (k.logical && hot) ctx.lineDashOffset = -t*30;
+    if ((e.kind === 'wifi' || e.kind === 'bh') && !br) ctx.lineDashOffset = -t*12;
+    ctx.strokeStyle = br || fail ? '#fca5a5' : hot ? (k.logical ? k.color : flowColor) : k.color;
+    ctx.globalAlpha = br || fail ? .95 : hot ? 1 : dim ? .12 : (flowPath ? .3 : (k.logical ? .75 : .7));
+    ctx.lineWidth = hot ? (k.logical ? 4 : 6) : k.w;
+    ctx.beginPath(); ctx.moveTo(A.x,A.y); c ? ctx.quadraticCurveTo(c.x,c.y,B.x,B.y) : ctx.lineTo(B.x,B.y); ctx.stroke(); ctx.restore();
+    if (k.tag && !br){ const mx = (A.x+B.x)/2, my = (A.y+B.y)/2; pill(e.kind === 'trunk' && tab === 'gui' && e.a === 'CORE' && e.b === 'WLC' ? `trunk ${Object.keys(gui.allow).filter(v => gui.allow[v]).join(',') || '—'}` : k.tag, mx, my, e.kind === 'access' ? '#ccfbf1' : '#dbeafe', e.kind === 'access' ? '#115e59' : '#1e40af', 10.5); }
+    if (br || fail){ text('✖', (A.x+B.x)/2, (A.y+B.y)/2 + (k.tag ? 16 : 0), 18, '#dc2626'); }
+  });
+  if (flowPath && flowPath.length > 1){
+    const pts = flowPath.map(id => G.nodes[id]), segs = []; let tot = 0;
+    for (let i=0;i<pts.length-1;i++){ const d = Math.hypot(pts[i+1].x-pts[i].x, pts[i+1].y-pts[i].y); segs.push(d); tot += d; }
+    const nd = Math.max(3, Math.min(7, Math.round(tot/260)));
+    for (let k=0;k<nd;k++){
+      let d = (t*240 + k*tot/nd) % tot, i = 0; while (i < segs.length-1 && d > segs[i]){ d -= segs[i]; i++; }
+      const f = segs[i] ? d/segs[i] : 0, x = pts[i].x + (pts[i+1].x-pts[i].x)*f, y = pts[i].y + (pts[i+1].y-pts[i].y)*f;
+      ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fillStyle = flowColor; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+  Object.values(G.nodes).forEach(n => {
+    const T = TYPE[n.type], {w,h} = nodeBox(n), br = broken.has(n.id), off = ST.off.has(n.id), inP = flowPath && flowPath.includes(n.id), tg = ST.tags[n.id];
+    const noserve = G.noServe && n.ap;
+    ctx.save(); if ((flowPath && !inP && !br) || noserve) ctx.globalAlpha = noserve ? .4 : .55;
+    rr(n.x-w/2, n.y-h/2, w, h, 10); ctx.fillStyle = br ? '#fee2e2' : off ? '#fff7ed' : '#fff'; ctx.fill();
+    ctx.lineWidth = selected === n.id ? 3.5 : inP ? 3 : 2; ctx.strokeStyle = br ? '#dc2626' : off ? '#f97316' : inP ? flowColor : T.color; ctx.stroke();
+    text(T.icon, n.x, n.y - h*0.17, 17*n.size);
+    text(TX(n.label), n.x, n.y + h*0.25, Math.max(10, 11.5*Math.min(n.size,1.05)), br ? '#991b1b' : '#1f2937', 'center', '700');
+    if (br) text('✖', n.x + w/2 - 7, n.y - h/2 + 7, 14, '#dc2626');
+    ctx.restore();
+    if (off && !G.noServe) pill(L('断网','offline'), n.x, n.y - h/2 - 10, '#ffedd5', '#c2410c');
+    if (noserve) pill(L('不服务','not served'), n.x, n.y - h/2 - 10, '#f1f5f9', '#475569');
+    if (tg && !G.noServe) pill(tg.tag, n.x, n.y + h/2 + 12, tg.amber ? '#fef3c7' : '#fee2e2', tg.amber ? '#92400e' : '#991b1b', 11);
+  });
+  if (tab === 'gui' && run && run.cur && run.cur.bubble){ const b = run.cur.bubble, n = G.nodes[b.at]; pill(TX(b.txt), n.x, n.y - 48, b.bad ? '#fee2e2' : '#dcfce7', b.bad ? '#991b1b' : '#166534', 12.5); }
+}
+
+// ---------- physical tab ----------
+const VCOL = { 99:'#64748b', 10:'#7c3aed', 20:'#16a34a', 30:'#f59e0b' };
+const VNAME = { 99:['VLAN 99 · AP 管理 / CAPWAP','VLAN 99 · AP mgmt / CAPWAP'], 10:['VLAN 10 · WLC 管理接口','VLAN 10 · WLC management'], 20:['VLAN 20 · 员工 SSID','VLAN 20 · Staff SSID'], 30:['VLAN 30 · 访客 SSID','VLAN 30 · Guest SSID'] };
+const DEV = {
+  aap:{ need:[99,20,30], mgmt:99, want:'trunk', name:['自治 AP','Autonomous AP'] },
+  ap: { need:[99], mgmt:99, want:'access', name:['轻量 AP（Local 模式）','Lightweight AP (local)'] },
+  fap:{ need:[99,20,30], mgmt:99, want:'trunk', name:['FlexConnect AP','FlexConnect AP'] },
+  wlc:{ need:[10,20,30], mgmt:10, want:'trunk', name:['WLC','WLC'] },
+};
+const PORTINFO = {
+  swp: { t:['交换机端口','Switch port'], pts:[['配成 access 还是 trunk，取决于对面设备要几个 VLAN。','Access or trunk depends on how many VLANs the device on the other end needs.'],['AP 口通常还加 <code>spanning-tree portfast</code>（trunk 口用 <code>portfast trunk</code>），AP 开机能马上上线。','AP ports usually add <code>spanning-tree portfast</code> (<code>portfast trunk</code> on trunks) so the AP comes up immediately.']] },
+  apeth:{ t:['AP 的以太网口','AP Ethernet port'], pts:[['很多 AP 靠这根网线供电（PoE，802.3af/at/bt），不用插电源。','Many APs are powered over this cable (PoE, 802.3af/at/bt), with no power brick.']] },
+  sp:  { t:['Service port（服务口）','Service port'], pts:[['<b>带外管理</b>：网络出问题时也能登录进来；初次配置也用它。','<b>Out-of-band management</b>: lets you in even when the network is broken; also used for initial setup.'],['只支持 <b>access</b>，不认 802.1Q 标签；不参与转发客户端数据。','Supports <b>access</b> only, no 802.1Q tags; never forwards client data.']] },
+  ds1: { t:['Distribution system 口 1','Distribution system port 1'], pts:[['WLC 真正干活的口：管理流量、CAPWAP、所有客户端数据都走这里。','The WLC\'s working ports: management, CAPWAP and all client data use them.'],['接交换机的 <b>trunk</b>；多个 DS 口可以捆成 <b>LAG</b>（交换机侧 <code>mode on</code>）。','They connect to switch <b>trunks</b>; several can be bundled into a <b>LAG</b> (<code>mode on</code> on the switch).']] },
+  ds2: { t:['Distribution system 口 2','Distribution system port 2'], pts:[['和 DS1 一起捆进 LAG：带宽加倍，一根线断了不影响。','Bundled with DS1 in the LAG: double the bandwidth, and one cable can fail without an outage.'],['不做 LAG 时，WLC 只用主口，备用口平时闲着。','Without LAG the WLC uses a primary port and the backup sits idle.']] },
+  con: { t:['Console 口','Console port'], pts:[['串口线直连，用终端软件登录 CLI。','Direct serial cable into the CLI with a terminal program.']] },
+  rp:  { t:['Redundancy port（冗余口）','Redundancy port'], pts:[['两台 WLC 背靠背连起来做 <b>HA SSO</b>：一台挂了，另一台秒接管，AP 不用重新加入。','Connects two WLCs back-to-back for <b>HA SSO</b>: if one fails the other takes over instantly, and APs don\'t have to rejoin.']] },
+};
+let PH = [];
+function physEval(){
+  const d = DEV[opt.dev], wlc = opt.dev === 'wlc';
+  const pass = v => opt.port === 'trunk' ? true : v === d.mgmt;
+  const lagFail = wlc && opt.links === 2 && opt.ecm !== 'on';
+  const rows = d.need.map(v => ({ v, ok: pass(v) && !lagFail }));
+  let verdict, cls;
+  if (lagFail){ verdict = L(`❌ EtherChannel 起不来！WLC <b>不跑 LACP 也不跑 PAgP</b>，交换机发协商报文没人理，端口变成独立（I）/ suspended。改成 <code>channel-group 1 mode on</code>。`,`❌ The EtherChannel won't form! The WLC runs <b>neither LACP nor PAgP</b>, so the switch's negotiation goes unanswered and the ports end up stand-alone (I) / suspended. Use <code>channel-group 1 mode on</code>.`); cls = 'warn'; }
+  else if (rows.some(r => !r.ok)){
+    const bad = rows.filter(r => !r.ok).map(r => r.v).join(', ');
+    verdict = { aap:L(`❌ Access 口只放行 VLAN 99：AP 本身能被管理，但员工 / 访客 SSID 的 VLAN（${bad}）过不去，连上 Wi-Fi 也拿不到地址。自治 AP 要接 <b>trunk</b>。`,`❌ The access port only carries VLAN 99: the AP itself is manageable, but the staff / guest SSID VLANs (${bad}) can't pass, so clients join Wi-Fi and get no address. Autonomous APs need a <b>trunk</b>.`),
+      fap:L(`❌ CAPWAP 能连上 WLC（VLAN 99），但本地交换的 SSID 要进 VLAN ${bad}，access 口过不去。FlexConnect AP 要接 <b>trunk</b>。`,`❌ CAPWAP reaches the WLC (VLAN 99), but locally switched SSIDs need VLAN ${bad}, which an access port won't carry. FlexConnect APs need a <b>trunk</b>.`),
+      wlc:L(`❌ Access 口只放行管理 VLAN 10：AP 能加入，但 WLC 要把客户端数据放进动态接口 VLAN ${bad}，发不出去。WLC 要接 <b>trunk</b>。`,`❌ The access port only carries management VLAN 10: APs can join, but the WLC can't send client data out its dynamic-interface VLANs ${bad}. The WLC needs a <b>trunk</b>.`) }[opt.dev];
+    cls = 'warn';
+  } else if (opt.dev === 'ap' && opt.port === 'trunk'){ verdict = L('⚠️ 能用，但没必要。轻量 AP（Local 模式）的所有流量（员工、访客、管理）都装在 CAPWAP 里走 VLAN 99，<b>一个 VLAN 就够</b>。考试标准答案：<b>access 口</b>。','⚠️ It works, but it\'s pointless. Everything from a local-mode lightweight AP (staff, guest, management) rides inside CAPWAP on VLAN 99, so <b>one VLAN is enough</b>. The exam answer: an <b>access port</b>.'); cls = 'amber'; }
+  else { verdict = { aap:L('✅ 对！自治 AP 自己把每个 SSID 放进对应 VLAN，打上 802.1Q 标签送上 <b>trunk</b>。管理 VLAN 99 走 native（不打标签）。','✅ Right! The autonomous AP puts each SSID into its VLAN and sends it up the <b>trunk</b> with an 802.1Q tag. Management VLAN 99 is native (untagged).'),
+      ap:L('✅ 对！轻量 AP 只需要一个 VLAN：AP 自己的管理地址在 VLAN 99，<b>员工和访客的流量全装在 CAPWAP 隧道里</b>送去 WLC，到了 WLC 才拆开放进 VLAN 20 / 30。','✅ Right! A lightweight AP needs one VLAN: its own address is in VLAN 99, and <b>staff and guest traffic ride inside the CAPWAP tunnel</b> to the WLC, which unpacks them into VLAN 20 / 30.'),
+      fap:L('✅ 对！CAPWAP 控制走 native VLAN 99；本地交换的员工 / 访客流量打上 VLAN 20 / 30 标签，直接在分支里转发。','✅ Right! CAPWAP control uses native VLAN 99; locally switched staff / guest traffic is tagged VLAN 20 / 30 and forwarded right in the branch.'),
+      wlc: opt.links === 2 ? L('✅ 对！两个 distribution 口捆成 LAG，交换机侧 <code>mode on</code>：带宽翻倍，一根线断了照常工作。Trunk 上跑管理 VLAN 10 和动态接口 VLAN 20 / 30。','✅ Right! Two distribution ports in a LAG with <code>mode on</code> on the switch: double the bandwidth, and one cable can fail. The trunk carries management VLAN 10 and dynamic-interface VLANs 20 / 30.') : L('✅ 对！WLC 的 distribution 口接 trunk：管理接口 VLAN 10，动态接口 VLAN 20 / 30。试试改成 2 根线做 LAG。','✅ Right! The WLC\'s distribution port goes to a trunk: management interface VLAN 10, dynamic interfaces VLAN 20 / 30. Try two cables in a LAG.') }[opt.dev]; cls = 'ok'; }
+  return { rows, verdict, cls, lagFail };
+}
+function physConfig(){
+  const d = DEV[opt.dev], wlc = opt.dev === 'wlc', two = wlc && opt.links === 2;
+  const head = two ? 'interface range GigabitEthernet1/0/1 - 2' : `interface GigabitEthernet1/0/${wlc ? 1 : 5}`;
+  let c = `${head}\n description ${wlc ? 'WLC-1 DS port' + (two ? 's' : '') : 'AP-1'}\n`;
+  if (opt.port === 'access') c += ` switchport mode access\n switchport access vlan ${d.mgmt}\n`;
+  else c += ` switchport mode trunk\n${wlc ? '' : ' switchport trunk native vlan 99\n'} switchport trunk allowed vlan ${d.need.slice().sort((a,b)=>a-b).join(',')}\n`;
+  if (!wlc) c += opt.port === 'trunk' ? ' spanning-tree portfast trunk\n' : ' spanning-tree portfast\n';
+  if (two) c += ` channel-group 1 mode ${opt.ecm}${opt.ecm === 'on' ? '' : '   <span class="c">! ✖ ' + L('WLC 不回 ','WLC never answers ') + (opt.ecm === 'active' ? 'LACP' : 'PAgP') + '</span>'}\n`;
+  if (wlc) c += `<span class="c">!\ninterface GigabitEthernet1/0/8   ! ${L('接 service port（带外管理）','to the service port (OOB)')}\n</span> switchport mode access\n switchport access vlan 99`;
+  return c;
+}
+function drawPhys(t){
+  PH = []; ctx.save(); ctx.translate(0,-60);
+  const d = DEV[opt.dev], wlc = opt.dev === 'wlc', ev = physEval();
+  // switch
+  rr(50,170,400,180,14); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0d9488'; ctx.stroke();
+  text('🔀', 90, 205, 22); text(wlc ? L('核心 / 汇聚交换机','Core / distribution switch') : L('接入交换机','Access switch'), 250, 205, 16, '#1f2937', 'center', '800');
+  const swPorts = []; for (let i=0;i<8;i++){ const x = 90 + i*44, y = 290; rr(x-14,y-12,28,24,4); ctx.fillStyle = '#e2e8f0'; ctx.fill(); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke(); text(`${i+1}`, x, y + 24, 10, '#64748b'); swPorts.push({x,y}); }
+  text('Gi1/0/1 … Gi1/0/8', 250, 335, 11, '#94a3b8');
+  const usedSw = wlc ? (opt.links === 2 ? [0,1] : [0]) : [4];
+  usedSw.forEach(i => { const p = swPorts[i]; rr(p.x-14,p.y-12,28,24,4); ctx.fillStyle = selected === 'swp' ? '#D6D6D2' : '#99f6e4'; ctx.fill(); PH.push({ x:p.x-16, y:p.y-14, w:32, h:28, key:'swp' }); });
+  pill(opt.port === 'access' ? `access vlan ${d.mgmt}` : 'trunk', 250, 250, opt.port === 'access' ? '#ccfbf1' : '#dbeafe', opt.port === 'access' ? '#115e59' : '#1e40af', 13);
+  // device
+  let devPorts;
+  if (!wlc){
+    const T = TYPE[opt.dev]; rr(720,190,280,140,16); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = T.color; ctx.stroke();
+    text(T.icon, 860, 235, 30); text(TX(d.name), 860, 278, 15, '#1f2937', 'center', '800');
+    const p = { x:735, y:300 }; rr(p.x-12,p.y-10,24,20,4); ctx.fillStyle = selected === 'apeth' ? '#D6D6D2' : '#e2e8f0'; ctx.fill(); ctx.strokeStyle = '#64748b'; ctx.stroke(); text('ETH', p.x, p.y + 20, 9.5, '#64748b');
+    PH.push({ x:p.x-16, y:p.y-14, w:32, h:28, key:'apeth' }); devPorts = [p];
+    const ssids = opt.dev === 'ap' ? [] : [[20,'CORP-STAFF'],[30,'GUEST']];
+    [[20,'CORP-STAFF'],[30,'GUEST']].forEach(([v,s],i) => { const ok = opt.dev === 'ap' ? true : ev.rows.find(r => r.v === v).ok; pill(`📶 ${s} → VLAN ${v} ${ok ? '✔' : '✖'}`, 860 + (i ? 70 : -70), 160, ok ? '#dcfce7' : '#fee2e2', ok ? '#166534' : '#991b1b', 11.5); });
+    if (opt.dev === 'ap') text(L('（两个 SSID 都装在 CAPWAP 里，到 WLC 才进 VLAN 20 / 30）','(both SSIDs ride in CAPWAP and enter VLAN 20 / 30 at the WLC)'), 860, 360, 12, '#6b7280');
+  } else {
+    rr(600,180,450,170,12); ctx.fillStyle = '#1e293b'; ctx.fill(); text('🧠 WLC-1 · AireOS', 825, 205, 15, '#e2e8f0', 'center', '800');
+    const ports = [['sp','SP',640],['ds1','DS1',730],['ds2','DS2',800],['con','CON',900],['rp','RP',990]];
+    devPorts = [];
+    ports.forEach(([k,lab,x]) => { const y = 300; rr(x-16,y-13,32,26,4); ctx.fillStyle = selected === k ? '#7A7A7A' : (k.startsWith('ds') ? '#334155' : '#475569'); ctx.fill(); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke(); text(lab, x, y + 26, 11, '#cbd5e1', 'center', '700'); PH.push({ x:x-18, y:y-15, w:36, h:30, key:k }); if (k === 'ds1' || k === 'ds2') devPorts.push({x,y}); if (k === 'sp') devPorts.sp = {x,y}; });
+    text(L('点每个口看它干什么 →','Click a port to see its job →'), 825, 250, 12, '#94a3b8');
+  }
+  // cables
+  const links = wlc && opt.links === 2 ? 2 : 1;
+  for (let l=0;l<links;l++){
+    const A = swPorts[usedSw[l]], B = devPorts[l], n = d.need.length;
+    d.need.forEach((v,i) => {
+      const off = (i - (n-1)/2) * 7, ok = ev.rows[i].ok;
+      const c1 = { x:A.x + 120, y:A.y + 140 + l*30 }, c2 = { x:B.x - 120, y:B.y + 140 + l*30 };
+      const P = s => { const u = 1-s; return { x:u*u*u*A.x + 3*u*u*s*c1.x + 3*u*s*s*c2.x + s*s*s*B.x, y:u*u*u*A.y + 3*u*u*s*c1.y + 3*u*s*s*c2.y + s*s*s*B.y + off }; };
+      ctx.save(); ctx.strokeStyle = VCOL[v]; ctx.lineWidth = 5; ctx.globalAlpha = ok ? .95 : .35; if (!ok) ctx.setLineDash([6,6]);
+      ctx.beginPath(); for (let s=ok?0:0.18;s<=1.001;s+=0.02){ const p = P(s); s === (ok?0:0.18) ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y); } ctx.stroke(); ctx.restore();
+      if (ok){ for (let k=0;k<2;k++){ const s = ((t*0.35 + k*0.5 + i*0.13) % 1), p = P(1-s); ctx.beginPath(); ctx.arc(p.x,p.y,4.5,0,Math.PI*2); ctx.fillStyle = VCOL[v]; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); } }
+      else { const p = P(0.18); text('✖', p.x - 10, p.y, 15, '#dc2626'); }
+    });
+    if (ev.lagFail){ const m = { x:(A.x+B.x)/2, y:A.y + 105 + l*25 }; pill(L('协商失败','negotiation failed'), m.x, m.y + 18, '#fee2e2', '#991b1b', 11); }
+  }
+  if (wlc && opt.links === 2 && !ev.lagFail) pill('LAG · Po1 · mode on', 500, 470, '#dbeafe', '#1e40af', 12.5);
+  if (wlc){ const A = swPorts[7], B = devPorts.sp; ctx.save(); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5; ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(A.x, A.y - 12); ctx.bezierCurveTo(A.x + 60, 110, B.x - 60, 110, B.x, B.y - 13); ctx.stroke(); ctx.restore(); pill(L('service port → access（带外管理）','service port → access (OOB mgmt)'), 470, 130, '#f1f5f9', '#475569', 11); }
+  // VLAN legend in canvas
+  d.need.forEach((v,i) => { const y = 430 + i*24 + (wlc && opt.links === 2 ? 24 : 0); rr(70, y-6, 26, 12, 3); ctx.fillStyle = VCOL[v]; ctx.fill(); const ok = ev.rows[i].ok; text(`${TX(VNAME[v])}  ${ok ? '✔' : '✖'}`, 106, y, 13, ok ? '#1f2937' : '#dc2626', 'left', '700'); });
+  ctx.restore(); PH.forEach(p => p.y -= 60);
+}
+
+// ---------- GUI tab: run ----------
+const QOS = { platinum:['Platinum（语音）','Platinum (voice)','EF 46'], gold:['Gold（视频）','Gold (video)','AF41 34'], silver:['Silver（尽力而为，默认）','Silver (best effort, default)','0 (BE)'], bronze:['Bronze（后台）','Bronze (background)','CS1 8'] };
+const SEC = { open:['无（Open）','None (Open)'], psk:['WPA2 + PSK','WPA2 + PSK'], dot1x:['WPA2 + 802.1X（Enterprise）','WPA2 + 802.1X (Enterprise)'], sae:['WPA3 + SAE','WPA3 + SAE'] };
+function guiValid(){
+  if (!gui.ssid.trim()) return L('SSID 不能为空。','The SSID can\'t be empty.');
+  if (!/^\d+$/.test(gui.id) || +gui.id < 1 || +gui.id > 512) return L('WLAN ID 必须是 1–512。','WLAN ID must be 1–512.');
+  if ((gui.sec === 'psk' || gui.sec === 'sae') && (gui.psk.length < 8 || gui.psk.length > 63)) return L(`密码有 ${gui.psk.length} 个字符：WPA2/WPA3 的 PSK 必须是 <b>8–63 个 ASCII 字符</b>，WLC 拒绝保存。`,`The key has ${gui.psk.length} characters: a WPA2/WPA3 PSK must be <b>8–63 ASCII characters</b>, so the WLC refuses to save it.`);
+  return null;
+}
+function guiStages(){
+  const S = [], F = IFACE[gui.ifc];
+  S.push({ say:L('📡 AP 按 WLC 下发的配置，每 ~100 ms 发一个 Beacon 广播 SSID……','📡 Following the WLC\'s config, the AP sends a beacon advertising the SSID about every 100 ms…'), path:['AP','PHONE'], chk:L('SSID 发出来了','SSID is on the air'),
+    fail: !gui.en ? L('❌ 手机列表里找不到！WLAN 的 Status 是 <b>Disabled</b>：WLC 根本没让 AP 发这个 SSID。勾上 Enabled。','❌ Not in the phone\'s list! The WLAN Status is <b>Disabled</b>, so the WLC never told the AP to advertise it. Tick Enabled.')
+      : (!gui.bc && !gui.manual) ? L('❌ 列表里看不到：<b>Broadcast SSID</b> 关了，Beacon 里 SSID 是空的。在手机上勾"手动输入 SSID"就能连。（隐藏 SSID 不是安全措施，手机发的 Probe 里照样有名字。）','❌ Not in the list: <b>Broadcast SSID</b> is off, so beacons carry a blank SSID. Tick "type the SSID manually" on the phone and it connects. (Hiding the SSID isn\'t security: the phone\'s probes still contain the name.)') : null,
+    bubble:{ at:'AP', txt:[`📶 ${gui.bc ? gui.ssid : '(hidden)'}`, `📶 ${gui.bc ? gui.ssid : '(hidden)'}`] } });
+  S.push({ say:L('🤝 手机发关联请求（Association）。Split-MAC：AP 把它转给 WLC 决定。','🤝 The phone sends an association request. Split-MAC: the AP passes it to the WLC to decide.'), path:['PHONE','AP','SW','CORE','WLC'], capwap:true, chk:L('关联成功（WLC 决定）','Associated (WLC decided)'), bubble:{ at:'WLC', txt:['Association ✔','Association ✔'] } });
+  if (gui.sec === 'open') S.push({ say:L('🔓 Open：不认证、不加密，谁都能连。访客网络有时这么做（再加 Web 认证页），员工网络千万别这样。','🔓 Open: no authentication, no encryption; anyone can join. Guest networks sometimes do this (plus a web login page). Never for staff.'), path:['WLC','CORE','SW','AP','PHONE'], capwap:true, chk:L('认证：Open（无）','Auth: open (none)'), warn:true, bubble:{ at:'PHONE', txt:['⚠️ 没加密','⚠️ unencrypted'] } });
+  else if (gui.sec === 'dot1x') S.push({ say:L('🔐 802.1X：WLC 当中间人（authenticator），把用户名密码用 RADIUS 转给服务器判断……','🔐 802.1X: the WLC acts as the authenticator, relaying the user\'s credentials to the RADIUS server…'), path: gui.aaa ? ['PHONE','AP','SW','CORE','WLC','CORE','RAD'] : ['PHONE','AP','SW','CORE','WLC'], capwap:true, chk:L('802.1X 认证（RADIUS 判断）','802.1X auth (RADIUS decides)'),
+    fail: gui.aaa ? null : L('❌ 认证失败：WLAN 选了 802.1X，但 <b>AAA Servers 里没有 RADIUS 服务器</b>，WLC 不知道该问谁。先去 Security → AAA → RADIUS 添加 10.1.0.20，再在 WLAN 的 AAA Servers 标签里选上。','❌ Authentication failed: the WLAN uses 802.1X but <b>no RADIUS server is set under AAA Servers</b>, so the WLC has nobody to ask. Add 10.1.0.20 under Security → AAA → RADIUS, then select it on the WLAN\'s AAA Servers tab.'),
+    bubble:{ at: gui.aaa ? 'RAD' : 'WLC', txt: gui.aaa ? ['Access-Accept ✔','Access-Accept ✔'] : ['RADIUS ?','RADIUS ?'], bad:!gui.aaa } });
+  else S.push({ say: gui.sec === 'sae' ? L('🔑 WPA3-SAE：先做 SAE 握手（防暴力破解），再四次握手生成加密密钥……','🔑 WPA3-SAE: an SAE exchange first (resists offline guessing), then the 4-way handshake builds the keys…') : L('🔑 WPA2-PSK：四次握手（4-way handshake），双方用密码推出加密密钥……','🔑 WPA2-PSK: the 4-way handshake, where both sides derive the encryption keys from the passphrase…'), path:['PHONE','AP','SW','CORE','WLC'], capwap:true, chk:L('密码 / 四次握手','Passphrase / 4-way handshake'),
+    fail: gui.pwd === gui.psk ? null : L('❌ 四次握手失败：手机上输的密码和 WLAN 的 PSK 不一样，双方推出的密钥对不上。','❌ 4-way handshake failed: the password typed on the phone doesn\'t match the WLAN\'s PSK, so the derived keys don\'t match.'),
+    bubble:{ at:'PHONE', txt: gui.pwd === gui.psk ? ['🔒 密钥 OK','🔒 keys OK'] : ['密码错误','wrong password'], bad: gui.pwd !== gui.psk } });
+  const allowed = gui.allow[F.vlan];
+  S.push({ say:L(`📬 手机发 DHCP Discover。WLC 按 WLAN 的接口设置，把它放进 <b>VLAN ${F.vlan}</b>（接口 ${gui.ifc}），打上标签发上 trunk……`,`📬 The phone sends a DHCP Discover. Following the WLAN's interface setting, the WLC drops it into <b>VLAN ${F.vlan}</b> (interface ${gui.ifc}), tags it and sends it up the trunk…`),
+    path: allowed ? ['PHONE','AP','SW','CORE','WLC','CORE','DHCP'] : ['PHONE','AP','SW','CORE','WLC'], capwap:true, chk:L(`DHCP（VLAN ${F.vlan}）`,`DHCP (VLAN ${F.vlan})`),
+    fail: allowed ? null : L(`❌ 拿不到 IP！WLC 把帧打上 VLAN ${F.vlan} 发上 trunk，但交换机这条 trunk 的 allowed VLAN 里<b>没有 ${F.vlan}</b>，直接丢掉。手机最后只能给自己配一个 169.254.x.x。修法：<code>switchport trunk allowed vlan add ${F.vlan}</code>。`,`❌ No IP! The WLC tags the frame VLAN ${F.vlan} onto the trunk, but VLAN ${F.vlan} <b>isn't in the trunk's allowed list</b>, so the switch drops it. The phone ends up self-assigning 169.254.x.x. Fix: <code>switchport trunk allowed vlan add ${F.vlan}</code>.`),
+    failEdge: allowed ? null : edgeKey('CORE','WLC'), bubble:{ at: allowed ? 'DHCP' : 'WLC', txt: allowed ? [`ACK ${F.net}.37`,`ACK ${F.net}.37`] : [`VLAN ${F.vlan} ✖`,`VLAN ${F.vlan} ✖`], bad:!allowed } });
+  return S;
+}
+function startRun(){
+  const err = guiValid(); if (err){ run = { err }; flowPath = null; renderAll(); return; }
+  run = { stages:guiStages(), i:0, t:0, done:false, failEdge:null }; run.cur = run.stages[0]; setRunPath(); renderAll();
+}
+function setRunPath(){ const s = run.cur; flowPath = s.path; flowColor = s.fail ? '#dc2626' : '#f97316'; run.failEdge = s.fail ? s.failEdge || null : null; }
+function tickRun(dt){
+  if (!run || !run.stages || run.done) return;
+  run.t += dt;
+  if (run.t > 2.3){
+    if (run.cur.fail){ run.done = true; renderAll(); return; }
+    if (run.i < run.stages.length - 1){ run.i++; run.cur = run.stages[run.i]; run.t = 0; setRunPath(); renderAll(); }
+    else { run.done = true; run.success = true; flowPath = null; renderAll(); }
+  }
+}
+
+// ---------- panels ----------
+const ARCH = { auto:{ zh:'自治 AP', en:'Autonomous' }, local:{ zh:'轻量 AP + WLC', en:'Lightweight + WLC' }, flex:{ zh:'FlexConnect（分支）', en:'FlexConnect (branch)' }, cloud:{ zh:'云管理（Meraki）', en:'Cloud-managed (Meraki)' } };
+function cmpTable(){
+  const cols = ['auto','local','flex','cloud'], cur = tab === 'arch' ? opt.arch : null;
+  const rows = [
+    [['配置在哪','Where config lives'], [['每台 AP 自己','On every AP'],['WLC 一处','One place: the WLC'],['总部 WLC','The HQ WLC'],['云端 Dashboard','Cloud dashboard']]],
+    [['客户端数据怎么走','Client data path'], [['AP 本地桥接','Bridged locally by the AP'],['全部经 CAPWAP 到 WLC（集中交换）','All via CAPWAP to the WLC (central switching)'],['本地交换（不绕总部）','Switched locally (no trip to HQ)'],['本地转发，不经过云','Forwarded locally, never via the cloud']]],
+    [['AP 接交换机的口','AP switch port'], [['trunk','trunk'],['<b>access</b>','<b>access</b>'],['trunk','trunk'],['trunk','trunk']]],
+    [['控制器 / 云挂了','Controller / cloud fails'], [['没有控制器','No controller'],['AP <b>停止服务</b>（除非有备份 WLC）','APs <b>stop serving</b> (unless there\'s a backup WLC)'],['<b>Standalone</b>，已连客户端继续本地转发','<b>Standalone</b>: connected clients keep switching locally'],['照常上网，只是改不了配置','Users keep working; config can\'t change']]],
+    [['信道 / 功率','Channels / power'], [['手动一台台调','By hand, AP by AP'],['WLC 自动（RRM）','Automatic by the WLC (RRM)'],['WLC 自动（RRM）','Automatic by the WLC (RRM)'],['云端自动','Automatic from the cloud']]],
+    [['适合','Best for'], [['家里 / 很小的办公室','Homes / tiny offices'],['园区、大楼','Campuses, large buildings'],['很多小分支、一个总部','Many small branches, one HQ'],['分散的门店、没有网络专家的公司','Scattered stores, companies without network staff']]],
+  ];
+  $('cmpTable').innerHTML = `<table class="cmp"><tr><th></th>${cols.map(c => `<th class="${c===cur?'on':''}">${L(ARCH[c].zh, ARCH[c].en)}</th>`).join('')}</tr>${rows.map(([h, vals]) => `<tr><td><b>${TX(h)}</b></td>${vals.map((v,i) => `<td class="${cols[i]===cur?'on':''}">${TX(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+function infoHTML(){
+  if (tab === 'phys'){
+    if (!selected) return `<h3>👆 ${L('点一个端口','Click a port')}</h3><p style="font-size:14px;color:#6b7280">${L('交换机端口、AP 网口、WLC 的 SP / DS1 / DS2 / CON / RP 都能点。','Try the switch port, the AP\'s Ethernet port, or the WLC\'s SP / DS1 / DS2 / CON / RP.')}</p>${logicalIfTable()}`;
+    const P = PORTINFO[selected]; return `<h4>🔌 ${TX(P.t)}</h4><ul>${P.pts.map(p => `<li>${TX(p)}</li>`).join('')}</ul>${opt.dev === 'wlc' ? logicalIfTable() : ''}`;
+  }
+  if (tab === 'gui') return wlanList();
+  if (!selected) return `<h3>👆 ${L('点一台设备或一条线','Click a device or a link')}</h3><p style="font-size:14px;color:#6b7280">${L('这里会告诉你它在无线网络里负责什么。','You\'ll see what it does in the wireless network.')}</p>`;
+  const n = G.nodes[selected];
+  if (n){
+    if (tab === 'modes' && n.apm === 'mode'){ const M = MODES[opt.mode]; return `<h4>📶 ${L('AP 模式','AP mode')}: ${TX(M.name)}</h4><span class="role">${M.serve ? L('服务客户端','Serves clients') : L('不服务客户端','Serves no clients')}</span><ul><li>${TX(M.one)}</li><li>${L(`这台 AP 接交换机的口：<b>${M.port}</b>`,`This AP's switch port: <b>${M.port}</b>`)}</li><li>${L('模式在 WLC 上给每台 AP 单独设置，改模式 AP 会重启。','The mode is set per AP on the WLC; changing it reboots the AP.')}</li></ul>`; }
+    const T = TYPE[n.type]; return `<h4>${T.icon} ${TX(T.name)}</h4><span class="role">${TX(T.role)}</span><ul>${T.pts.map(p => `<li>${TX(p)}</li>`).join('')}</ul>${T.kw ? `<p style="font-size:13px;color:#6b7280">${L('关键词','Keywords')}: <code>${T.kw}</code></p>` : ''}`;
+  }
+  const e = G.edges.find(e => e.key === selected); if (!e) return '';
+  const K = LINK[e.kind]; return `<h4>〰️ ${TX(K.name)}</h4><span class="role">${TX(G.nodes[e.a].label)} ↔ ${TX(G.nodes[e.b].label)}</span><ul>${K.pts.map(p => `<li>${TX(p)}</li>`).join('')}</ul>`;
+}
+function logicalIfTable(){
+  return `<div style="margin-top:10px"><b>${L('WLC 的逻辑接口（这台 WLC 上）','Logical interfaces (on this WLC)')}</b><table><tr><th>${L('接口','Interface')}</th><th>VLAN</th><th>IP</th></tr><tr><td>management</td><td>10</td><td>10.10.10.5</td></tr><tr><td>staff ${L('（动态）','(dynamic)')}</td><td>20</td><td>10.20.0.5</td></tr><tr><td>guest ${L('（动态）','(dynamic)')}</td><td>30</td><td>10.30.0.5</td></tr><tr><td>virtual</td><td>—</td><td>192.0.2.1</td></tr><tr><td>service-port</td><td>—</td><td>172.16.0.5</td></tr></table></div>`;
+}
+function wlanList(){
+  const st = gui.en ? 'Enabled' : 'Disabled', secTxt = { open:'None', psk:'[WPA2][Auth(PSK)]', dot1x:'[WPA2][Auth(802.1X)]', sae:'[WPA3][Auth(SAE)]' }[gui.sec];
+  return `<h3>🖥️ ${L('WLC → WLANs 列表页','WLC → WLANs list page')}</h3><table class="wl"><tr><th>WLAN ID</th><th>Type</th><th>Profile Name</th><th>WLAN SSID</th><th>Admin Status</th><th>Security Policies</th></tr>
+    <tr><td>${esc(gui.id)}</td><td>WLAN</td><td>${esc(gui.name)}</td><td>${esc(gui.ssid)}</td><td style="color:${gui.en?'#16a34a':'#dc2626'}">${st}</td><td>${secTxt}</td></tr>
+    <tr style="color:#94a3b8"><td>2</td><td>WLAN</td><td>Guest-Old</td><td>CORP-GUEST</td><td>Disabled</td><td>Web-Auth</td></tr></table>
+    <p style="font-size:13px;color:#6b7280;margin-top:8px">${L('建 WLAN 之前要先有：① 动态接口（Controller → Interfaces，决定 VLAN）② 用 802.1X 的话还要 RADIUS 服务器（Security → AAA → RADIUS）。一台 AP 最多同时广播 16 个 WLAN。','Before a WLAN you need: ① a dynamic interface (Controller → Interfaces, sets the VLAN) and ② for 802.1X, a RADIUS server (Security → AAA → RADIUS). One AP can broadcast at most 16 WLANs.')}</p>`;
+}
+const stat = (k,v) => `<div><small>${k}</small><b>${v}</b></div>`;
+function statsHTML(){
+  if (tab === 'arch'){
+    const a = opt.arch;
+    const where = { auto:L('每台 AP 单独配','On each AP'), local:L('WLC 一处','The WLC'), flex:L('总部 WLC','The HQ WLC'), cloud:L('云端 Dashboard','Cloud dashboard') }[a];
+    const port = { auto:'trunk', local:'access', flex: opt.flexMode === 'flex' ? 'trunk' : 'access', cloud:'trunk' }[a];
+    const logins = { auto:L('2（每加一台 AP +1）','2 (+1 per AP)'), local:'1', flex:'1', cloud:L('1（浏览器）','1 (browser)') }[a];
+    const data = { auto:L('AP 本地','Local at the AP'), local:L('经过 WLC','Via the WLC'), flex: opt.flexMode === 'flex' ? L('分支本地交换','Switched at the branch') : L('经过总部 WLC','Via the HQ WLC'), cloud:L('本地（不经过云）','Local (not via cloud)') }[a];
+    return stat(L('架构','Architecture'), L(ARCH[a].zh, ARCH[a].en)) + stat(L('配置在哪','Config lives'), where) + stat(L('管理员要登录几台','Boxes to log in to'), logins) + stat(L('AP 交换机口','AP switch port'), port) + stat(L('客户端数据','Client data'), data) + stat(L('AP ↔ 控制','AP ↔ control'), { auto:'—', local:'CAPWAP', flex:L('CAPWAP（只控制）','CAPWAP (control)'), cloud:L('云管理隧道','Cloud tunnel') }[a]);
+  }
+  if (tab === 'modes'){ const M = MODES[opt.mode]; return stat(L('模式','Mode'), TX(M.name)) + stat(L('服务客户端','Serves clients'), M.serve ? L('✅ 是','✅ Yes') : L('❌ 否','❌ No')) + stat(L('射频在干什么','Radio is'), { serve:L('服务客户端','serving clients'), scan:L('轮流扫描所有信道','scanning all channels'), listen:L('固定一个信道抓包','capturing on one channel'), off:L('关闭','off'), spec:L('频谱分析','spectrum analysis'), bridge:L('AP 间回传 + 服务','backhaul + clients') }[M.radio]) + stat(L('交换机口','Switch port'), M.port); }
+  if (tab === 'phys'){ const d = DEV[opt.dev], ev = physEval(); return stat(L('设备','Device'), TX(d.name)) + stat(L('需要的 VLAN','VLANs needed'), d.need.join(', ')) + stat(L('你配的端口','Your port'), opt.port + (opt.dev === 'wlc' && opt.links === 2 ? ` + LAG (${opt.ecm})` : '')) + stat(L('应该配','Should be'), d.want + (opt.dev === 'wlc' && opt.links === 2 ? ' + LAG (on)' : '')) + `<div style="grid-column:1/-1"><small>${L('交换机配置','Switch config')}</small><pre class="cfg">${physConfig()}</pre></div>`; }
+  const F = IFACE[gui.ifc];
+  return stat('SSID', esc(gui.ssid)) + stat(L('接口 → VLAN','Interface → VLAN'), `${gui.ifc} → ${F.vlan}`) + stat(L('安全','Security'), TX(SEC[gui.sec])) + stat('QoS', `${L(QOS[gui.qos][0],QOS[gui.qos][1])}`);
+}
+function pathHTML(){
+  if (tab === 'modes'){
+    return `<table>${['local','flex','monitor','sniffer','rogue','se','bridge','flexbridge'].map(k => { const M = MODES[k]; return `<tr class="${k===opt.mode?'on':''}"><td><b>${TX(M.name)}</b></td><td>${M.serve ? '✅' : '❌'}</td><td style="font-size:13px">${TX(M.one).replace(/<\/?b>/g,'')}</td></tr>`; }).join('')}</table>`;
+  }
+  if (tab === 'phys') return '';
+  if (tab === 'gui'){
+    if (!run) return `<span style="color:#6b7280">${L('填好上面的 WLAN，按"📱 手机连接"。','Fill in the WLAN above and press "📱 Connect phone".')}</span>`;
+    if (run.err) return `<b style="color:#dc2626">${run.err}</b>`;
+    const rows = run.stages.map((s,i) => i < run.i || (i === run.i && run.done) ? `<div>${s.fail ? '❌' : s.warn ? '⚠️' : '✅'} ${s.chk}</div>` : i === run.i ? `<div>⏳ ${s.chk}</div>` : `<div style="color:#cbd5e1">○ ${s.chk}</div>`).join('');
+    const F = IFACE[gui.ifc];
+    return `<div class="chk">${rows}${run.success ? `<div>✅ ${L('拿到 IP','Got an IP')}: <b>${F.net}.37/24</b>, ${L('网关','gateway')} ${F.net}.1</div><div>🏷️ QoS ${L(QOS[gui.qos][0],QOS[gui.qos][1])} → ${L('无线上限 DSCP','wireless cap DSCP')} ${QOS[gui.qos][2]}</div>` : ''}</div>`;
+  }
+  if (!flow) return `<span style="color:#6b7280">${L('点上面的蓝色流量按钮，看数据怎么走。','Press a traffic button above to see the path.')}</span>`;
+  if (!flowPath) return `<b style="color:#dc2626">${L('❌ 不通！','❌ No path!')}</b>`;
+  const hops = flowPath.map(id => { const n = G.nodes[id]; return `<span class="hop" style="background:${TYPE[n.type].color}">${TX(n.label)}</span>`; }).join(' → ');
+  return `<div>${L(`经过 ${flowPath.length - 1} 段链路`,`${flowPath.length - 1} hops`)}${viaWLC() ? L('（绕经 WLC）',' (via the WLC)') : ''}</div>${hops}`;
+}
+function narr(){
+  const el = $('narr'); let m, c = '';
+  if (tab === 'phys'){ const ev = physEval(); el.innerHTML = ev.verdict; el.className = 'narr ' + ev.cls; return; }
+  if (tab === 'gui'){
+    if (!run){ m = L('这是一台 WLC 的网页界面（AireOS 风格）。故意埋了一个坑：访客接口是 VLAN 30，但交换机 trunk 没放行 30。先用员工 WLAN 连一次，再把接口改成 guest 试试。','This is a WLC web GUI (AireOS style). One trap is planted: the guest interface is VLAN 30, but the switch trunk doesn\'t allow VLAN 30. Connect once with the staff WLAN, then switch the interface to guest.'); }
+    else if (run.err){ m = run.err; c = 'warn'; }
+    else if (run.success){ const F = IFACE[gui.ifc]; m = L(`✅ 连上了！手机拿到 ${F.net}.37，在 VLAN ${F.vlan}。`,`✅ Connected! The phone got ${F.net}.37 in VLAN ${F.vlan}.`) + (gui.ifc === 'management' ? L(' ⚠️ 但你把用户放进了<b>管理 VLAN</b>：用户和 WLC / 设备管理地址混在一起，很不安全。用户 WLAN 应该映射到动态接口。',' ⚠️ But you put users in the <b>management VLAN</b>, mixed in with the WLC and device management addresses. That\'s unsafe; user WLANs belong on dynamic interfaces.') : gui.sec === 'open' ? L(' ⚠️ 不过这是 Open 网络，空中的数据谁都能看。',' ⚠️ But it\'s an open network: anyone can read the traffic in the air.') : ''); c = (gui.ifc === 'management' || gui.sec === 'open') ? 'amber' : 'ok'; }
+    else { const s = run.cur; m = run.done && s.fail ? s.fail : s.say; c = run.done && s.fail ? 'warn' : s.warn ? 'amber' : ''; }
+    el.innerHTML = m; el.className = 'narr ' + c; return;
+  }
+  const offN = [...ST.off].filter(id => G.nodes[id] && G.nodes[id].type === 'cl').length;
+  if (flow && !flowPath){ m = L('❌ 这条路不通了。看看是哪里坏了、谁停止服务了。','❌ This path is dead. Look for what broke or stopped serving.'); c = 'warn'; }
+  else if (tab === 'arch'){
+    const a = opt.arch, wlcDown = Object.values(ST.ap).some(r => !r.serve);
+    if (a === 'local' && wlcDown){ m = L(`⚠️ WLC 不可达，Local 模式的 AP <b>全部停止服务</b>，${offN} 个客户端断网。这就是为什么要配备份 WLC：打开"备份 WLC"再试一次。`,`⚠️ The WLC is unreachable, so <b>every local-mode AP stops serving</b>: ${offN} clients are offline. That's why you deploy a backup: turn on "Backup WLC" and try again.`); c = 'warn'; }
+    else if (a === 'local' && Object.values(ST.ap).some(r => r.ctl === 'WLC2')){ m = L('✅ 主 WLC 挂了，AP 自动加入<b>备份 WLC</b>，客户端重新连上（N+1 冗余）。用 HA SSO 的话切换更快，AP 都不用重新加入。','✅ The primary WLC died and the APs joined the <b>backup WLC</b>; clients reconnect (N+1 redundancy). With HA SSO the switchover is faster and APs don\'t even rejoin.'); c = 'ok'; }
+    else if (a === 'flex' && ST.tags.APB && ST.tags.APB.amber){ m = L('🟡 WAN 断了，FlexConnect AP 进入 <b>standalone 模式</b>：还能连着 Wi-Fi 打印（本地交换），只是去不了总部。试试切到"Local 模式"再弄坏 WAN 对比一下。','🟡 The WAN is down, so the FlexConnect AP enters <b>standalone mode</b>: clients can still print over Wi-Fi (local switching), they just can\'t reach HQ. Switch to "Local mode", break the WAN again and compare.'); c = 'amber'; }
+    else if (a === 'flex' && offN){ m = L('⚠️ 分支 AP 是 Local 模式，WAN 一断就找不到 WLC，<b>整个分支的 Wi-Fi 都没了</b>，连旁边的打印机都用不了。','⚠️ The branch AP is in local mode: when the WAN drops it loses the WLC and <b>the whole branch loses Wi-Fi</b>, even the printer next door.'); c = 'warn'; }
+    else if (a === 'cloud' && Object.values(ST.ap).some(r => r.amber)){ m = L('🟡 和 Meraki 云断开了，但<b>用户照常上内网</b>：用户数据本来就不经过云。只是这段时间管理员改不了配置、看不到统计。','🟡 The Meraki cloud is unreachable, but <b>users keep working on the LAN</b>: user data never went through the cloud. The admin just can\'t change config or see statistics for now.'); c = 'amber'; }
+    else if (broken.size && offN){ m = L(`⚠️ ${offN} 个客户端断网了（橙色）。`,`⚠️ ${offN} clients are offline (orange).`); c = 'warn'; }
+    else if (flow && flowPath && a === 'local' && flow.id === 'cc'){ m = L('😮 注意看：手机 A 和电脑 B 就在同一台 AP 下，数据却要<b>先进 CAPWAP 隧道去 WLC，再原路返回</b>。这就是集中交换（central switching）：所有客户端流量都经过 WLC。','😮 Look closely: Phone A and Laptop B share an AP, yet the data <b>goes through CAPWAP to the WLC and back again</b>. That\'s central switching: all client traffic passes through the WLC.'); c = 'amber'; }
+    else if (flow && flowPath && a === 'flex' && opt.flexMode === 'local' && flow.id === 'prn'){ m = L('😵 打印机就在旁边，但 Local 模式的 AP 要把数据<b>经 WAN 送到总部 WLC 再送回来</b>，又慢又浪费 WAN 带宽。这就是 FlexConnect 存在的原因。','😵 The printer is right there, but a local-mode AP sends the data <b>across the WAN to the HQ WLC and back</b>: slow and wasteful. That\'s why FlexConnect exists.'); c = 'warn'; }
+    else m = { auto:L('自治 AP：每台 AP 自己存全部配置，管理员要一台台登录（粉色虚线）。数据在 AP 里直接转成以太网帧送上 trunk。AP 少的时候很简单，AP 一多就累死人。','Autonomous APs: each AP stores its whole config, so the admin logs in to every one (pink dashes). Data becomes Ethernet right in the AP and goes up a trunk. Simple with a few APs, exhausting with many.'),
+      local:L('轻量 AP + WLC（split-MAC）：AP 开机找 WLC，建立 CAPWAP 隧道（绿色虚线），配置全从 WLC 来。Local 模式下客户端数据全部经过 WLC。管理员只登录 WLC 一台。打开故障模式弄坏 WLC 看看。','Lightweight AP + WLC (split-MAC): at boot each AP finds the WLC and builds a CAPWAP tunnel (green dashes); all config comes from the WLC. In local mode all client data goes through the WLC. The admin logs in to the WLC alone. Use fault mode to break the WLC.'),
+      flex:L('FlexConnect：WLC 在总部，分支只有 AP。CAPWAP 只传控制，员工打印直接在分支本地交换。弄坏 WAN 看看会怎样，再切成 Local 模式对比。','FlexConnect: the WLC is at HQ and the branch has only APs. CAPWAP carries control only, so printing is switched locally in the branch. Break the WAN to see what happens, then compare with local mode.'),
+      cloud:L('云管理（Cisco Meraki）：没有本地 WLC，AP 通过互联网连 Meraki 云（蓝色虚线），管理员在哪都能用浏览器配置。用户数据在本地转发。弄坏出口路由器看看。','Cloud-managed (Cisco Meraki): no local WLC. APs reach the Meraki cloud over the internet (blue dashes), and the admin configures from a browser anywhere. User data is forwarded locally. Try breaking the edge router.') }[a];
+  } else {
+    const M = MODES[opt.mode]; m = TX(M.one); c = M.serve ? '' : 'amber';
+    if (opt.mode === 'local' && flow && flow.id === 'cc' && flowPath) m += L(' 同一台 AP 下的两个人互访也要绕 WLC。',' Even two clients on the same AP talk via the WLC.');
+  }
+  el.innerHTML = m; el.className = 'narr ' + c;
+}
+function legend(){
+  if (tab === 'phys'){ $('legend').innerHTML = Object.entries(VCOL).map(([v,c]) => `<span><i style="background:${c}"></i>VLAN ${v}</span>`).join(''); return; }
+  const kinds = [...new Set(G.edges.map(e => e.kind))];
+  $('legend').innerHTML = kinds.map(k => `<span><i style="background:${LINK[k].dash ? `repeating-linear-gradient(90deg,${LINK[k].color} 0 6px,transparent 6px 11px)` : LINK[k].color}"></i>${TX(LINK[k].name)}</span>`).join('') + (G.flows.length || tab === 'gui' ? `<span><i style="background:#f97316"></i>${L('流量','Traffic')}</span>` : '');
+}
+function hint(){
+  $('hint').innerHTML = tab === 'phys' ? L('提示：线里每一股颜色是一个 VLAN。✖ = 这个 VLAN 过不去。点端口看说明。','Tip: each colored strand in the cable is one VLAN. ✖ = that VLAN can\'t pass. Click a port to learn about it.')
+    : tab === 'gui' ? L('提示：改完任何一项，再按一次"📱 手机连接"。每一步的流量会在图上走一遍。','Tip: after changing anything, press "📱 Connect phone" again. Each step\'s traffic is traced on the diagram.')
+    : L('提示：点击设备或连线查看说明；打开"🔧 故障模式"后，点击就会把它弄坏（再点一次修好）。虚线是"逻辑连接"（隧道），真正的包走实线。','Tip: click a device or link to learn about it. With "🔧 Fault mode" on, a click breaks it (click again to fix). Dashed lines are logical (tunnels); real packets travel the solid lines.');
+}
+function guiForm(){
+  const sel = (k, opts) => `<select data-g="${k}">${opts.map(([v,l]) => `<option value="${v}" ${gui[k]===v?'selected':''}>${l}</option>`).join('')}</select>`;
+  const pskRow = (gui.sec === 'psk' || gui.sec === 'sae') ? `<div class="row"><label>PSK ${L('密码','passphrase')}</label><input type="text" data-g="psk" value="${esc(gui.psk)}"></div>` : '';
+  const aaaRow = gui.sec === 'dot1x' ? `<div class="row"><label>AAA Servers</label><label class="cb"><input type="checkbox" data-gc="aaa" ${gui.aaa?'checked':''}> RADIUS 10.1.0.20 ${L('已添加并选中','added and selected')}</label></div>` : '';
+  return `<div class="gui"><div class="gbar"><span>MONITOR</span><span class="on">WLANs</span><span>CONTROLLER</span><span>WIRELESS</span><span>SECURITY</span><span>MANAGEMENT</span></div>
+    <div class="gbody">
+      <div class="row"><label>WLANs › Edit · Profile Name</label><input type="text" data-g="name" value="${esc(gui.name)}"></div>
+      <div class="row"><label>SSID</label><input type="text" data-g="ssid" value="${esc(gui.ssid)}"></div>
+      <div class="row"><label>WLAN ID</label><input type="text" data-g="id" value="${esc(gui.id)}"></div>
+      <div class="row"><label>General · Status / Broadcast</label><label class="cb"><input type="checkbox" data-gc="en" ${gui.en?'checked':''}> Enabled</label><label class="cb"><input type="checkbox" data-gc="bc" ${gui.bc?'checked':''}> Broadcast SSID</label></div>
+      <div class="row"><label>General · Interface/Interface Group(G)</label>${sel('ifc',[['management','management (VLAN 10)'],['staff','staff (VLAN 20)'],['guest','guest (VLAN 30)']])}</div>
+      <div class="row"><label>Security · Layer 2</label>${sel('sec',[['open',L('无（Open）','None (Open)')],['psk','WPA2 + PSK'],['dot1x','WPA2 + 802.1X'],['sae','WPA3 + SAE']])}</div>
+      ${pskRow}${aaaRow}
+      <div class="row"><label>QoS · Quality of Service</label>${sel('qos',[['platinum','Platinum (voice)'],['gold','Gold (video)'],['silver','Silver (best effort)'],['bronze','Bronze (background)']])}</div>
+      <div class="row"><label>${L('核心交换机 → WLC 的 trunk 放行','Core switch → WLC trunk allows')}</label><div style="display:flex;gap:10px">${[10,20,30].map(v => `<label class="cb"><input type="checkbox" data-va="${v}" ${gui.allow[v]?'checked':''}> VLAN ${v}</label>`).join('')}</div></div>
+    </div>
+    <div class="gbody phone">
+      <div class="row"><label>📱 ${L('手机上：输入的密码','On the phone: password typed')}</label><input type="text" data-g="pwd" value="${esc(gui.pwd)}"></div>
+      <div class="row"><label>📱 ${L('手机上：隐藏网络','On the phone: hidden network')}</label><label class="cb"><input type="checkbox" data-gc="manual" ${gui.manual?'checked':''}> ${L('手动输入 SSID','Type the SSID manually')}</label></div>
+    </div>
+    <div class="gfoot"><button class="b go" id="goBtn">📱 ${L('手机连接','Connect phone')}</button><span style="font-size:13px;color:#6b7280">${L('（相当于点 Apply，然后让手机去连）','(like pressing Apply, then joining from the phone)')}</span></div></div>`;
+}
+function controls(){
+  let h = '';
+  if (tab === 'arch'){
+    h += `<div class="ctl"><label>${L('架构','Architecture')}</label><div class="seg">${Object.keys(ARCH).map(k => `<button data-arch="${k}" class="${opt.arch===k?'sel':''}">${L(ARCH[k].zh, ARCH[k].en)}</button>`).join('')}</div></div>`;
+    if (opt.arch === 'local') h += `<div class="ctl"><label>${L('冗余','Redundancy')}</label><div class="seg"><button data-w2="0" class="${!opt.wlc2?'sel':''}">${L('1 台 WLC','1 WLC')}</button><button data-w2="1" class="${opt.wlc2?'sel':''}">${L('+ 备份 WLC','+ backup WLC')}</button></div></div>`;
+    if (opt.arch === 'flex') h += `<div class="ctl"><label>${L('分支 AP 的模式','Branch AP mode')}</label><div class="seg"><button data-fm="flex" class="${opt.flexMode==='flex'?'sel':''}">FlexConnect</button><button data-fm="local" class="${opt.flexMode==='local'?'sel':''}">${L('Local（对比）','Local (compare)')}</button></div></div>`;
+  }
+  if (tab === 'modes') h += `<div class="ctl"><label>${L('AP 模式（在 WLC 上设置）','AP mode (set on the WLC)')}</label><div class="seg">${Object.keys(MODES).map(k => `<button data-mode="${k}" class="${opt.mode===k?'sel':''}">${TX(MODES[k].name)}</button>`).join('')}</div></div>`;
+  if (tab === 'phys'){
+    h += `<div class="ctl"><label>${L('对面接的设备','Device on the port')}</label><div class="seg">${Object.keys(DEV).map(k => `<button data-dev="${k}" class="${opt.dev===k?'sel':''}">${TX(DEV[k].name)}</button>`).join('')}</div></div>`;
+    h += `<div class="ctl"><label>${L('交换机端口模式','Switch port mode')}</label><div class="seg">${['access','trunk'].map(k => `<button data-port="${k}" class="${opt.port===k?'sel':''}">${k}</button>`).join('')}</div></div>`;
+    if (opt.dev === 'wlc'){
+      h += `<div class="ctl"><label>${L('DS 口接几根线','DS cables')}</label><div class="seg">${[1,2].map(k => `<button data-links="${k}" class="${opt.links===k?'sel':''}">${k === 1 ? L('1 根','1') : L('2 根（LAG）','2 (LAG)')}</button>`).join('')}</div></div>`;
+      if (opt.links === 2) h += `<div class="ctl"><label>channel-group 1 mode</label><div class="seg">${[['on','on'],['active','active (LACP)'],['desirable','desirable (PAgP)']].map(([k,l]) => `<button data-ecm="${k}" class="${opt.ecm===k?'sel':''}">${l}</button>`).join('')}</div></div>`;
+    }
+  }
+  if (tab === 'gui') h += guiForm();
+  if ((tab === 'arch' || tab === 'modes') && G.flows.length) h += `<div class="ctl"><label>${L('看流量','Show traffic')}</label><div style="display:flex;gap:6px;flex-wrap:wrap">${G.flows.map(f => `<button class="b flow ${flow && flow.id===f.id?'sel':''}" data-flow="${f.id}">${TX(f.label)}</button>`).join('')}</div></div>`;
+  if (tab === 'arch' || tab === 'modes') h += `<div class="ctl"><label>${L('故障','Faults')}</label><div style="display:flex;gap:6px"><button class="b fault ${fault?'sel':''}" id="faultBtn">🔧 ${L('故障模式','Fault mode')}${fault ? ' ON' : ''}</button><button class="b" id="fixAll">${L('全部修好','Fix all')}${broken.size ? ` (${broken.size})` : ''}</button></div></div>`;
+  $('ctlArea').innerHTML = h;
+  const q = s => $('ctlArea').querySelectorAll(s);
+  q('[data-arch]').forEach(b => b.onclick = () => { opt.arch = b.dataset.arch; flow = null; broken.clear(); selected = null; rebuild(); });
+  q('[data-w2]').forEach(b => b.onclick = () => { opt.wlc2 = b.dataset.w2 === '1'; rebuild(); });
+  q('[data-fm]').forEach(b => b.onclick = () => { opt.flexMode = b.dataset.fm; selected = null; rebuild(); });
+  q('[data-mode]').forEach(b => b.onclick = () => { opt.mode = b.dataset.mode; flow = null; broken.clear(); selected = 'AP'; rebuild(); if (!G.nodes.AP) { selected = null; renderAll(); } });
+  q('[data-dev]').forEach(b => b.onclick = () => { opt.dev = b.dataset.dev; if (!['sp','ds1','ds2','con','rp'].includes(selected) || opt.dev !== 'wlc') selected = null; rebuild(); });
+  q('[data-port]').forEach(b => b.onclick = () => { opt.port = b.dataset.port; rebuild(); });
+  q('[data-links]').forEach(b => b.onclick = () => { opt.links = +b.dataset.links; rebuild(); });
+  q('[data-ecm]').forEach(b => b.onclick = () => { opt.ecm = b.dataset.ecm; rebuild(); });
+  q('[data-flow]').forEach(b => b.onclick = () => { const f = G.flows.find(x => x.id === b.dataset.flow); flow = flow && flow.id === f.id ? null : f; computeFlow(); renderAll(); });
+  q('[data-g]').forEach(i => i.onchange = () => { gui[i.dataset.g] = i.value; run = null; flowPath = null; renderAll(); });
+  q('[data-gc]').forEach(i => i.onchange = () => { gui[i.dataset.gc] = i.checked; run = null; flowPath = null; renderAll(); });
+  q('[data-va]').forEach(i => i.onchange = () => { gui.allow[i.dataset.va] = i.checked; run = null; flowPath = null; renderAll(); });
+  const go = $('goBtn'); if (go) go.onclick = () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); setTimeout(startRun, 0); };
+  const fb = $('faultBtn'); if (fb) fb.onclick = () => { fault = !fault; renderAll(); };
+  const fa = $('fixAll'); if (fa) fa.onclick = () => { broken.clear(); computeState(); computeFlow(); renderAll(); };
+}
+function renderAll(){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('sel', t.dataset.t === tab));
+  const ae = document.activeElement, keep = ae && ae.dataset && ae.dataset.g;
+  if (!keep) controls();
+  narr(); legend(); hint(); cmpTable();
+  $('info').innerHTML = infoHTML(); $('stats').innerHTML = statsHTML(); $('path').innerHTML = pathHTML();
+  document.title = L('无线架构实验室 · CCNA 互动实验室','Wireless Architecture Lab · CCNA Interactive Lab');
+}
+function hit(mx, my){
+  if (tab === 'phys'){ const p = PH.find(p => mx >= p.x && mx <= p.x + p.w && my >= p.y && my <= p.y + p.h); return p ? p.key : null; }
+  for (const n of Object.values(G.nodes)){ const {w,h} = nodeBox(n); if (Math.abs(mx-n.x) <= w/2 && Math.abs(my-n.y) <= h/2) return n.id; }
+  let best = null, bd = 9;
+  G.edges.forEach(e => { const A = G.nodes[e.a], B = G.nodes[e.b], c = curveCtl(e);
+    for (let k=0;k<=40;k++){ const t = k/40, u = 1-t; const x = c ? u*u*A.x + 2*u*t*c.x + t*t*B.x : A.x + (B.x-A.x)*t, y = c ? u*u*A.y + 2*u*t*c.y + t*t*B.y : A.y + (B.y-A.y)*t;
+      const d = Math.hypot(mx-x, my-y); if (d < bd){ bd = d; best = e.key; } } });
+  return best;
+}
+cv.addEventListener('click', ev => {
+  const r = cv.getBoundingClientRect(), mx = (ev.clientX - r.left) * W / r.width, my = (ev.clientY - r.top) * H / r.height;
+  const k = hit(mx, my); if (!k) return;
+  selected = k;
+  if (tab !== 'phys' && tab !== 'gui'){
+    const logical = k.endsWith('#v'), isNet = G.nodes[k] && ['net','cl','pc','adm','srv','prn','mk','ws','spec','rogue','mw'].includes(G.nodes[k].type);
+    if (fault && !logical && !isNet){ broken.has(k) ? broken.delete(k) : broken.add(k); computeState(); computeFlow(); }
+  }
+  renderAll();
+});
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { tab = t.dataset.t; flow = null; selected = null; broken.clear(); run = null; flowPath = null; rebuild(); });
+const t0 = performance.now(); let last = t0;
+function loop(now){ const dt = Math.min(.05, (now - last)/1000); last = now; if (tab === 'gui') tickRun(dt); draw((now-t0)/1000); requestAnimationFrame(loop); }
+window.addEventListener('resize', () => draw((performance.now()-t0)/1000));
+initLang(() => rebuild());
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
