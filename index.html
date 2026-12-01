@@ -48,6 +48,15 @@
   .mid{font:700 22px/1.25 var(--head);text-decoration:none;display:block}
   a.mid:hover{color:var(--red)}
   .brief p{margin:8px 0 0;font-size:15px;color:#444}
+  .cli{margin-top:40px;border-top:3px solid var(--ink);padding-top:16px}
+  .cli .ct{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px}
+  .cli h2{margin:0;font:800 26px var(--head)} .cli h2 a{text-decoration:none} .cli h2 a:hover{color:var(--red)}
+  .cli p{margin:6px 0 12px;color:#444;font-size:15px;max-width:780px}
+  .cli .ms{display:flex;flex-wrap:wrap;gap:6px}
+  .cli .ms a{font-size:14px;text-decoration:none;border:1px solid #BDBDBD;padding:8px 12px;color:var(--ink)}
+  .cli .ms a:hover{border-color:var(--ink);background:var(--paper)}
+  .cli .ms a b{font:600 12px var(--mono);color:var(--muted);margin-left:6px} .cli .ms a.done b{color:var(--green)}
+  .cli .ms a.fr{background:var(--ink);color:#fff;border-color:var(--ink)}
   .domain{margin-top:40px}
   .dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;border-bottom:2px solid var(--ink);padding-bottom:8px}
   .dh h2{margin:0;font:800 26px var(--head)}
@@ -86,6 +95,7 @@
   </section>
 
   <section class="brief" id="brief"></section>
+  <section class="cli" id="cli"></section>
   <div id="domains"></div>
 
   <footer><span class="zh">按 Cisco CCNA 200-301 v1.1 考纲整理。互动实验配一个"慢镜头"页（深色），一个看机制，一个看每个包。</span><span class="en">Organized by the Cisco CCNA 200-301 v1.1 blueprint. Each interactive lab pairs with a dark "slow-mo" page: one shows the mechanism, the other every packet.</span></footer>
@@ -140,7 +150,7 @@ const MODULES = [
   ]},
 ];
 // What to do first today (teach → practice → confirm): the newest lab whose quiz is still owed.
-const TODAY = { href:'topics/vlan.html', zh:'VLAN 实验室：🎲 随机故障 + 测验', en:'VLAN lab: 🎲 random fault + quiz', pzh:'新页面刚上线。先玩 3 个随机故障，再做页面底部的测验，专门复测 native 子接口和 allowed add 这两个薄弱点。', pen:'New page just went live. Solve 3 random faults, then take the quiz at the bottom; it re-tests your two weak spots, native subinterfaces and allowed add.' };
+const TODAY = { href:'topics/cli.html#vlan', zh:'CLI 练习场：VLAN 六关', en:'CLI practice: the six VLAN missions', pzh:'新功能。在模拟 IOS 上亲手敲 trunk、allowed add、单臂路由子接口。第 4 关和第 6 关正好对着你的两个薄弱点。', pen:'New feature. Type trunks, allowed add and router-on-a-stick subinterfaces on a simulated IOS yourself. Missions 4 and 6 target your two weak spots.' };
 const RETIRE = new Date('2027-02-02T00:00:00');
 
 let LANG = 'zh';
@@ -174,6 +184,12 @@ function render(){
     <div><div class="kicker red">${L('今天先做','Do this first today')}</div><a class="mid" href="${TODAY.href}">${esc(L(TODAY.zh, TODAY.en))} →</a><p>${esc(L(TODAY.pzh, TODAY.pen))}</p></div>
     <div><div class="kicker">${L('测验欠账','Quizzes owed')}</div><div class="big">${S.owed}</div><p>${L(`${S.live} 个已上线的实验里，只有 ${S.tested} 个测过。教完要练，练完才算会。`, `Of ${S.live} live labs, only ${S.tested} have been quizzed. Taught isn't learned until it's practised.`)}</p></div>
     <div><div class="kicker">${L('按分量算，最大的空白','Biggest gap by exam weight')}</div><div class="mid">D${g.n} ${esc(L(g.zh, g.en))}</div><p>${L(`占考试 ${g.w}%，目前 ${g.live} / ${g.total} 个实验。`, `${g.w}% of the exam, ${g.live} / ${g.total} labs so far.`)}${gNext ? L(`可以从「${esc(gNext.zh)}」开始。`, ` Start with "${esc(gNext.en)}".`) : ''}</p></div>`;
+  const CLI = [['basic','基础操作','Basics',['b1','b2','b3']],['sec','设备安全 · SSH','Device security · SSH',['s1','s2']],['vlan','VLAN · Trunk','VLAN · Trunk',['v1','v2','v3','v4','v5','v6']],['stp','STP','STP',['t1','t2']],['cdp','CDP · LLDP','CDP · LLDP',['c1']],['static','静态路由','Static routing',['r1','r2']],['ospf','OSPF','OSPF',['o1','o2','o3']],['nat','NAT','NAT',['n1','n2','n3']],['ps','端口安全','Port security',['p1']]];
+  let cp = {}; try { cp = JSON.parse(localStorage.getItem('ccna-cli-progress') || '{}') || {}; } catch(e){}
+  const cAll = CLI.reduce((a, m) => a + m[3].length, 0), cDone = CLI.reduce((a, m) => a + m[3].filter(id => cp[id]).length, 0);
+  $('cli').innerHTML = `<div class="ct"><h2><a href="topics/cli.html">${L('命令行练习场','CLI practice')} →</a></h2><span class="kicker">${L(`已通关 ${cDone} / ${cAll} 关`, `${cDone} / ${cAll} missions cleared`)}</span></div>
+    <p>${L('在模拟的 Cisco IOS 上敲真命令：两台路由器 + 三层交换机 + 二层交换机，show 和 ping 的结果都跟着你的配置算。每个模块一组闯关任务，含排错关。', 'Type real commands on a simulated Cisco IOS: two routers, a Layer 3 switch and a Layer 2 switch, with show and ping output computed from your config. Each module has its own missions, including troubleshooting ones.')}</p>
+    <div class="ms">${CLI.map(([id, zh, en, ids]) => { const d = ids.filter(x => cp[x]).length; return `<a class="${d === ids.length ? 'done' : ''}" href="topics/cli.html#${id}">${esc(L(zh, en))}<b>${d}/${ids.length}</b></a>`; }).join('')}<a class="fr" href="topics/cli.html#free">${L('自由练习','Free practice')}</a></div>`;
   $('domains').innerHTML = S.ds.map(d => `
     <section class="domain" id="d${d.n}">
       <div class="dh"><h2>D${d.n} ${esc(L(d.zh, d.en))}</h2><span>${L(`考试占比 ${d.w}% · 已上线 ${d.live} / ${d.total}`, `${d.w}% of the exam · ${d.live} / ${d.total} live`)}</span></div>

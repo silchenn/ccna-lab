@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>命令行练习场 · CLI Practice</title>
+<style>
+  :root{--bg:#fff;--ink:#141414;--muted:#5C5C5C;--line:#E2E2E2;--good:#0B7A3E;--bad:#B42318;--amber:#B45309}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0}
+  .wrap{max-width:1180px;margin:0 auto}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .lang{display:flex;overflow:hidden} .lang button{border:none;background:none;cursor:pointer}
+  .mods{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+  .mods button{cursor:pointer;padding:8px 12px;font-size:14px}
+  .mods button .n{font:600 11.5px var(--mono,monospace);color:var(--muted);margin-left:6px}
+  .mods button.sel .n{color:#ccc}
+  .mods button.free{border-color:var(--ink)}
+  .layout{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);grid-template-areas:"a t" "l t";grid-template-rows:auto 1fr;gap:22px 28px;align-items:start}
+  .ga{grid-area:a} .gt{grid-area:t;min-width:0} .gl{grid-area:l}
+  @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "t" "l"}}
+  .mlist{list-style:none;margin:0;padding:0}
+  .mlist li{border-top:1px solid var(--line)}
+  .mlist button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:22px 1fr auto;gap:8px;width:100%;padding:10px 4px;cursor:pointer;font-size:15px;align-items:baseline}
+  .mlist button:hover{background:#F6F6F4}
+  .mlist li.cur button{background:#F6F6F4;box-shadow:inset 3px 0 0 var(--red,#C8321C)}
+  .mlist .st{font:700 13px var(--mono,monospace);color:var(--muted)} .mlist .st.done{color:var(--good)}
+  .mlist .ft{font:600 11px var(--mono,monospace);color:var(--bad);border:1px solid var(--bad);padding:0 4px}
+  .story{font-size:15.5px;margin:6px 0 12px}
+  .checks{list-style:none;margin:0 0 12px;padding:0}
+  .checks li{display:grid;grid-template-columns:24px 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}
+  .checks li .m{font:700 14px var(--mono,monospace);color:#BDBDBD}
+  .checks li.ok .m{color:var(--good)} .checks li.ok{color:var(--ink)}
+  .devs-hint{font-size:13.5px;color:var(--muted);margin:0 0 10px}
+  .devs-hint b{font-family:var(--mono,monospace);color:var(--ink)}
+  .btns{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  button.b{cursor:pointer;padding:8px 12px;font-size:14px}
+  .hint{font:13px var(--mono,monospace);background:#F0F0EE;padding:7px 9px;margin:6px 0;white-space:pre-wrap}
+  .ans{margin-top:8px}
+  .ans h5{margin:10px 0 4px;font:700 13px var(--mono,monospace)}
+  .ans pre{margin:0;background:#141414;color:#EDEDED;padding:9px 11px;font-size:12.5px;overflow:auto}
+  .win{display:none;padding:12px 14px;background:#DCF3E6;border-left:4px solid var(--good);margin:10px 0;font-weight:600}
+  .win.on{display:block}
+  .devtabs{display:flex;gap:0;border-bottom:1px solid var(--ink);flex-wrap:wrap}
+  .devtabs button{cursor:pointer;border:0;border-bottom:3px solid transparent;background:transparent;padding:9px 14px;font:600 14px var(--mono,monospace);color:var(--muted);margin-bottom:-1px;min-height:40px}
+  .devtabs button.sel{color:var(--ink);border-bottom-color:var(--red,#C8321C)}
+  .devtabs button.use{color:var(--ink)}
+  .devtabs button .k{font:500 11px var(--sans,system-ui);color:var(--muted);margin-left:6px}
+  .devtabs button .dot{display:inline-block;width:6px;height:6px;background:var(--red,#C8321C);margin-left:6px;vertical-align:middle;visibility:hidden}
+  .devtabs button.new .dot{visibility:visible}
+  .term{background:#141414;color:#EDEDED;font:13px/1.5 var(--mono,monospace);height:min(62vh,560px);overflow:auto;padding:12px 14px;cursor:text}
+  .term pre{margin:0;white-space:pre;font:inherit}
+  @media (max-width:600px){.term{font-size:11px;height:60vh;padding:10px}}
+  .term .log{color:#FCA5A5;white-space:pre-wrap;word-break:break-all} .term .ec{color:#FFFFFF} .term .er{color:#FCD34D}
+  .inl{display:flex;align-items:baseline;white-space:pre}
+  .inl input{flex:1;min-width:40px;background:transparent;border:0;outline:none;color:#fff;font:inherit;padding:0;caret-color:#9BE3B5}
+  .inl .pr{color:#9BE3B5}
+  .keys{display:flex;gap:4px;flex-wrap:wrap;background:#262626;padding:6px}
+  .keys button{font:600 13px var(--mono,monospace);background:#3A3A3A;color:#fff;border:0;padding:8px 12px;min-height:40px;cursor:pointer;flex:1 1 auto}
+  .keys button:active{background:#555}
+  .topo{margin-top:22px}
+  svg.tp{width:100%;height:auto;display:block;background:#F6F6F4}
+  svg.tp text{font-family:var(--mono,monospace)}
+  .addr{font-size:13.5px} .addr td{font-family:var(--mono,monospace);font-size:12.5px;padding:6px 8px 6px 0}
+  .tips{font-size:14px;color:#3F3F3F} .tips kbd{font:600 12px var(--mono,monospace);border:1px solid #BDBDBD;padding:1px 5px;background:#fff}
+  .mu{color:var(--muted)}
+  .prog{font:600 13px var(--mono,monospace);color:var(--muted)}
+  table{border-collapse:collapse;width:100%}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">命令行练习场：在模拟的 IOS 上敲真命令</span><span class="en">CLI practice: type real commands on a simulated IOS</span></h1>
+  <p class="sub">
+    <span class="zh">两台路由器（Cisco 2911）、一台三层交换机（3560）、一台二层交换机（2960），配置和状态都是真的在算：<b>show</b> 的输出、<b>ping</b> 的结果、日志都跟着你的配置变。每个模块有自己的闯关任务，最后一个按钮“自由练习”可以随便敲。支持简写、<kbd>Tab</kbd> 补全、<kbd>?</kbd> 帮助、<kbd>↑</kbd> 历史、<kbd>Ctrl+Z</kbd>。</span>
+    <span class="en">Two routers (Cisco 2911), a Layer 3 switch (3560) and a Layer 2 switch (2960). Config and state are really computed: <b>show</b> output, <b>ping</b> results and log messages all follow your configuration. Each module has its own missions; the last button, Free practice, lets you type anything. Abbreviations, <kbd>Tab</kbd> completion, <kbd>?</kbd> help, <kbd>↑</kbd> history and <kbd>Ctrl+Z</kbd> all work.</span>
+  </p>
+
+  <div class="mods" id="mods"></div>
+
+  <div class="layout">
+    <div class="ga">
+      <div class="card" id="mcard">
+        <h3 id="mtitle"></h3>
+        <p class="devs-hint" id="mdevs"></p>
+        <div class="story" id="mstory"></div>
+        <ul class="checks" id="mchecks"></ul>
+        <div class="win" id="win"></div>
+        <div class="btns">
+          <button class="b" id="bHint"></button>
+          <button class="b" id="bAns"></button>
+          <button class="b fault" id="bReset">↺ <span class="zh">重置本关</span><span class="en">Reset mission</span></button>
+        </div>
+        <div id="hints"></div>
+        <div class="ans" id="ans"></div>
+      </div>
+    </div>
+    <div class="gl">
+      <div class="card">
+        <h3><span class="zh">本模块的关卡</span><span class="en">Missions in this module</span> <span class="prog" id="prog"></span></h3>
+        <ul class="mlist" id="mlist"></ul>
+      </div>
+    </div>
+    <div class="gt">
+      <div class="devtabs" id="devtabs"></div>
+      <div class="term" id="term"><pre id="out"></pre><div class="inl"><span class="pr" id="pr"></span><input id="cmd" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="command"></div></div>
+      <div class="keys" id="keys">
+        <button data-k="tab">Tab</button><button data-k="help">?</button><button data-k="up">↑</button><button data-k="down">↓</button><button data-k="cz">Ctrl+Z</button><button data-k="enter">Enter</button>
+      </div>
+      <p class="tips mu" style="margin:8px 0 0"><span class="zh">点终端开始打字。按 <kbd>Enter</kbd> 唤醒控制台。日志（红色）和真设备一样会随时冒出来。</span><span class="en">Click the terminal to type. Press <kbd>Enter</kbd> to wake the console. Log messages (red) pop up just like on a real device.</span></p>
+
+      <div class="card topo">
+        <h3><span class="zh">拓扑与地址规划</span><span class="en">Topology and addressing plan</span></h3>
+        <svg class="tp" viewBox="0 0 720 296" id="topo"></svg>
+        <details style="margin-top:10px"><summary><span class="zh">完整地址表</span><span class="en">Full address table</span></summary>
+          <table class="addr" id="addr"></table>
+        </details>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../js/ios-engine.js"></script>
+<script src="../js/cli-missions.js"></script>
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => v && typeof v === 'object' && 'zh' in v ? L(v.zh, v.en) : (Array.isArray(v) ? L(v[0], v[1]) : (v ?? ''));
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const { MISSIONS, MODS, FREE, LV, build } = CLIM;
+const DEVS = ['R1','R2','DSW1','ASW1'];
+const KIND = { R1:['路由器','router'], R2:['路由器','router'], DSW1:['三层交换','L3 switch'], ASW1:['二层交换','L2 switch'] };
+const PKEY = 'ccna-cli-progress';
+let prog = {}; try { prog = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch(e){ prog = {}; }
+const saveProg = () => { try { localStorage.setItem(PKEY, JSON.stringify(prog)); } catch(e){} };
+
+let mod = 'vlan', mis = null, lab = null, dev = 'R1', buf = {}, hist = {}, hpos = {}, hintN = 0, showAns = false, freeLv = 'addr', fresh = {};
+const FREE_LV = [['blank', '全新设备', 'Factory default'], ['addr', '已配地址', 'Addressed'], ['campus', 'VLAN + Trunk 就绪', 'VLANs + trunks ready'], ['routed', '全网可达', 'Fully routed']];
+
+// ---------- modules and missions
+function renderMods(){
+  $('mods').innerHTML = MODS.map(m => { const ms = MISSIONS.filter(x => x.mod === m.id), d = ms.filter(x => prog[x.id]).length;
+    return `<button class="b${mod === m.id ? ' sel' : ''}" data-m="${m.id}">${esc(TX(m))}<span class="n">${d}/${ms.length}</span></button>`; }).join('')
+    + `<button class="b free${mod === 'free' ? ' sel' : ''}" data-m="free">${L('自由练习', 'Free practice')}</button>`;
+  $('mods').querySelectorAll('button').forEach(b => b.onclick = () => { mod = b.dataset.m; try { history.replaceState(null, '', '#' + mod); } catch(e){} openMission(mod === 'free' ? null : firstOpen(mod)); });
+}
+const firstOpen = m => { const ms = MISSIONS.filter(x => x.mod === m); return ms.find(x => !prog[x.id]) || ms[0]; };
+function renderList(){
+  if (mod === 'free'){ $('mlist').innerHTML = FREE_LV.map(([k, zh, en]) => `<li class="${freeLv === k ? 'cur' : ''}"><button data-f="${k}"><span class="st">${freeLv === k ? '●' : '○'}</span><span>${L(zh, en)}</span><span></span></button></li>`).join('');
+    $('mlist').querySelectorAll('button').forEach(b => b.onclick = () => { freeLv = b.dataset.f; openMission(null); }); $('prog').textContent = ''; return; }
+  const ms = MISSIONS.filter(x => x.mod === mod);
+  $('prog').textContent = `${ms.filter(x => prog[x.id]).length}/${ms.length}`;
+  $('mlist').innerHTML = ms.map((m, i) => `<li class="${mis && mis.id === m.id ? 'cur' : ''}"><button data-id="${m.id}"><span class="st${prog[m.id] ? ' done' : ''}">${prog[m.id] ? '✓' : i + 1}</span><span>${esc(TX(m.title))}</span>${m.fault ? `<span class="ft">${L('排错', 'FIX')}</span>` : '<span></span>'}</button></li>`).join('');
+  $('mlist').querySelectorAll('button').forEach(b => b.onclick = () => openMission(MISSIONS.find(x => x.id === b.dataset.id)));
+}
+function openMission(m){
+  mis = m; hintN = 0; showAns = false;
+  const preset = m ? m.preset : LV[freeLv];
+  lab = build(preset);
+  DEVS.forEach(d => { buf[d] = []; hist[d] = []; hpos[d] = 0; fresh[d] = false; lab.term[d].off = true; });
+  DEVS.forEach(d => push(d, `\n${lab.devs[d].host} con0 is now available\n\n\n\n\n\nPress RETURN to get started.\n\n`, 'mu'));
+  DEVS.forEach(d => fresh[d] = false);
+  dev = (m ? m.devs : FREE.devs)[0];
+  renderAll();
+  focusCmd();
+}
+function renderMission(){
+  const m = mis;
+  if (!m){
+    $('mtitle').innerHTML = L('自由练习', 'Free practice');
+    $('mdevs').innerHTML = L('四台设备都可以登录。下面选一个起点，随时可以换。', 'All four devices are yours. Pick a starting point below; switch any time.');
+    $('mstory').innerHTML = L('没有任务，没有检查。适合照着笔记把命令过一遍，或者自己搭一个故障再修好。想重来就点“重置”。', 'No missions, no checks. Good for running through commands from your notes, or breaking something on purpose and fixing it. Reset to start over.');
+    $('mchecks').innerHTML = ''; $('win').className = 'win'; $('hints').innerHTML = ''; $('ans').innerHTML = '';
+    $('bHint').style.display = $('bAns').style.display = 'none'; return;
+  }
+  $('bHint').style.display = $('bAns').style.display = '';
+  $('mtitle').innerHTML = (m.fault ? `<span class="ft" style="font:600 12px var(--mono);color:var(--bad);border:1px solid var(--bad);padding:1px 5px;margin-right:8px;vertical-align:3px">${L('排错', 'FIX')}</span>` : '') + esc(TX(m.title));
+  $('mdevs').innerHTML = L('在这些设备上操作：', 'Work on: ') + m.devs.map(d => `<b>${d}</b>`).join(' · ');
+  $('mstory').innerHTML = esc(TX(m.story));
+  renderChecks();
+  $('bHint').innerHTML = hintN >= m.hints.length ? L('提示已全部显示', 'All hints shown') : L(`给个提示（${hintN}/${m.hints.length}）`, `Hint (${hintN}/${m.hints.length})`);
+  $('bHint').disabled = hintN >= m.hints.length;
+  $('bAns').innerHTML = showAns ? L('隐藏参考答案', 'Hide answer') : L('看参考答案', 'Show answer');
+  $('hints').innerHTML = m.hints.slice(0, hintN).map(h => `<div class="hint">${esc(TX(h))}</div>`).join('');
+  $('ans').innerHTML = showAns ? Object.entries(m.answer).map(([d, ls]) => `<h5>${d}</h5><pre>${esc(ls.map(l => l === '' ? '(Enter)' : l).join('\n'))}</pre>`).join('') : '';
+}
+function renderChecks(){
+  if (!mis) return;
+  let q; try { q = IOS.q(lab); } catch(e){ q = null; }
+  const res = mis.checks.map(c => { try { return !!q && c.f(q) === true; } catch(e){ return false; } });
+  $('mchecks').innerHTML = mis.checks.map((c, i) => `<li class="${res[i] ? 'ok' : ''}"><span class="m">${res[i] ? '✓' : '○'}</span><span>${esc(TX(c.t))}</span></li>`).join('');
+  const all = res.every(Boolean);
+  if (all && !prog[mis.id]){ prog[mis.id] = Date.now(); saveProg(); renderMods(); renderList(); }
+  $('win').className = 'win' + (all ? ' on' : '');
+  if (all){ const ms = MISSIONS.filter(x => x.mod === mis.mod), next = ms.find(x => !prog[x.id]);
+    $('win').innerHTML = L('全部完成。', 'All checks pass.') + ' ' + (next ? `<a href="#" id="goNext">${L('下一关：', 'Next: ')}${esc(TX(next.title))} →</a>` : L('这个模块全部通关了。', 'You finished this module.'));
+    const g = $('goNext'); if (g) g.onclick = e => { e.preventDefault(); openMission(next); }; }
+}
+
+// ---------- terminal
+function push(d, text, cls){ buf[d].push({ t:text, c:cls || '' }); if (buf[d].length > 1500) buf[d].splice(0, buf[d].length - 1500); if (d !== dev) fresh[d] = true; }
+function renderTerm(){
+  $('out').innerHTML = buf[dev].map(s => s.c ? `<span class="${s.c}">${esc(s.t)}</span>` : esc(s.t)).join('');
+  const t = lab.term[dev];
+  $('pr').textContent = t.off ? '' : IOS.prompt(lab, dev);
+  $('cmd').type = IOS.secret(lab, dev) ? 'password' : 'text';
+  const term = $('term'); term.scrollTop = term.scrollHeight;
+}
+function renderDevTabs(){
+  const use = mis ? mis.devs : FREE.devs;
+  $('devtabs').innerHTML = DEVS.map(d => `<button class="${d === dev ? 'sel' : ''}${use.includes(d) ? ' use' : ''}${fresh[d] && d !== dev ? ' new' : ''}" data-d="${d}">${esc(lab.devs[d].host === d ? d : `${d} (${lab.devs[d].host})`)}<span class="k">${L(...KIND[d])}</span><span class="dot"></span></button>`).join('');
+  $('devtabs').querySelectorAll('button').forEach(b => b.onclick = () => { dev = b.dataset.d; fresh[dev] = false; renderDevTabs(); renderTerm(); focusCmd(); });
+}
+function flushLogs(){ DEVS.forEach(d => { const l = IOS.takeLogs(lab, d); if (l.length) push(d, l.join('\n') + '\n', 'log'); }); }
+function exec(line){
+  const t = lab.term[dev], secret = IOS.secret(lab, dev);
+  const p = t.off ? '' : IOS.prompt(lab, dev);
+  if (!t.off) push(dev, p + (secret ? '' : line) + '\n', 'ec');
+  if (line.trim() && !secret && !t.pending){ hist[dev].push(line); if (hist[dev].length > 60) hist[dev].shift(); }
+  hpos[dev] = hist[dev].length;
+  let out = '';
+  try { out = IOS.run(lab, dev, line); } catch(e){ out = '% ' + L('模拟器内部错误：', 'Simulator error: ') + e.message; console.error(e); }
+  if (out) push(dev, out + '\n', /^\s*\^|^% (Invalid|Incomplete|Ambiguous)|^% Unknown/m.test(out) ? 'er' : '');
+  flushLogs();
+  afterChange();
+}
+function afterChange(){ renderTerm(); renderDevTabs(); renderChecks(); }
+function renderAll(){ renderMods(); renderList(); renderMission(); renderDevTabs(); renderTerm(); renderTopo(); }
+const focusCmd = () => { if (matchMedia('(hover:hover)').matches) $('cmd').focus({ preventScroll:true }); };
+
+const cmd = $('cmd');
+function key(k){
+  const t = lab.term[dev];
+  if (k === 'enter'){ const v = cmd.value; cmd.value = ''; exec(v); return; }
+  if (k === 'tab'){ cmd.value = IOS.complete(lab, dev, cmd.value); return; }
+  if (k === 'help'){ if (t.pending || t.off){ cmd.value += '?'; return; }
+    const v = cmd.value; push(dev, IOS.prompt(lab, dev) + v + '?\n', 'ec'); const h = IOS.help(lab, dev, v + '?'); if (h) push(dev, h + '\n'); renderTerm(); return; }
+  if (k === 'up'){ if (hpos[dev] > 0){ hpos[dev]--; cmd.value = hist[dev][hpos[dev]]; } return; }
+  if (k === 'down'){ if (hpos[dev] < hist[dev].length - 1){ hpos[dev]++; cmd.value = hist[dev][hpos[dev]]; } else { hpos[dev] = hist[dev].length; cmd.value = ''; } return; }
+  if (k === 'cz'){ push(dev, IOS.prompt(lab, dev) + cmd.value + '^Z\n', 'ec'); cmd.value = ''; const o = IOS.ctrlZ(lab, dev); if (o) push(dev, o + '\n', 'log'); flushLogs(); afterChange(); }
+}
+cmd.addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); key('enter'); }
+  else if (e.key === 'Tab'){ e.preventDefault(); key('tab'); }
+  else if (e.key === '?' && !IOS.secret(lab, dev)){ e.preventDefault(); key('help'); }
+  else if (e.key === 'ArrowUp'){ e.preventDefault(); key('up'); }
+  else if (e.key === 'ArrowDown'){ e.preventDefault(); key('down'); }
+  else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')){ e.preventDefault(); key('cz'); }
+  else if (e.ctrlKey && (e.key === 'c' || e.key === 'C') && !window.getSelection().toString()){ e.preventDefault(); key('cz'); }
+});
+$('keys').querySelectorAll('button').forEach(b => { b.addEventListener('mousedown', e => e.preventDefault()); b.onclick = () => { key(b.dataset.k); cmd.focus({ preventScroll:true }); }; });
+$('term').addEventListener('click', () => { if (!window.getSelection().toString()) cmd.focus({ preventScroll:true }); });
+
+$('bHint').onclick = () => { if (mis && hintN < mis.hints.length){ hintN++; renderMission(); } };
+$('bAns').onclick = () => { showAns = !showAns; renderMission(); };
+$('bReset').onclick = () => openMission(mis);
+
+// ---------- topology figure
+function renderTopo(){
+  const use = mis ? mis.devs : FREE.devs;
+  const box = (x, y, n, k, on) => `<rect x="${x}" y="${y}" width="120" height="44" fill="${on ? '#141414' : '#fff'}" stroke="#141414" stroke-width="1.5"/><text x="${x + 60}" y="${y + 19}" text-anchor="middle" font-size="14" font-weight="700" fill="${on ? '#fff' : '#141414'}">${n}</text><text x="${x + 60}" y="${y + 35}" text-anchor="middle" font-size="10.5" fill="${on ? '#ccc' : '#5C5C5C'}">${k}</text>`;
+  const ln = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#141414" stroke-width="1.5"/>`;
+  const t = (x, y, s, a = 'start', c = '#5C5C5C') => `<text x="${x}" y="${y}" font-size="10.5" text-anchor="${a}" fill="${c}">${esc(s)}</text>`;
+  const R = '#C8321C';
+  $('topo').innerHTML =
+    ln(140, 42, 300, 42) + ln(420, 42, 580, 42) + ln(360, 64, 360, 140) + ln(360, 184, 360, 236) + ln(300, 258, 140, 258) + ln(420, 258, 580, 258) + ln(640, 64, 640, 140) +
+    box(20, 20, 'ISP', '8.8.8.8 (Lo0)', false) + box(300, 20, 'R1', 'CISCO2911', use.includes('R1')) + box(580, 20, 'R2', 'CISCO2911', use.includes('R2')) +
+    box(300, 140, 'DSW1', 'WS-C3560 · L3', use.includes('DSW1')) + box(580, 140, 'PC3', '192.168.2.10', false) +
+    box(300, 236, 'ASW1', 'WS-C2960 · L2', use.includes('ASW1')) + box(20, 236, 'PC1', '192.168.10.10', false) + box(580, 236, 'PC2', '192.168.20.20', false) +
+    t(146, 36, 'G0/0') + t(294, 36, 'G0/1', 'end') + t(220, 58, '203.0.113.0/29', 'middle', R) +
+    t(426, 36, 'G0/2') + t(574, 36, 'G0/2', 'end') + t(500, 58, '10.0.12.0/30', 'middle', R) +
+    t(366, 80, 'G0/0') + t(366, 134, 'G0/2') + t(366, 108, '10.0.0.0/30', 'start', R) +
+    t(366, 200, 'G0/1') + t(366, 230, 'G0/1') + t(426, 216, 'trunk · native 99', 'start', R) +
+    t(646, 80, 'G0/0') + t(634, 108, '192.168.2.0/24', 'end', R) +
+    t(294, 252, 'Fa0/1', 'end') + t(220, 276, 'VLAN 10', 'middle', R) + t(426, 252, 'Fa0/2') + t(500, 276, 'VLAN 20', 'middle', R);
+  const rows = [['R1','G0/0','10.0.0.1/30','→ DSW1 G0/2'], ['R1','G0/1','203.0.113.2/29','→ ISP 203.0.113.1'], ['R1','G0/2','10.0.12.1/30','→ R2'], ['R2','G0/2','10.0.12.2/30','→ R1'], ['R2','G0/0','192.168.2.1/24','LAN · PC3 .10'],
+    ['DSW1','G0/2','10.0.0.2/30', L('no switchport（路由口）', 'no switchport (routed)')], ['DSW1','Vlan10','192.168.10.1/24','SALES'], ['DSW1','Vlan20','192.168.20.1/24','ENG'], ['DSW1','Vlan99','192.168.99.1/24','MGMT'], ['DSW1','G0/1','trunk','→ ASW1 G0/1'],
+    ['ASW1','Vlan99','192.168.99.11/24', L('网关 192.168.99.1', 'gateway 192.168.99.1')], ['ASW1','Fa0/1','VLAN 10','PC1 192.168.10.10'], ['ASW1','Fa0/2','VLAN 20','PC2 192.168.20.20']];
+  $('addr').innerHTML = `<tr><th>${L('设备', 'Device')}</th><th>${L('接口', 'Interface')}</th><th>${L('地址', 'Address')}</th><th>${L('说明', 'Notes')}</th></tr>` + rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+}
+
+const fromHash = () => { const h = (location.hash || '').slice(1); if (h === 'free' || MODS.some(m => m.id === h)) mod = h; else { const m = MISSIONS.find(x => x.id === h); if (m) { mod = m.mod; return m; } } return null; };
+const hm = fromHash();
+openMission(mod === 'free' ? null : (hm || firstOpen(mod)));
+window.addEventListener('hashchange', () => { const m = fromHash(); openMission(mod === 'free' ? null : (m || firstOpen(mod))); });
+initLang(() => { renderAll(); document.title = L('命令行练习场 · CCNA 互动实验室', 'CLI Practice · CCNA Interactive Lab'); });
+}
+</script>
+</body>
+</html>
