@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NDP / SLAAC // SLOW-MO · IPv6 慢镜头</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#05060f;--line:#1c2246;--ink:#d7e3ff;--muted:#7a86b8;--cyan:#00f0ff;--mag:#ff2bd6;--yel:#ffe600;--lime:#39ff14;--orange:#ff8a00;--red:#ff3860;--blue:#3d7bff;
+    --mono:"Share Tech Mono",ui-monospace,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;--disp:"Orbitron","Share Tech Mono","PingFang SC","Microsoft YaHei",sans-serif}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--mono);line-height:1.55;min-height:100vh;overflow-x:clip;
+    background-image:radial-gradient(ellipse at 50% -10%,rgba(57,255,20,.12),transparent 55%),radial-gradient(ellipse at 100% 100%,rgba(0,240,255,.1),transparent 50%)}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);z-index:9}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--cyan);text-decoration:none} .topbar a:hover{text-shadow:0 0 8px var(--cyan)}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--cyan);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+  .lang button{border:none;background:transparent;padding:5px 14px;cursor:pointer;font:13px var(--mono);color:var(--cyan)}
+  .lang button.sel{background:var(--cyan);color:#000}
+  h1{font-family:var(--disp);font-weight:900;font-size:clamp(24px,4vw,40px);margin:16px 0 4px;letter-spacing:2px;color:#fff;
+     text-shadow:0 0 6px var(--lime),0 0 18px var(--lime),2px 0 0 var(--cyan),-2px 0 0 var(--mag)}
+  h1 .glitch{display:inline-block;animation:glitch 3.3s infinite steps(1)}
+  @keyframes glitch{0%,91%,100%{transform:none}92%{transform:translateX(3px) skewX(8deg)}94%{transform:translateX(-3px)}96%{transform:translateX(1px) skewX(-6deg)}}
+  .sub{color:var(--muted);margin:0 0 16px;max-width:940px;font-size:14.5px}
+  .sub b{color:var(--lime);font-weight:400}
+  .panel{background:linear-gradient(180deg,rgba(17,21,48,.92),rgba(8,10,26,.92));border:1px solid var(--line);position:relative;padding:12px 14px;
+    clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+  .panel::before{content:"";position:absolute;left:0;top:0;width:60px;height:2px;background:var(--lime);box-shadow:0 0 10px var(--lime)}
+  .ptitle{font-family:var(--disp);font-size:12px;letter-spacing:3px;color:var(--lime);margin-bottom:8px;text-transform:uppercase}
+  .ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{font:600 13px var(--disp);letter-spacing:.5px;padding:8px 12px;border:1px solid var(--line);background:#0a0d22;color:var(--muted);cursor:pointer;
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+  .tab:hover{color:#fff}
+  .tab.sel{color:#000;background:var(--lime);border-color:var(--lime);box-shadow:0 0 18px rgba(57,255,20,.5)}
+  .btn{font:15px var(--mono);padding:7px 13px;border:1px solid var(--cyan);background:transparent;color:var(--cyan);cursor:pointer}
+  .btn:hover{background:rgba(0,240,255,.12);box-shadow:0 0 12px rgba(0,240,255,.4)}
+  .btn.play{background:var(--cyan);color:#000;font-weight:700;min-width:110px}
+  .btn.sel{background:var(--mag);border-color:var(--mag);color:#fff}
+  .stepno{font-family:var(--disp);font-size:14px;color:var(--yel);letter-spacing:2px;text-shadow:0 0 8px rgba(255,230,0,.6)}
+  .scrub{display:flex;gap:3px;flex:1 1 220px;min-width:180px}
+  .scrub i{flex:1;height:10px;background:#1a1f42;cursor:pointer}
+  .scrub i.done{background:var(--cyan);box-shadow:0 0 6px var(--cyan)} .scrub i.cur{background:var(--yel);box-shadow:0 0 10px var(--yel)} .scrub i:hover{background:var(--mag)}
+  .narr{font-size:17px;min-height:64px;padding:12px 16px;margin-bottom:12px;border-left:3px solid var(--lime);background:linear-gradient(90deg,rgba(57,255,20,.09),transparent 70%);color:#fff}
+  .narr b{color:var(--yel);font-weight:400}
+  .narr code,.why code{color:var(--lime)}
+  .narr .cursor{display:inline-block;width:9px;height:18px;background:var(--lime);vertical-align:-3px;margin-left:3px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  canvas{width:100%;display:block;background:#04050d}
+  .grid3{display:grid;grid-template-columns:1.25fr 1fr .95fr;gap:12px;margin-top:12px}
+  @media (max-width:1000px){.grid3{grid-template-columns:minmax(0,1fr)}}
+  .grid3>*{min-width:0}
+  .layer{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;padding:7px 8px;margin-bottom:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:13px}
+  .layer .tag{font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:1px;display:flex;align-items:center}
+  .layer .f{display:flex;flex-wrap:wrap;gap:3px 14px;min-width:0}
+  .layer .f span{color:var(--muted);word-break:break-all} .layer .f span b{color:#fff;font-weight:400}
+  .layer .f span.chg b{color:#000;background:var(--yel);padding:0 4px;box-shadow:0 0 10px rgba(255,230,0,.6)}
+  .lt-l2{border-left:3px solid var(--cyan)} .lt-l2 .tag{color:var(--cyan)}
+  .lt-hd{border-left:3px solid var(--blue)} .lt-hd .tag{color:var(--blue)}
+  .lt-ic{border-left:3px solid var(--lime)} .lt-ic .tag{color:var(--lime)}
+  .lt-ud{border-left:3px solid var(--orange)} .lt-ud .tag{color:var(--orange)}
+  .empty{color:var(--muted);font-size:13px}
+  .dev{font-family:var(--disp);font-size:13px;color:#fff;margin-bottom:4px}
+  table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.tb th{color:var(--muted);text-align:left;font-weight:400;border-bottom:1px solid var(--line);padding:3px 4px}
+  table.tb td{padding:3px 4px;border-bottom:1px dashed #151a38;white-space:nowrap}
+  table.tb tr.hit td{color:#000;background:var(--yel)}
+  .tbwrap{overflow-x:auto}
+  .why{font-size:13px;color:#c3cdf0;margin-top:6px}
+  .why b{color:var(--yel);font-weight:400}
+  .bd h4{font-family:var(--disp);font-size:11px;letter-spacing:2px;color:var(--cyan);margin:8px 0 3px;font-weight:700}
+  .bd h4:first-child{margin-top:0}
+  .bd .ad{font-size:12.5px;display:flex;justify-content:space-between;gap:8px;padding:2px 4px;border-bottom:1px dashed #151a38}
+  .bd .ad span:first-child{word-break:break-all}
+  .bd .ad.chg{background:rgba(255,230,0,.16)}
+  .st{font-size:11px;padding:0 5px;white-space:nowrap;align-self:center}
+  .st-TENT{color:#000;background:var(--yel)} .st-PREF,.st-REACH{color:#000;background:var(--lime)} .st-DUP{color:#fff;background:var(--red)} .st-INCMP{color:#000;background:var(--orange)} .st-STALE{color:#000;background:#8fa0d8} .st-GW{color:#000;background:var(--cyan)}
+  .alarm{margin-top:10px;border:1px solid var(--red);padding:8px;font-size:12.5px;background:rgba(255,56,96,.06)}
+  .alarm .h{font-family:var(--disp);font-size:11px;letter-spacing:2px;color:var(--red);margin-bottom:4px}
+  .alarm div{color:#ffc2cf}
+  .ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+  @media (max-width:900px){.ideas{grid-template-columns:minmax(0,1fr)}}
+  .ideas h3{font-family:var(--disp);font-size:14px;letter-spacing:1px;margin:0 0 8px}
+  .ideas p{font-size:14px;margin:6px 0;color:#c3cdf0}
+  .ideas b{color:#fff;font-weight:400;border-bottom:1px solid var(--lime)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--muted);margin-top:6px}
+  .legend i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← CCNA 互动实验室</span><span class="en">← CCNA Interactive Lab</span></a>
+      <a href="ipv6.html"><span class="zh">回到 IPv6 地址实验室</span><span class="en">Back to the IPv6 Addressing Lab</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="glitch">NDP</span> / <span class="glitch">SLAAC</span> // SLOW-MO</h1>
+  <p class="sub"><span class="zh">IPv6 没有 ARP，也不一定需要 DHCP。一台电脑插上网线，靠 <b>ICMPv6</b> 的四种小消息就能自己搞定一切：先给自己造个<b>链路本地</b>地址，喊一声"有人用这个地址吗？"（DAD）；再问"附近有路由器吗？"（RS）；路由器回一份"本街道的前缀"（RA）；电脑拿前缀 + 自己的接口 ID 拼出全球地址。找邻居的 MAC 也不广播了，改发 <b>solicited-node 组播</b>。左下拆包（黄色 = 和上一跳相比变了），中间看设备在想什么，右下是每台设备的地址和邻居表。</span><span class="en">IPv6 has no ARP and doesn't necessarily need DHCP. Plug in a cable and a PC sorts itself out with four little <b>ICMPv6</b> messages: it builds a <b>link-local</b> address and asks "is anyone using this?" (DAD); asks "any routers here?" (RS); the router answers with "this street's prefix" (RA); and the PC joins the prefix to its own interface ID to make a global address. Finding a neighbor's MAC isn't a broadcast any more but a <b>solicited-node multicast</b>. Bottom left takes each packet apart (yellow = changed since the last hop), the middle shows what the device is thinking, and bottom right holds every device's addresses and neighbor cache.</span></p>
+
+  <div class="panel ctrl">
+    <div class="tabs" id="tabs"></div>
+    <div style="display:flex;gap:6px;align-items:center"><button class="btn" id="prev">⏮</button><button class="btn play" id="play"></button><button class="btn" id="next">⏭</button></div>
+    <div style="display:flex;gap:4px"><button class="btn sp" data-s="0.5">0.5×</button><button class="btn sp sel" data-s="1">1×</button><button class="btn sp" data-s="2">2×</button></div>
+    <span class="stepno" id="stepno"></span>
+    <div class="scrub" id="scrub"></div>
+  </div>
+
+  <div class="narr" id="narr"></div>
+  <div class="panel" style="padding:6px"><canvas id="cv"></canvas>
+    <div class="legend" id="legend"></div></div>
+
+  <div class="grid3">
+    <div class="panel"><div class="ptitle">// Packet Inspector</div><div id="insp"></div></div>
+    <div class="panel"><div class="ptitle">// Device Brain</div><div id="brain"></div></div>
+    <div class="panel"><div class="ptitle">// Address &amp; Neighbor Board</div><div id="board" class="bd"></div></div>
+  </div>
+
+  <div class="ideas">
+    <div class="panel"><h3 style="color:var(--lime)"><span class="zh">四个消息撑起一切</span><span class="en">Four messages do it all</span></h3>
+      <p class="zh"><b>RS</b>（133）"有路由器吗？" → 发往 FF02::2。<b>RA</b>（134）"前缀在这，我当网关" → 发往 FF02::1。<b>NS</b>（135）"谁是这个地址？" → 发往对方的 solicited-node 组。<b>NA</b>（136）"是我，MAC 在这"。它们都是 ICMPv6，Hop Limit 都是 255，收的一方只认 255：证明包没被路由器转发过，是本链路发的。</p>
+      <p class="en"><b>RS</b> (133) "any routers?" → to FF02::2. <b>RA</b> (134) "here's the prefix, I'm your gateway" → to FF02::1. <b>NS</b> (135) "who has this address?" → to the target's solicited-node group. <b>NA</b> (136) "me, here's my MAC". All ICMPv6, all with Hop Limit 255, and receivers accept only 255: proof the packet came from this link and was never routed.</p></div>
+    <div class="panel"><h3 style="color:var(--cyan)"><span class="zh">组播代替广播，安静多了</span><span class="en">Multicast instead of broadcast: much quieter</span></h3>
+      <p class="zh">ARP 广播让<b>每台</b>主机的 CPU 都停下来看一眼。NS 发往 FF02::1:FFxx:xxxx，对应组播 MAC 33:33:FF:xx:xx:xx：没加入这个组的网卡<b>在硬件里就丢了</b>，CPU 根本不知道。地址后 24 位相同的机器才会被打扰，通常只有目标一台。</p>
+      <p class="en">An ARP broadcast makes <b>every</b> host's CPU stop and look. An NS goes to FF02::1:FFxx:xxxx, multicast MAC 33:33:FF:xx:xx:xx: NICs not in that group <b>drop it in hardware</b> and the CPU never knows. Only hosts sharing the last 24 bits are disturbed, usually just the target.</p></div>
+    <div class="panel"><h3 style="color:var(--yel)"><span class="zh">网关永远来自 RA</span><span class="en">The gateway always comes from the RA</span></h3>
+      <p class="zh">RA 的<b>源地址</b>（路由器的链路本地地址）就是 PC 的默认网关。DHCPv6 <b>不提供</b>默认网关，所以就算用有状态 DHCPv6，路由器也照样要发 RA。M 标志 = 地址找 DHCPv6；O 标志 = DNS 等其他信息找 DHCPv6。</p>
+      <p class="en">The RA's <b>source address</b> (the router's link-local) becomes the PC's default gateway. DHCPv6 <b>doesn't hand out</b> a default gateway, so even with stateful DHCPv6 the router still sends RAs. M flag = get the address from DHCPv6; O flag = get DNS and other info from DHCPv6.</p></div>
+  </div>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const COL = { cyan:'#00f0ff', mag:'#ff2bd6', yel:'#ffe600', lime:'#39ff14', orange:'#ff8a00', red:'#ff3860', blue:'#3d7bff', white:'#d7e3ff' };
+const KCOL = { RS:COL.yel, RA:COL.mag, NS:COL.cyan, NA:COL.lime, ECHO:'#ffffff', DHCP:COL.orange };
+const W = 1100, H = 400;
+const ICON = { pc:'▣', sw:'⇄', rtr:'◎' };
+
+// ---------- addresses ----------
+const A = { mac:'0050.7966.6801', ll:'fe80::250:79ff:fe66:6801', gua:'2001:db8:acad:1:250:79ff:fe66:6801', sn:'ff02::1:ff66:6801', snm:'3333.ff66.6801' };
+const B = { mac:'0050.7966.6802', ll:'fe80::250:79ff:fe66:6802', gua:'2001:db8:acad:1:250:79ff:fe66:6802', sn:'ff02::1:ff66:6802', snm:'3333.ff66.6802' };
+const C = { mac:'0050.7966.6803', gua:'2001:db8:acad:2:250:79ff:fe66:6803' };
+const R1 = { m0:'00a1.b2c3.0100', m1:'00a1.b2c3.0101', ll:'fe80::1', gua:'2001:db8:acad:1::1' };
+const R2 = { m0:'00a2.b2c3.0200', m1:'00a2.b2c3.0201', ll:'fe80::2' };
+const X = { mac:'0050.7966.6830', ip:'2001:db8:acad:1::10', sn:'ff02::1:ff00:10', snm:'3333.ff00.0010', ll:'fe80::250:79ff:fe66:6830' };
+const pk6 = (k, dst, src, ip, icmp, udp) => ({ k, dst, src, ip, icmp, udp });
+const ip6 = (src, dst, hl, nh = '58 (ICMPv6)') => ({ src, dst, hl, nh });
+const ad = (dev, a, kind, st) => ({ dev, a, kind, st });
+const setSt = (st, dev, a, s) => st.addr.forEach(x => { if (x.dev === dev && x.a === a) x.st = s; });
+const nc = (dev, ip, mac, s) => ({ dev, ip, mac, st:s });
+
+// ================= scenarios =================
+function scenarios(){
+  const S = {};
+  const lan = { PCA:{ x:120, y:250, t:'pc', l:'PC-A', s:'0050.7966.6801' }, SW1:{ x:480, y:250, t:'sw', l:'SW1', s:'L2 switch' }, R1:{ x:860, y:110, t:'rtr', l:'R1', s:'G0/0 · fe80::1' }, PCB:{ x:860, y:330, t:'pc', l:'PC-B', s:'0050.7966.6802' } };
+  const lanLinks = [['PCA','SW1','eth0','Fa0/1'],['SW1','R1','Fa0/24','G0/0'],['SW1','PCB','Fa0/2','eth0']];
+  const raF = pk6('RA', '3333.0000.0001', R1.m0, ip6(R1.ll, 'ff02::1', 255), { t:134, n:'Router Advertisement', f:[['Cur hop limit','64'],['M / O','0 / 0'],['Router lifetime','1800 s'],['Prefix','2001:db8:acad:1::/64'],['L / A','1 / 1'],['Valid / preferred','2592000 / 604800 s'],['MTU','1500'],['Src link-layer', R1.m0]] });
+
+  S.slaac = { label:['① 开机：SLAAC','① Boot-up: SLAAC'], map:{ nodes:lan, links:lanLinks },
+    init:{ addr:[ ad('R1', R1.ll, 'LL', 'PREF'), ad('R1', R1.gua, 'GUA', 'PREF'), ad('PCB', B.ll, 'LL', 'PREF'), ad('PCB', B.gua, 'GUA', 'PREF') ], nc:[], gw:{} },
+    steps:[
+      { at:'PCA', say:['PC-A 网卡一 up，第一件事：<b>不等任何人</b>，自己造一个链路本地地址 FE80:: + 接口 ID。现在它是 <b>TENTATIVE</b>（试用），还不能用来收发普通数据。','The moment PC-A\'s NIC comes up, it <b>waits for nobody</b> and builds a link-local address: FE80:: + interface ID. It\'s <b>TENTATIVE</b> for now, not yet usable for normal traffic.'],
+        brain:{ dev:'PC-A', title:['造链路本地地址','Building a link-local address'], head:['STEP','RESULT'], rows:[['MAC','0050.7966.6801'],['EUI-64','0250:79ff:fe66:6801'],[L('链路本地','Link-local'),A.ll],[L('加入组播组','Join groups'),'ff02::1, '+A.sn]], hit:2, why:['这里按 EUI-64 算（Cisco 路由器就这么做）。Windows 默认用随机数当接口 ID，流程一模一样。','Computed with EUI-64 here (what Cisco routers do). Windows uses a random interface ID by default; the process is identical.'] },
+        fx:st => st.addr.push(ad('PCA', A.ll, 'LL', 'TENT')) },
+      { from:'PCA', to:'SW1', f:pk6('NS', A.snm, A.mac, ip6('::', A.sn, 255), { t:135, n:'Neighbor Solicitation', f:[['Target', A.ll],['Options', L('无（源是 ::，不能带 MAC）','none (source is ::, so no MAC option)')]] }),
+        say:['<b>DAD</b>（重复地址检测）：PC-A 发一个 NS 问"有人在用 '+A.ll+' 吗？"。源地址是 <b>::</b>（自己还没地址），目的是这个地址的 <b>solicited-node 组播</b>，目的 MAC 33:33 开头。','<b>DAD</b> (duplicate address detection): PC-A sends an NS asking "is anyone using '+A.ll+'?". The source is <b>::</b> (it has no address yet), the destination is that address\'s <b>solicited-node multicast</b>, and the MAC starts with 33:33.'],
+        brain:{ dev:'SW1', title:['组播帧怎么转发','Forwarding a multicast frame'], head:['DST MAC','ACTION'], rows:[['3333.xxxx.xxxx',L('IPv6 组播 → 没开 MLD snooping 就泛洪','IPv6 multicast → flood unless MLD snooping is on')],['ffff.ffff.ffff',L('广播 → 泛洪','broadcast → flood')],[L('已知单播','known unicast'),L('查 MAC 表','MAC table')]], hit:0, why:['交换机把它泛洪出去；但到了每台电脑的网卡，过滤才开始。','The switch floods it; the filtering happens at each PC\'s NIC.'] } },
+      { from:'SW1', to:'PCB', f:pk6('NS', A.snm, A.mac, ip6('::', A.sn, 255), { t:135, n:'Neighbor Solicitation', f:[['Target', A.ll]] }),
+        say:['PC-B 的网卡看目的 MAC：3333.ff66.6801。它只加入了自己的组（…ff66.6802），<b>不匹配，硬件直接丢掉</b>，CPU 都不知道。R1 也一样。没人回答 = 没人用这个地址。','PC-B\'s NIC checks the MAC 3333.ff66.6801. It only joined its own group (…ff66.6802): <b>no match, dropped in hardware</b>; its CPU never knows. Same at R1. No answer = nobody uses the address.'],
+        brain:{ dev:'PC-B', title:['网卡的组播过滤','NIC multicast filter'], head:['JOINED GROUP','MAC','MATCH?'], rows:[['ff02::1','3333.0000.0001','✕'],[B.sn,B.snm,'✕'],[A.sn+' ('+L('收到的','received')+')',A.snm,'—']], hit:2, why:['和 ARP 广播对比：广播要每个 CPU 都看一眼，组播只打扰后 24 位相同的人。','Compare ARP: a broadcast makes every CPU look; multicast disturbs only hosts with the same last 24 bits.'] } },
+      { at:'PCA', say:['等了约 1 秒，没有 NA 回来。地址是唯一的：链路本地地址从 TENTATIVE 变成 <b>PREFERRED</b>。现在 PC-A 可以在这根线上说话了，但还<b>出不了这根线</b>。','About 1 second passes with no NA. The address is unique: link-local goes from TENTATIVE to <b>PREFERRED</b>. PC-A can now talk on this cable, but it still <b>can\'t leave it</b>.'],
+        brain:{ dev:'PC-A', title:['DAD 结果','DAD result'], head:['ADDRESS','STATE'], rows:[[A.ll,'TENTATIVE → PREFERRED']], hit:0, why:['只有链路本地地址，就像只知道自己的门牌号、不知道街道名。','With only a link-local address, it\'s like knowing your house number but not your street.'] },
+        fx:st => setSt(st, 'PCA', A.ll, 'PREF') },
+      { from:'PCA', to:'SW1', f:pk6('RS', '3333.0000.0002', A.mac, ip6(A.ll, 'ff02::2', 255), { t:133, n:'Router Solicitation', f:[['Src link-layer', A.mac]] }),
+        say:['PC-A 不想等路由器下一次定时 RA（可能要几分钟），主动发 <b>RS</b> 到 <b>FF02::2</b>（所有路由器）："附近有路由器吗？告诉我前缀。" 这次源地址是刚生效的链路本地地址。','PC-A won\'t wait for the next periodic RA (could be minutes): it sends an <b>RS</b> to <b>FF02::2</b> (all routers): "Any routers here? Tell me the prefix." This time the source is its fresh link-local address.'],
+        brain:{ dev:'SW1', title:['泛洪 3333.0000.0002','Flood 3333.0000.0002'], head:['PORT','TO'], rows:[['Fa0/24','R1'],['Fa0/2','PC-B ('+L('网卡丢弃','NIC drops')+')']], hit:0, why:['只有路由器加入了 FF02::2，PC-B 的网卡不会理它。','Only routers join FF02::2; PC-B\'s NIC ignores it.'] } },
+      { from:'SW1', to:'R1', f:pk6('RS', '3333.0000.0002', A.mac, ip6(A.ll, 'ff02::2', 255), { t:133, n:'Router Solicitation', f:[['Src link-layer', A.mac]] }),
+        say:['R1 收到 RS。它能回答，是因为配置里有 <code>ipv6 unicast-routing</code>：开了这条，R1 才把自己当路由器，加入 FF02::2，并且发 RA。','R1 receives the RS. It can answer because its config has <code>ipv6 unicast-routing</code>: only then does R1 act as a router, join FF02::2 and send RAs.'],
+        brain:{ dev:'R1', title:['show ipv6 interface g0/0（节选）','show ipv6 interface g0/0 (excerpt)'], head:['',''], rows:[['IPv6 is enabled, link-local address is FE80::1',''],['Joined group address(es): FF02::1 FF02::2 FF02::1:FF00:1',''],['ND advertised reachable time is 0 (unspecified)',''],['ND router advertisements are sent every 200 seconds',''],['Hosts use stateless autoconfig for addresses.','']], hit:1, why:['最后一行就是 M=0、O=0：主机用 SLAAC 自己造地址。','The last line means M=0, O=0: hosts build their own addresses with SLAAC.'] },
+        fx:st => st.nc.push(nc('R1', A.ll, A.mac, 'STALE')) },
+      { from:'R1', to:'SW1', f:raF,
+        say:['R1 回 <b>RA</b>，发给 <b>FF02::1</b>（所有节点）：前缀 2001:db8:acad:1::/64、A 标志 = 1（"你们自己造地址吧"）、M = O = 0、路由器寿命 1800 秒。<b>源地址 fe80::1</b> 很重要：它就是大家的默认网关。','R1 answers with an <b>RA</b> to <b>FF02::1</b> (all nodes): prefix 2001:db8:acad:1::/64, A flag = 1 ("build your own addresses"), M = O = 0, router lifetime 1800 s. The <b>source fe80::1</b> matters: it becomes everyone\'s default gateway.'],
+        brain:{ dev:'R1', title:['interface g0/0','interface g0/0'], head:['CONFIG',''], rows:[[' ipv6 address FE80::1 link-local',''],[' ipv6 address 2001:DB8:ACAD:1::1/64',''],[' ! RA '+L('里的前缀就来自这条','prefix comes from this line'),'']], hit:1, why:['路由器把接口上配的每个 /64 前缀都写进 RA。','The router advertises every /64 prefix configured on the interface.'] } },
+      { from:'SW1', to:'PCA', f:raF,
+        say:['PC-A 收到 RA：前缀 + 自己的接口 ID = <b>'+A.gua+'</b>。默认网关 = RA 的源地址 <b>fe80::1</b>。新 GUA 同样要先 TENTATIVE。','PC-A gets the RA: prefix + its own interface ID = <b>'+A.gua+'</b>. Default gateway = the RA\'s source, <b>fe80::1</b>. The new GUA starts TENTATIVE too.'],
+        brain:{ dev:'PC-A', title:['SLAAC 拼地址','SLAAC builds the address'], head:['PART','VALUE'], rows:[[L('前缀（RA）','Prefix (RA)'),'2001:db8:acad:1::/64'],[L('接口 ID（自己）','Interface ID (own)'),'250:79ff:fe66:6801'],['GUA',A.gua],[L('默认网关','Default gateway'),'fe80::1']], hit:2, why:['SLAAC 要求前缀正好 /64，因为接口 ID 是 64 位。','SLAAC needs exactly a /64, because the interface ID is 64 bits.'] },
+        fx:st => { st.addr.push(ad('PCA', A.gua, 'GUA', 'TENT')); st.gw.PCA = 'fe80::1'; st.nc.push(nc('PCA', R1.ll, R1.m0, 'STALE')); } },
+      { from:'PCA', to:'SW1', f:pk6('NS', A.snm, A.mac, ip6('::', A.sn, 255), { t:135, n:'Neighbor Solicitation', f:[['Target', A.gua]] }),
+        say:['GUA 也要做一次 DAD。注意目的地址<b>还是 '+A.sn+'</b>：GUA 和链路本地的后 24 位一样，<b>共用同一个 solicited-node 组</b>。','The GUA gets its own DAD. Note the destination is <b>still '+A.sn+'</b>: the GUA and link-local share their last 24 bits, so they <b>share one solicited-node group</b>.'],
+        brain:{ dev:'SW1', title:['泛洪','Flood'], head:['PORT','TO'], rows:[['Fa0/24','R1'],['Fa0/2','PC-B']], hit:0, why:['同样没人回答。','Again, nobody answers.'] } },
+      { at:'PCA', say:['没有冲突，GUA 变成 <b>PREFERRED</b>。整个过程<b>没有 DHCP 服务器</b>，也没有任何人手动配置 PC-A：这就是 SLAAC（无状态地址自动配置）。','No conflict: the GUA is <b>PREFERRED</b>. The whole thing used <b>no DHCP server</b> and no manual config on PC-A: that\'s SLAAC (stateless address autoconfiguration).'],
+        brain:{ dev:'PC-A', title:['ipconfig','ipconfig'], head:['',''], rows:[['IPv6 Address',A.gua],['Link-local IPv6 Address',A.ll+'%11'],['Default Gateway','fe80::1%11']], hit:2, why:['考试常问：PC 的默认网关为什么是 fe80 开头？因为它来自 RA 的源地址。','A favourite exam question: why does the PC\'s gateway start with fe80? Because it\'s the RA\'s source address.'] },
+        fx:st => setSt(st, 'PCA', A.gua, 'PREF') },
+    ]};
+
+  const ndMap = { PCA:{ x:140, y:230, t:'pc', l:'PC-A', s:A.gua.replace('2001:db8:acad:1:', '…:') }, SW1:{ x:550, y:230, t:'sw', l:'SW1', s:'L2 switch' }, PCB:{ x:960, y:230, t:'pc', l:'PC-B', s:B.gua.replace('2001:db8:acad:1:', '…:') } };
+  const echo = (s, d, hl, sm, dm) => pk6('ECHO', dm, sm, ip6(s, d, hl), { t:128, n:'Echo Request', f:[['id / seq','1 / 1']] });
+  S.nd = { label:['② NS / NA 代替 ARP','② NS / NA replace ARP'], map:{ nodes:ndMap, links:[['PCA','SW1','eth0','Fa0/1'],['SW1','PCB','Fa0/2','eth0']] },
+    init:{ addr:[ ad('PCA', A.gua, 'GUA', 'PREF'), ad('PCB', B.gua, 'GUA', 'PREF') ], nc:[], gw:{} },
+    steps:[
+      { at:'PCA', say:['PC-A 要 ping '+B.gua+'。前 64 位和自己一样 → <b>同一个链路</b>，直接发，不用网关。可是不知道 PC-B 的 MAC。IPv4 这时发 ARP 广播；IPv6 改查<b>邻居缓存</b>，没有就用 NDP。','PC-A wants to ping '+B.gua+'. Same first 64 bits → <b>on-link</b>, send directly, no gateway. But it doesn\'t know PC-B\'s MAC. IPv4 would broadcast ARP; IPv6 checks its <b>neighbor cache</b> and, failing that, uses NDP.'],
+        brain:{ dev:'PC-A', title:['netsh interface ipv6 show neighbors','netsh interface ipv6 show neighbors'], head:['IP','MAC','STATE'], rows:[[B.gua,'—',L('没有 → 新建 INCOMPLETE','none → create INCOMPLETE')]], hit:0, why:['Echo 先排队，等拿到 MAC 再发。','The echo waits in a queue until the MAC is known.'] },
+        fx:st => st.nc.push(nc('PCA', B.gua, '—', 'INCMP')) },
+      { from:'PCA', to:'SW1', f:pk6('NS', B.snm, A.mac, ip6(A.gua, B.sn, 255), { t:135, n:'Neighbor Solicitation', f:[['Target', B.gua],['Src link-layer', A.mac]] }),
+        say:['<b>NS</b>：目的 IP = PC-B 的 solicited-node 组 <b>'+B.sn+'</b>，目的 MAC = <b>'+B.snm+'</b>。顺便把自己的 MAC 放进选项里，PC-B 不用再问回来。','<b>NS</b>: destination IP = PC-B\'s solicited-node group <b>'+B.sn+'</b>, destination MAC = <b>'+B.snm+'</b>. It includes its own MAC as an option so PC-B needn\'t ask back.'],
+        brain:{ dev:'PC-A', title:['怎么算出目的地址','How the destination is built'], head:['STEP','VALUE'], rows:[[L('目标','target'),B.gua],[L('后 24 位','last 24 bits'),'66:6802'],['FF02::1:FF + 24 bits',B.sn],['33:33 + '+L('后 32 位','last 32 bits'),B.snm]], hit:3, why:['IPv4 ARP 的目的 MAC 是 ffff.ffff.ffff；这里是只有 PC-B 会收的组播 MAC。','IPv4 ARP uses ffff.ffff.ffff; this is a multicast MAC only PC-B will accept.'] } },
+      { from:'SW1', to:'PCB', f:pk6('NS', B.snm, A.mac, ip6(A.gua, B.sn, 255), { t:135, n:'Neighbor Solicitation', f:[['Target', B.gua],['Src link-layer', A.mac]] }),
+        say:['PC-B 的网卡加入过 '+B.snm+'，收下。目标正是自己。它<b>顺手把 PC-A 记进邻居缓存</b>（STALE：知道 MAC，但还没确认可达）。','PC-B\'s NIC joined '+B.snm+', so it accepts. The target is itself. It <b>notes PC-A in its neighbor cache</b> on the way (STALE: MAC known, reachability not yet confirmed).'],
+        brain:{ dev:'PC-B', title:['NS 处理','Handling the NS'], head:['CHECK','RESULT'], rows:[['Hop limit = 255 ?','✓'],[L('目标是我的地址？','Target is mine?'),'✓'],[L('学到 PC-A 的 MAC','Learn PC-A\'s MAC'),A.mac]], hit:1, why:['Hop limit 必须是 255，不是的话直接丢：防止别的网段伪造 NDP。','Hop limit must be 255 or the packet is dropped: stops off-link NDP spoofing.'] },
+        fx:st => st.nc.push(nc('PCB', A.gua, A.mac, 'STALE')) },
+      { from:'PCB', to:'SW1', f:pk6('NA', A.mac, B.mac, ip6(B.gua, A.gua, 255), { t:136, n:'Neighbor Advertisement', f:[['R / S / O','0 / 1 / 1'],['Target', B.gua],['Tgt link-layer', B.mac]] }),
+        say:['<b>NA</b> 是<b>单播</b>直接回给 PC-A。S = 1 表示"这是对你的 NS 的回答"（Solicited），O = 1 表示"覆盖你缓存里的旧 MAC"。','The <b>NA</b> goes back as <b>unicast</b> straight to PC-A. S = 1 means "answering your NS" (Solicited), O = 1 means "override any old MAC you cached".'],
+        brain:{ dev:'SW1', title:['查 MAC 表','MAC table lookup'], head:['MAC','PORT'], rows:[[A.mac,'Fa0/1'],[B.mac,'Fa0/2']], hit:0, why:['单播，交换机只发往 Fa0/1。','Unicast: the switch sends it out Fa0/1 only.'] } },
+      { from:'SW1', to:'PCA', f:pk6('NA', A.mac, B.mac, ip6(B.gua, A.gua, 255), { t:136, n:'Neighbor Advertisement', f:[['R / S / O','0 / 1 / 1'],['Target', B.gua],['Tgt link-layer', B.mac]] }),
+        say:['PC-A 拿到 MAC，邻居缓存从 INCOMPLETE 变成 <b>REACHABLE</b>。','PC-A has the MAC: the cache entry goes from INCOMPLETE to <b>REACHABLE</b>.'],
+        brain:{ dev:'PC-A', title:['邻居缓存','Neighbor cache'], head:['IP','MAC','STATE'], rows:[[B.gua,B.mac,'REACHABLE']], hit:0, why:['Cisco 上看同样的表：<code>show ipv6 neighbors</code>。','On Cisco, the same table is <code>show ipv6 neighbors</code>.'] },
+        fx:st => { st.nc = st.nc.filter(x => !(x.dev === 'PCA' && x.ip === B.gua)); st.nc.push(nc('PCA', B.gua, B.mac, 'REACH')); } },
+      { from:'PCA', to:'SW1', f:echo(A.gua, B.gua, 64, A.mac, B.mac),
+        say:['排队的 Echo Request 终于出发：普通单播，<b>Hop Limit 64</b>（不再是 255），Next Header 58 = ICMPv6。EtherType 一直是 <b>0x86DD</b>。','The queued Echo Request finally leaves: plain unicast, <b>Hop Limit 64</b> (not 255 any more), Next Header 58 = ICMPv6. EtherType stays <b>0x86DD</b> throughout.'],
+        brain:{ dev:'IPv6 header', title:['40 字节固定头','The fixed 40-byte header'], head:['FIELD','VALUE'], rows:[['Version','6'],['Traffic Class','0'],['Flow Label','0'],['Payload Length','40'],['Next Header','58'],['Hop Limit','64'],[L('校验和','Checksum'),L('没有！','none!')]], hit:6, why:['IPv6 头没有校验和、没有分片字段（路由器不分片，只有源主机能分片），所以路由器转发更快。','No checksum and no fragmentation fields (routers never fragment; only the source can), so routers forward faster.'] } },
+      { from:'SW1', to:'PCB', f:echo(A.gua, B.gua, 64, A.mac, B.mac),
+        say:['PC-B 收到。它回 Echo Reply 时会发现缓存里 PC-A 是 STALE，先发包、再做一次快速可达性确认。整段对话里，<b>没有一个广播</b>。','PC-B receives it. When it replies it finds PC-A STALE in its cache, sends anyway and quickly confirms reachability. In the whole exchange, <b>not one broadcast</b>.'],
+        brain:{ dev:'PC-B', title:['收到','Received'], head:['FIELD','VALUE'], rows:[['SRC',A.gua],['Hop limit','64'],['ICMPv6','128 Echo Request']], hit:0, why:['',''] } },
+    ]};
+
+  const rMap = { PCA:{ x:110, y:250, t:'pc', l:'PC-A', s:'LAN1 · GW fe80::1' }, R1:{ x:420, y:130, t:'rtr', l:'R1', s:'G0/0 fe80::1 · G0/1 fe80::1' }, R2:{ x:720, y:130, t:'rtr', l:'R2', s:'G0/1 fe80::2 · G0/0 fe80::2' }, PCC:{ x:1000, y:250, t:'pc', l:'PC-C', s:'LAN2 · …:fe66:6803' } };
+  const e1 = echo(A.gua, C.gua, 64, A.mac, R1.m0), e2 = echo(A.gua, C.gua, 63, R1.m1, R2.m1), e3 = echo(A.gua, C.gua, 62, R2.m0, C.mac);
+  S.route = { label:['③ 跨两台路由器','③ Across two routers'], map:{ nodes:rMap, links:[['PCA','R1','eth0','G0/0'],['R1','R2','G0/1','G0/1'],['R2','PCC','G0/0','eth0']] },
+    init:{ addr:[ ad('PCA', A.gua, 'GUA', 'PREF'), ad('R1', '2001:db8:acad:12::1', 'GUA', 'PREF'), ad('R2', '2001:db8:acad:12::2', 'GUA', 'PREF'), ad('PCC', C.gua, 'GUA', 'PREF') ], nc:[ nc('PCA', R1.ll, R1.m0, 'REACH'), nc('R1', R2.ll, R2.m1, 'REACH'), nc('R2', C.gua, C.mac, 'REACH') ], gw:{ PCA:'fe80::1' } },
+    steps:[
+      { at:'PCA', say:['目的 '+C.gua+' 的前 64 位是 acad:<b>2</b>，自己是 acad:<b>1</b> → <b>不在本链路</b>，交给默认网关 fe80::1。网关的 MAC 已经在邻居缓存里（SLAAC 时就学到了）。','The destination '+C.gua+' starts acad:<b>2</b>, PC-A is acad:<b>1</b> → <b>off-link</b>, so hand it to the default gateway fe80::1. The gateway\'s MAC is already cached (learned during SLAAC).'],
+        brain:{ dev:'PC-A', title:['选下一跳','Choosing the next hop'], head:['TEST','RESULT'], rows:[[L('同一个 /64？','same /64?'),'✕'],[L('默认网关','default gateway'),'fe80::1'],[L('网关 MAC','gateway MAC'),R1.m0+' (REACH)']], hit:1, why:['',''] } },
+      { from:'PCA', to:'R1', f:e1, say:['帧：目的 MAC = R1 的 G0/0，目的 IP = PC-C。<b>Hop Limit 64</b>。','Frame: destination MAC = R1 G0/0, destination IP = PC-C. <b>Hop Limit 64</b>.'],
+        brain:{ dev:'R1', title:['show ipv6 route','show ipv6 route'], head:['','PREFIX','VIA'], rows:[['C','2001:DB8:ACAD:1::/64','Gi0/0'],['S','2001:DB8:ACAD:2::/64','FE80::2, Gi0/1'],['C','2001:DB8:ACAD:12::/64','Gi0/1']], hit:1, why:['这条是 <code>ipv6 route 2001:db8:acad:2::/64 g0/1 fe80::2</code>。下一跳写链路本地时<b>必须带出接口</b>：R1 两个口对面都可能有个 FE80::2。','That\'s <code>ipv6 route 2001:db8:acad:2::/64 g0/1 fe80::2</code>. A link-local next hop <b>needs the exit interface</b>: there could be an FE80::2 beyond either port.'] } },
+      { at:'R1', say:['R1 改写：Hop Limit 64 → <b>63</b>；不用重算 IP 校验和（IPv6 头没有）；查邻居缓存 FE80::2 → '+R2.m1+'；换上新的源 / 目的 MAC。','R1 rewrites: Hop Limit 64 → <b>63</b>; no IP checksum to redo (IPv6 has none); neighbor cache FE80::2 → '+R2.m1+'; new source / destination MACs.'],
+        brain:{ dev:'R1', title:['show ipv6 neighbors','show ipv6 neighbors'], head:['IPv6 ADDRESS','LINK-LAYER','STATE','INT'], rows:[['FE80::250:79FF:FE66:6801',A.mac,'REACH','Gi0/0'],['FE80::2',R2.m1,'REACH','Gi0/1']], hit:1, why:['下一跳的链路本地地址<b>只用来找 MAC</b>，从来不出现在包里。','The link-local next hop is <b>only used to find a MAC</b>; it never appears in the packet.'] } },
+      { from:'R1', to:'R2', f:e2, say:['看 Inspector 的黄色：两个 MAC 和 Hop Limit 变了，<b>两个 IPv6 地址一个字都没变</b>。和 IPv4 一样：MAC 每跳换，IP 端到端不变（没有 NAT 的话）。','Look at the yellow: both MACs and the Hop Limit changed; <b>the two IPv6 addresses didn\'t change at all</b>. Same as IPv4: MACs change each hop, IPs stay end to end (without NAT).'],
+        brain:{ dev:'R2', title:['show ipv6 route','show ipv6 route'], head:['','PREFIX','VIA'], rows:[['S','::/0','2001:DB8:ACAD:12::1'],['C','2001:DB8:ACAD:2::/64','Gi0/0'],['C','2001:DB8:ACAD:12::/64','Gi0/1']], hit:1, why:['直连。R2 的默认路由 ::/0 是给回程用的：静态路由是单向的。','Directly connected. R2\'s ::/0 default is for the return trip: static routes are one-way.'] } },
+      { from:'R2', to:'PCC', f:e3, say:['最后一跳：Hop Limit <b>62</b>，源 MAC = R2 的 G0/0。PC-C 收到了。','Last hop: Hop Limit <b>62</b>, source MAC = R2 G0/0. PC-C has it.'],
+        brain:{ dev:'PC-C', title:['收到','Received'], head:['FIELD','VALUE'], rows:[['SRC MAC',R2.m0+' (R2)'],['SRC IPv6',A.gua],['Hop limit','62']], hit:2, why:['Hop Limit 和 IPv4 的 TTL 一个意思：每过一台路由器减 1，到 0 就丢并回 ICMPv6 Time Exceeded（traceroute 就靠它）。','Hop Limit is IPv4\'s TTL renamed: minus 1 per router, dropped at 0 with an ICMPv6 Time Exceeded (what traceroute relies on).'] } },
+    ]};
+
+  const dMap = { PCA:{ x:140, y:250, t:'pc', l:'PC-A', s:'0050.7966.6801' }, SW1:{ x:550, y:250, t:'sw', l:'SW1', s:'L2 switch' }, R1:{ x:960, y:250, t:'rtr', l:'R1', s:'G0/0 · DHCPv6 server' } };
+  const raO = pk6('RA', '3333.0000.0001', R1.m0, ip6(R1.ll, 'ff02::1', 255), { t:134, n:'Router Advertisement', f:[['M / O','0 / 1'],['Prefix','2001:db8:acad:1::/64'],['L / A','1 / 1'],['Router lifetime','1800 s']] });
+  const ir = pk6('DHCP', '3333.0001.0002', A.mac, ip6(A.ll, 'ff02::1:2', 1, '17 (UDP)'), null, { sp:546, dp:547, msg:'Information-Request', f:[['Option Request','DNS servers, Domain list']] });
+  const rp = pk6('DHCP', A.mac, R1.m0, ip6(R1.ll, A.ll, 64, '17 (UDP)'), null, { sp:547, dp:546, msg:'Reply', f:[['DNS server','2001:db8:acad:1::53'],['Domain','ccna.lab']] });
+  S.dhcp = { label:['④ M / O 标志与 DHCPv6','④ M / O flags & DHCPv6'], map:{ nodes:dMap, links:[['PCA','SW1','eth0','Fa0/1'],['SW1','R1','Fa0/24','G0/0']] },
+    init:{ addr:[ ad('PCA', A.ll, 'LL', 'PREF'), ad('R1', R1.ll, 'LL', 'PREF') ], nc:[], gw:{} },
+    steps:[
+      { at:'R1', say:['RA 里有两个开关决定 PC 怎么拿地址和 DNS。三种组合要背下来。这次 R1 配了 <code>ipv6 nd other-config-flag</code>：O = 1。','Two switches in the RA decide how PCs get their address and DNS. Memorise the three combinations. This time R1 has <code>ipv6 nd other-config-flag</code>: O = 1.'],
+        brain:{ dev:'R1', title:['RA 标志 → PC 怎么做','RA flags → what the PC does'], head:['M','O',L('地址','ADDRESS'),L('DNS 等','DNS ETC.')], rows:[['0','0','SLAAC',L('RA 里的 RDNSS 或无','RDNSS in the RA, or none')],['0','1','SLAAC',L('无状态 DHCPv6','stateless DHCPv6')],['1','—',L('有状态 DHCPv6','stateful DHCPv6'),L('有状态 DHCPv6','stateful DHCPv6')]], hit:1, why:['M=1 的命令是 <code>ipv6 nd managed-config-flag</code>；通常还会用 <code>ipv6 nd prefix … no-autoconfig</code> 关掉 A 标志，让 PC 不再用 SLAAC。','M=1 is <code>ipv6 nd managed-config-flag</code>, usually with <code>ipv6 nd prefix … no-autoconfig</code> to clear the A flag so PCs stop using SLAAC.'] } },
+      { from:'R1', to:'SW1', f:raO, say:['RA：<b>M = 0、O = 1</b>，前缀的 A = 1。意思是："地址你们自己用 SLAAC 造，其他信息去问 DHCPv6。"','RA: <b>M = 0, O = 1</b>, prefix A = 1. Meaning: "build your own address with SLAAC; ask DHCPv6 for everything else."'],
+        brain:{ dev:'SW1', title:['泛洪 3333.0000.0001','Flood 3333.0000.0001'], head:['',''], rows:[[L('所有节点都加入了 FF02::1','every node joins FF02::1'),'']], hit:0, why:['',''] } },
+      { from:'SW1', to:'PCA', f:raO, say:['PC-A 先用 SLAAC 造好 GUA，网关 = fe80::1。然后因为 O = 1，它还要去要 DNS。','PC-A builds its GUA with SLAAC and sets gateway = fe80::1. Because O = 1, it still needs DNS.'],
+        brain:{ dev:'PC-A', title:['读 RA','Reading the RA'], head:['FLAG','ACTION'], rows:[['A = 1',L('SLAAC 造 GUA','SLAAC builds the GUA')],['M = 0',L('地址不找 DHCPv6','address not from DHCPv6')],['O = 1',L('DNS 去找 DHCPv6','DNS from DHCPv6')]], hit:2, why:['',''] },
+        fx:st => { st.addr.push(ad('PCA', A.gua, 'GUA', 'PREF')); st.gw.PCA = 'fe80::1'; } },
+      { from:'PCA', to:'SW1', f:ir, say:['DHCPv6 <b>Information-Request</b>：源是<b>链路本地</b>，目的是 <b>FF02::1:2</b>（所有 DHCPv6 服务器和中继），UDP <b>546 → 547</b>。IPv6 版 DHCP 不用广播，也没有 Discover。','DHCPv6 <b>Information-Request</b>: from the <b>link-local</b> address to <b>FF02::1:2</b> (all DHCPv6 servers and relays), UDP <b>546 → 547</b>. No broadcast, and no Discover in this flow.'],
+        brain:{ dev:'DHCPv6', title:['和 DHCPv4 对比','Compared with DHCPv4'], head:['','v4','v6'], rows:[[L('客户端端口','client port'),'68','546'],[L('服务器端口','server port'),'67','547'],[L('找服务器','find server'),'255.255.255.255','FF02::1:2'],[L('给网关？','gateway?'),'✓','✕ (RA)']], hit:3, why:['DHCPv6 不给默认网关：网关只能从 RA 来。','DHCPv6 never gives a default gateway: that only comes from the RA.'] } },
+      { from:'SW1', to:'R1', f:ir, say:['R1 自己就是 DHCPv6 服务器（无状态的，只记 DNS，不记谁拿了什么地址，所以叫"无状态"）。','R1 itself is the DHCPv6 server (stateless: it holds DNS settings but keeps no record of who has which address, hence "stateless").'],
+        brain:{ dev:'R1', title:['show run（节选）','show run (excerpt)'], head:['',''], rows:[['ipv6 dhcp pool STATELESS',''],[' dns-server 2001:DB8:ACAD:1::53',''],[' domain-name ccna.lab',''],['interface g0/0',''],[' ipv6 dhcp server STATELESS',''],[' ipv6 nd other-config-flag','']], hit:5, why:['DHCP 服务器在别的网段时，路由器接口上用 <code>ipv6 dhcp relay destination 地址</code> 中继。','If the server is on another subnet, the router interface relays with <code>ipv6 dhcp relay destination ADDRESS</code>.'] } },
+      { from:'R1', to:'SW1', f:rp, say:['<b>Reply</b>：DNS 服务器和域名。单播回到 PC-A 的链路本地地址。','<b>Reply</b>: DNS server and domain name, unicast back to PC-A\'s link-local address.'],
+        brain:{ dev:'SW1', title:['单播','Unicast'], head:['MAC','PORT'], rows:[[A.mac,'Fa0/1']], hit:0, why:['',''] } },
+      { from:'SW1', to:'PCA', f:rp, say:['PC-A 齐活：GUA（SLAAC）+ 网关 fe80::1（RA）+ DNS（无状态 DHCPv6）。<b>三样东西，三个来源</b>，考试最爱考这个拆分。','PC-A is complete: GUA (SLAAC) + gateway fe80::1 (RA) + DNS (stateless DHCPv6). <b>Three things, three sources</b>: the exam loves this split.'],
+        brain:{ dev:'PC-A', title:['每样东西从哪来','Where each item came from'], head:['ITEM','SOURCE'], rows:[['GUA','SLAAC (RA prefix + EUI-64)'],[L('默认网关','Default gateway'),L('RA 的源地址','RA source address')],['DNS',L('无状态 DHCPv6','stateless DHCPv6')]], hit:1, why:['',''] },
+        fx:st => { st.dns = '2001:db8:acad:1::53'; } },
+    ]};
+
+  const xMap = { PCX:{ x:140, y:250, t:'pc', l:'PC-X', s:L('手动配 ::10','static ::10') }, SW1:{ x:550, y:250, t:'sw', l:'SW1', s:'L2 switch' }, PCB:{ x:960, y:250, t:'pc', l:'PC-B', s:L('已经在用 ::10','already using ::10') } };
+  const dadX = pk6('NS', X.snm, X.mac, ip6('::', X.sn, 255), { t:135, n:'Neighbor Solicitation', f:[['Target', X.ip]] });
+  const naX = pk6('NA', '3333.0000.0001', B.mac, ip6(X.ip, 'ff02::1', 255), { t:136, n:'Neighbor Advertisement', f:[['R / S / O','0 / 0 / 1'],['Target', X.ip],['Tgt link-layer', B.mac]] });
+  S.dup = { label:['⑤ 地址冲突：DAD 抓到了','⑤ Duplicate: DAD catches it'], map:{ nodes:xMap, links:[['PCX','SW1','eth0','Fa0/3'],['SW1','PCB','Fa0/2','eth0']] },
+    init:{ addr:[ ad('PCX', X.ll, 'LL', 'PREF'), ad('PCB', X.ip, 'GUA', 'PREF') ], nc:[], gw:{} },
+    steps:[
+      { at:'PCX', say:['管理员给 PC-X 手动配了 <b>2001:db8:acad:1::10/64</b>。手动配的地址也一样要过 DAD，先是 TENTATIVE。可惜 PC-B 早就在用这个地址了。','An admin statically configures PC-X with <b>2001:db8:acad:1::10/64</b>. Static addresses go through DAD too, starting TENTATIVE. Unfortunately PC-B already uses it.'],
+        brain:{ dev:'PC-X', title:['新地址','New address'], head:['ADDRESS','STATE'], rows:[[X.ip,'TENTATIVE'],[L('Solicited-node 组','Solicited-node group'),X.sn]], hit:0, why:['',''] },
+        fx:st => st.addr.push(ad('PCX', X.ip, 'GUA', 'TENT')) },
+      { from:'PCX', to:'SW1', f:dadX, say:['DAD 的 NS：源 ::，目的 '+X.sn+'（后 24 位 00:0010）。','The DAD NS: source ::, destination '+X.sn+' (last 24 bits 00:0010).'],
+        brain:{ dev:'SW1', title:['泛洪','Flood'], head:['PORT','TO'], rows:[['Fa0/2','PC-B']], hit:0, why:['',''] } },
+      { from:'SW1', to:'PCB', f:dadX, say:['PC-B 因为拥有 ::10，早就加入了 '+X.sn+'。网卡收下，一看目标：<b>这是我的地址！</b>','PC-B owns ::10 so it joined '+X.sn+' long ago. The NIC accepts it, and the target is <b>my own address!</b>'],
+        brain:{ dev:'PC-B', title:['NS 的源是 ::','The NS source is ::'], head:['CHECK','RESULT'], rows:[[L('目标是我的？','Target mine?'),'✓'],[L('源地址','Source'),':: → '+L('有人在做 DAD','someone is doing DAD')],[L('回给谁','Reply to'),'FF02::1 ('+L('所有节点','all nodes')+')']], hit:2, why:['源是 ::，没法单播回去，所以 NA 发给所有节点。','The source is ::, so there\'s nowhere to unicast to: the NA goes to all nodes.'] } },
+      { from:'PCB', to:'SW1', f:naX, say:['PC-B 回 <b>NA</b>，发往 <b>FF02::1</b>，S = 0（不是对单播请求的回答），O = 1："这个地址是我的。"','PC-B sends an <b>NA</b> to <b>FF02::1</b>, S = 0 (not answering a unicast request), O = 1: "this address is mine."'],
+        brain:{ dev:'SW1', title:['泛洪 3333.0000.0001','Flood 3333.0000.0001'], head:['PORT','TO'], rows:[['Fa0/3','PC-X']], hit:0, why:['',''] } },
+      { from:'SW1', to:'PCX', f:naX, say:['PC-X 在 TENTATIVE 期间收到了这个地址的 NA → <b>DUPLICATE</b>。这个地址作废，不会被使用；PC-B 完全不受影响。','PC-X receives an NA for its tentative address → <b>DUPLICATE</b>. The address is discarded and never used; PC-B carries on unaffected.'],
+        brain:{ dev:'PC-X', title:['DAD 失败','DAD failed'], head:['ADDRESS','STATE'], rows:[[X.ip,'DUPLICATE']], hit:0, why:['如果是 Cisco 路由器接口：日志 <code>%IPV6_ND-4-DUPLICATE: Duplicate address 2001:DB8:ACAD:1::10 on GigabitEthernet0/0</code>，<code>show ipv6 interface brief</code> 里地址后面标 [DUP]。如果冲突的是<b>链路本地</b>地址，整个接口的 IPv6 都会被停用。','On a Cisco router interface: log <code>%IPV6_ND-4-DUPLICATE: Duplicate address 2001:DB8:ACAD:1::10 on GigabitEthernet0/0</code>, and <code>show ipv6 interface brief</code> marks it [DUP]. If the <b>link-local</b> address is duplicated, IPv6 is disabled on the whole interface.'] },
+        fx:st => { setSt(st, 'PCX', X.ip, 'DUP'); st.dup = true; } },
+    ]};
+  return S;
+}
+
+// ================= player =================
+let SC = scenarios(), key = 'slaac', steps = [], cur = 0, stepT = 0, playing = false, speed = 1, typed = 0, flashes = [];
+const TR = 1.5, HOLD = 1.8, t0 = performance.now();
+const stepDur = s => s.from ? TR : 1.5;
+function buildTabs(){
+  $('tabs').innerHTML = Object.entries(SC).map(([k,v]) => `<button class="tab ${k===key?'sel':''}" data-k="${k}">${TX(v.label)}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => load(b.dataset.k));
+}
+function load(k){
+  key = k; steps = SC[k].steps; buildTabs();
+  $('scrub').innerHTML = steps.map((_,i) => `<i data-i="${i}"></i>`).join('');
+  $('scrub').querySelectorAll('i').forEach(el => el.onclick = () => { playing = false; go(+el.dataset.i); });
+  playing = false; go(0);
+  try { history.replaceState(null, '', '#' + k); } catch(e){}
+}
+function go(i){ cur = Math.max(0, Math.min(steps.length-1, i)); stepT = .0001; typed = 0; flashes = []; renderPanels(); renderScrub(); refreshButtons(); }
+function tick(dt){
+  const s = steps[cur], d = stepDur(s), before = stepT;
+  stepT += dt*speed;
+  if (s.from && before < d && stepT >= d) flashes.push({ id:s.to, t:0 });
+  if (before < d && stepT >= d) renderPanels();
+  if (playing && stepT >= d + HOLD){ if (cur < steps.length-1){ cur++; stepT = .0001; typed = 0; renderPanels(); renderScrub(); } else playing = false; refreshButtons(); }
+  flashes.forEach(f => f.t += dt); flashes = flashes.filter(f => f.t < .7);
+}
+const stepDone = () => stepT >= stepDur(steps[cur]) * (steps[cur].from ? 1 : .2);
+function stateAt(i, done){
+  const st = JSON.parse(JSON.stringify(SC[key].init));
+  for (let k = 0; k <= i; k++){ const s = steps[k]; if (s && s.fx && (k < i || done)) s.fx(st); }
+  return st;
+}
+
+// ================= canvas =================
+const cv = $('cv'), ctx = cv.getContext('2d');
+function glow(c,b){ ctx.shadowColor = c; ctx.shadowBlur = b; }
+function txt(s,x,y,size,color,align='center',font='mono',weight='400'){
+  ctx.font = `${weight} ${size}px ${font==='disp'?'"Orbitron","Share Tech Mono"':'"Share Tech Mono",ui-monospace,Menlo'},"PingFang SC","Microsoft YaHei",monospace`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function chamfer(x,y,w,h,c){ ctx.beginPath(); ctx.moveTo(x+c,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+h-c); ctx.lineTo(x+w-c,y+h); ctx.lineTo(x,y+h); ctx.lineTo(x,y+c); ctx.closePath(); }
+const ease = p => p < .5 ? 2*p*p : 1 - Math.pow(-2*p+2,2)/2;
+const pk = (a,b) => [a,b].sort().join('~');
+const isMc = m => m.startsWith('3333');
+function draw(){
+  const t = (performance.now()-t0)/1000, map = SC[key].map;
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, sc = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0);
+  ctx.fillStyle = '#04050d'; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.strokeStyle = 'rgba(57,255,20,.09)'; const hz = 250;
+  for (let i=-14;i<=14;i++){ ctx.beginPath(); ctx.moveTo(W/2+i*14,hz); ctx.lineTo(W/2+i*120,H); ctx.stroke(); }
+  const off = (t*20)%26; for (let k=0;k<8;k++){ const yy = hz + Math.pow(k*26+off,1.15)*.7; if (yy > H) break; ctx.globalAlpha = Math.min(1,(yy-hz)/100); ctx.beginPath(); ctx.moveTo(0,yy); ctx.lineTo(W,yy); ctx.stroke(); }
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = .12; for (let i=0;i<22;i++){ const x = (i*131 + t*15*(1+i%3)) % W, y = (i*59) % 230; txt(i%2?'1':'0', x, y, 11, i%3?COL.lime:COL.cyan); } ctx.restore();
+  const s = steps[cur], st = stateAt(cur, stepDone()), curKey = s.from ? pk(s.from, s.to) : null, fc = s.f ? KCOL[s.f.k] : COL.cyan;
+  map.links.forEach(([a,b,pa,pb]) => {
+    const A = map.nodes[a], B = map.nodes[b], act = pk(a,b) === curKey;
+    ctx.save();
+    if (act){ glow(fc, 16); ctx.strokeStyle = fc; ctx.lineWidth = 5; ctx.setLineDash([3,10]); ctx.lineDashOffset = -t*50; }
+    else { glow(COL.cyan, 6); ctx.strokeStyle = 'rgba(0,240,255,.45)'; ctx.lineWidth = 2.5; }
+    ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke(); ctx.restore();
+    [[A,B,pa],[B,A,pb]].forEach(([F,T2,lab]) => { const d = Math.hypot(T2.x-F.x, T2.y-F.y), k = Math.min(.42, 110/d); txt(lab, F.x + (T2.x-F.x)*k, F.y + (T2.y-F.y)*k - 14, 11.5, COL.yel, 'center'); });
+  });
+  Object.entries(map.nodes).forEach(([id,n]) => {
+    const c = n.t === 'sw' ? COL.cyan : n.t === 'rtr' ? COL.mag : COL.lime, w = 176, h = 58, here = s.at === id || (s.to === id && stepT >= TR) || (s.from === id && stepT < .15);
+    const bad = st.dup && id === 'PCX';
+    ctx.save(); glow(bad ? COL.red : c, here ? 30 + Math.sin(t*6)*8 : 12);
+    chamfer(n.x-w/2, n.y-h/2, w, h, 10); ctx.fillStyle = here ? 'rgba(10,36,6,.95)' : 'rgba(10,14,34,.92)'; ctx.fill(); ctx.lineWidth = here || bad ? 3 : 2; ctx.strokeStyle = bad ? COL.red : c; ctx.stroke(); ctx.restore();
+    txt(ICON[n.t], n.x - w/2 + 18, n.y, 18, c);
+    txt(n.l, n.x + 10, n.y - 10, 13, '#fff', 'center', 'disp', '700');
+    txt(n.s, n.x + 10, n.y + 12, 11, c);
+  });
+  if (s.from && stepT < TR){
+    const A = map.nodes[s.from], Bn = map.nodes[s.to], p = ease(stepT/TR), x = A.x + (Bn.x-A.x)*p, y = A.y + (Bn.y-A.y)*p - 40;
+    for (let k=1;k<=12;k++){ const pe = ease(Math.max(0, stepT/TR - k*.02)); ctx.globalAlpha = (1-k/13)*.6; ctx.fillStyle = fc; ctx.fillRect(A.x + (Bn.x-A.x)*pe - 2.5, A.y - 40 + (Bn.y-A.y)*pe - 2.5, 5, 5); }
+    ctx.globalAlpha = 1;
+    const f = s.f, label = (f.icmp ? (f.k === 'ECHO' ? 'ECHO 128' : `${f.k} ${f.icmp.t}`) : `DHCPv6 ${f.udp.msg}`) + ' → ' + f.ip.dst;
+    ctx.font = '700 13px "Share Tech Mono",monospace'; const w = ctx.measureText(label).width + 24;
+    ctx.save(); glow(fc, 26); chamfer(x-w/2, y-13, w, 26, 7); ctx.fillStyle = isMc(f.dst) ? 'rgba(4,5,13,.92)' : fc; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = fc; ctx.stroke(); ctx.restore();
+    txt(label, x, y+1, 13, isMc(f.dst) ? fc : '#000');
+  }
+  flashes.forEach(f => { const n = map.nodes[f.id]; ctx.save(); ctx.globalAlpha = 1 - f.t/.7; ctx.strokeStyle = fc; ctx.lineWidth = 2; glow(fc, 14); ctx.beginPath(); ctx.arc(n.x, n.y, 40 + f.t*80, 0, Math.PI*2); ctx.stroke(); ctx.restore(); });
+}
+
+// ================= panels =================
+const lastPkt = i => { for (let k=i;k>=0;k--) if (steps[k].from) return steps[k].f; return null; };
+function renderInspector(){
+  const s = steps[cur], el = $('insp');
+  if (!s.from){ el.innerHTML = `<div class="empty">${L('这一步没有包在飞。看 Device Brain：设备在想什么。','No packet in flight this step. See Device Brain for what the device is thinking.')}</div>`; return; }
+  const f = s.f, p = lastPkt(cur-1);
+  const ch = (a, b) => p && a !== undefined && JSON.stringify(a) !== JSON.stringify(b) ? 'chg' : '';
+  const sp = (lab, a, b) => `<span class="${ch(a, b)}">${lab} <b>${b}</b></span>`;
+  let h = `<div class="layer lt-l2"><div class="tag">ETHERNET</div><div class="f">${sp('DST', p && p.dst, f.dst)}${sp('SRC', p && p.src, f.src)}<span>Type <b>0x86DD</b></span></div></div>`;
+  if (isMc(f.dst)) h += `<div class="empty" style="margin:-2px 0 6px">${L('33:33 开头 = IPv6 组播 MAC（后 32 位抄自目的 IPv6 地址）。','Starts 33:33 = IPv6 multicast MAC (last 32 bits copied from the destination IPv6 address).')}</div>`;
+  h += `<div class="layer lt-hd"><div class="tag">IPv6</div><div class="f">${sp('SRC', p && p.ip.src, f.ip.src)}${sp('DST', p && p.ip.dst, f.ip.dst)}${sp('Hop limit', p && p.ip.hl, f.ip.hl)}${sp('Next hdr', p && p.ip.nh, f.ip.nh)}</div></div>`;
+  if (f.icmp) h += `<div class="layer lt-ic"><div class="tag">ICMPv6</div><div class="f">${sp('Type', p && p.icmp && p.icmp.t, f.icmp.t)}<span><b>${f.icmp.n}</b></span>${f.icmp.f.map(([k, v]) => { const pv = p && p.icmp && (p.icmp.f.find(x => x[0] === k) || [])[1]; return sp(k, pv, v); }).join('')}</div></div>`;
+  if (f.udp) h += `<div class="layer lt-ud"><div class="tag">UDP · DHCPv6</div><div class="f">${sp('Ports', p && p.udp && p.udp.sp + '→' + p.udp.dp, f.udp.sp + '→' + f.udp.dp)}${sp('Msg', p && p.udp && p.udp.msg, f.udp.msg)}${f.udp.f.map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}</div></div>`;
+  h += `<div class="empty">${p ? L('黄色 = 和上一个包相比变了。','Yellow = changed since the previous packet.') : L('这一幕的第一个包。','First packet of this scene.')}</div>`;
+  el.innerHTML = h;
+}
+function renderBrain(){
+  const b = steps[cur].brain, el = $('brain'); if (!b){ el.innerHTML = ''; return; }
+  const head = b.head ? `<tr>${b.head.map(x => `<th>${x}</th>`).join('')}</tr>` : '';
+  el.innerHTML = `<div class="dev">▸ ${b.dev} — ${TX(b.title)}</div><div class="tbwrap"><table class="tb">${head}${b.rows.map((r,i) => `<tr class="${i===b.hit?'hit':''}">${r.map(c => `<td>${TX(c)}</td>`).join('')}</tr>`).join('')}</table></div>${TX(b.why) ? `<div class="why">${TX(b.why)}</div>` : ''}`;
+}
+const STN = { TENT:'TENTATIVE', PREF:'PREFERRED', DUP:'DUPLICATE', REACH:'REACHABLE', STALE:'STALE', INCMP:'INCOMPLETE' };
+function renderBoard(){
+  const done = stepDone(), now = stateAt(cur, done), prev = stateAt(cur-1, true);
+  const ka = x => `${x.dev}|${x.a}|${x.st}`, kn = x => `${x.dev}|${x.ip}|${x.st}`;
+  const pa = new Set(prev.addr.map(ka)), pn = new Set(prev.nc.map(kn));
+  const devs = Object.keys(SC[key].map.nodes).filter(d => d !== 'SW1');
+  let h = '';
+  devs.forEach(d => {
+    const as = now.addr.filter(x => x.dev === d), ns = now.nc.filter(x => x.dev === d);
+    if (!as.length && !ns.length && !now.gw[d]) return;
+    h += `<h4>${SC[key].map.nodes[d].l}</h4>`;
+    h += as.map(x => `<div class="ad ${done && cur > 0 && !pa.has(ka(x)) ? 'chg' : ''}"><span>${x.kind} ${x.a}</span><span class="st st-${x.st}">${STN[x.st]}</span></div>`).join('');
+    if (now.gw[d]) h += `<div class="ad"><span>${L('默认网关','gateway')} ${now.gw[d]}</span><span class="st st-GW">RA</span></div>`;
+    if (d === 'PCA' && now.dns) h += `<div class="ad chg"><span>DNS ${now.dns}</span><span class="st st-GW">DHCPv6</span></div>`;
+    h += ns.map(x => `<div class="ad ${done && cur > 0 && !pn.has(kn(x)) ? 'chg' : ''}"><span>↔ ${x.ip} → ${x.mac}</span><span class="st st-${x.st}">${STN[x.st]}</span></div>`).join('');
+  });
+  if (!h) h = `<div class="empty">${L('（还没有地址）','(no addresses yet)')}</div>`;
+  h += `<div class="empty" style="margin-top:6px">${L('↔ = 邻居缓存（IPv6 版的 ARP 表）。黄底 = 这一步新出现或变了。','↔ = neighbor cache (IPv6\'s ARP table). Yellow = new or changed this step.')}</div>`;
+  if (now.dup) h += `<div class="alarm"><div class="h">⚠ DAD FAILED</div><div>${L('2001:db8:acad:1::10 已被 PC-B 使用，PC-X 放弃了这个地址。','2001:db8:acad:1::10 is already PC-B\'s; PC-X gave the address up.')}</div></div>`;
+  $('board').innerHTML = h;
+}
+function renderPanels(){ renderInspector(); renderBrain(); renderBoard(); }
+function renderScrub(){
+  $('scrub').querySelectorAll('i').forEach((el,i) => el.className = i < cur ? 'done' : i === cur ? 'cur' : '');
+  $('stepno').textContent = `STEP ${String(cur+1).padStart(2,'0')} / ${String(steps.length).padStart(2,'0')}`;
+}
+function renderNarr(){
+  const full = TX(steps[cur].say), plain = full.replace(/<[^>]+>/g,''), n = Math.min(plain.length, Math.floor(typed));
+  $('narr').innerHTML = n >= plain.length ? full : plain.slice(0,n).replace(/</g,'&lt;') + '<span class="cursor"></span>';
+}
+function refreshButtons(){
+  const end = cur === steps.length-1 && stepT >= stepDur(steps[cur]);
+  $('play').textContent = playing ? L('⏸ 暂停','⏸ PAUSE') : end ? L('↺ 重播','↺ REPLAY') : L('▶ 播放','▶ PLAY');
+  document.title = L('NDP / SLAAC 慢镜头 · CCNA 互动实验室','NDP / SLAAC Slow-Mo · CCNA Interactive Lab');
+}
+function renderLegend(){
+  const it = [['RS', L('RS 133 找路由器','RS 133 find routers')], ['RA', L('RA 134 前缀 + 网关','RA 134 prefix + gateway')], ['NS', L('NS 135 问 MAC / DAD','NS 135 ask MAC / DAD')], ['NA', L('NA 136 回答','NA 136 answer')], ['ECHO', 'Echo (ping)'], ['DHCP', 'DHCPv6']];
+  $('legend').innerHTML = it.map(([k, t]) => `<span><i style="background:${KCOL[k]}"></i>${t}</span>`).join('') + `<span>${L('空心标签 = 组播；实心 = 单播','hollow tag = multicast; solid = unicast')}</span>`;
+}
+
+// ================= loop & controls =================
+let last = performance.now(), ui = 0;
+function loop(t){
+  const dt = Math.min(.05, (t-last)/1000); last = t;
+  if (playing || stepT < stepDur(steps[cur])) tick(dt);
+  typed += dt*55*speed; draw(); renderNarr();
+  ui += dt; if (ui > .15){ ui = 0; renderBoard(); refreshButtons(); }
+  requestAnimationFrame(loop);
+}
+$('play').onclick = () => { if (cur === steps.length-1 && stepT >= stepDur(steps[cur])){ go(0); playing = true; } else playing = !playing; refreshButtons(); };
+$('next').onclick = () => {
+  const s = steps[cur];
+  if (stepT < stepDur(s)){ stepT = stepDur(s) + .001; typed = 1e9; flashes = []; renderPanels(); }
+  else if (cur < steps.length-1){ cur++; stepT = .0001; typed = 0; renderPanels(); renderScrub(); }
+  refreshButtons();
+};
+$('prev').onclick = () => { playing = false; go(stepT > .6 ? cur : cur-1); };
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('sel', x === b)); });
+document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click(); else if (e.key === ' '){ e.preventDefault(); $('play').click(); } });
+window.addEventListener('resize', draw);
+const h0 = (location.hash || '').slice(1);
+load(SC[h0] ? h0 : 'slaac');
+initLang(() => { SC = scenarios(); steps = SC[key].steps; buildTabs(); typed = 1e9; renderPanels(); renderLegend(); refreshButtons(); });
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

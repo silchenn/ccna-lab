@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPv6 地址实验室 · IPv6 Addressing Lab</title>
+<style>
+  :root{--ink:#141414;--muted:#5C5C5C;--line:#E2E2E2;--paper:#F6F6F4;--red:#C8321C;--good:#0B7A3E;--bad:#B42318;--amber:#B45309;
+    --gua:#1D4ED8;--ula:#7C3AED;--ll:#0B7A3E;--mc:#C2410C;--oth:#6B6B6B}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0}
+  .wrap{max-width:1120px;margin:0 auto}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .topbar .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex}
+  .lang button{border:0;background:none;cursor:pointer}
+  .tabs{display:flex;flex-wrap:wrap;margin-top:8px}
+  .tab{cursor:pointer;font-size:15px}
+  .pane{display:none} .pane.on{display:block}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+  input.t{font:600 17px var(--mono);padding:10px 12px;border:1px solid var(--ink);border-radius:0;min-width:0;flex:1 1 360px;background:#fff;color:var(--ink)}
+  input.t.sm{flex:none;width:260px;max-width:100%}
+  button.b{padding:8px 14px;font-size:14px;cursor:pointer}
+  .hexrow{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px 4px}
+  .hexrow{margin:14px 0 4px}
+  .hx{border:1px solid var(--ink);padding:8px 2px 6px;text-align:center;font:600 18px var(--mono);background:#fff}
+  .hx small{display:block;font:500 11px var(--sans);color:var(--muted);margin-top:2px}
+  .hx .lz{color:#B5B5B5;text-decoration:line-through}
+  .hx.z{background:#FBEAE7;border-color:var(--red)}
+  .hx.z.run{background:var(--red);color:#fff;border-color:var(--red)} .hx.z.run .lz{color:#F3B7AD} .hx.z.run small{color:#fff}
+  .br{border-top:4px solid #BDBDBD;margin-top:4px;padding-top:3px;font-size:12px;line-height:1.3;color:var(--muted);min-height:20px}
+  .br.p{border-top-color:var(--ink);color:var(--ink)} .br.h{border-top-color:var(--red);color:var(--red)} .br.m{border-image:linear-gradient(90deg,var(--ink) 50%,var(--red) 50%) 1}
+  @media (max-width:600px){.hexrow{grid-template-columns:repeat(4,minmax(0,1fr))}.hx{font-size:16px}}
+  .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;font-size:15px;margin:10px 0}
+  .kv>span:nth-child(odd){color:var(--muted)}
+  .kv>span:nth-child(even){font-family:var(--mono);font-weight:600;word-break:break-all}
+  .steps{margin:8px 0;padding-left:22px} .steps li{margin:5px 0}
+  .tchip{display:inline-block;font:600 13px/1.5 var(--sans);padding:2px 9px;color:#fff;font-family:var(--sans)!important}
+  .kv>span.pl{font-family:var(--sans);font-weight:400;word-break:normal}
+  .err{color:var(--bad);font-weight:600}
+  .ok{color:var(--good);font-weight:700} .no{color:var(--bad);font-weight:700} .mid{color:var(--amber);font-weight:700}
+  .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:22px}
+  @media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+  .why{margin-top:8px;padding:10px 12px;background:var(--paper);font-size:15px}
+  .bytes{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+  .by{font:600 17px var(--mono);border:1px solid var(--ink);padding:6px 8px;min-width:46px;text-align:center;transition:background .3s,color .3s}
+  .by.ins{background:var(--ink);color:#fff}
+  .by.flip{background:var(--red);color:#fff;border-color:var(--red)}
+  .by.sp{border:0;min-width:18px;padding:6px 0;color:var(--muted)}
+  .by small{display:block;font:500 10.5px var(--sans);color:inherit;opacity:.75}
+  .bits{font:600 17px var(--mono);letter-spacing:3px;margin:6px 0}
+  .bits b{color:var(--red);text-decoration:underline}
+  canvas{width:100%;display:block;background:var(--paper)}
+  .term{font:13px/1.5 var(--mono);background:#141414;color:#EDEDED;padding:12px;min-height:230px;max-height:440px;overflow:auto;white-space:pre;margin:0}
+  .term .p{color:#9AE6B4} .term .e{color:#FCA5A5} .term .c{color:#9A9A9A}
+  .ctl{display:flex;flex-direction:column;gap:4px;font-size:14px}
+  .ctl select{font:13.5px var(--mono);padding:8px;border:1px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);max-width:100%}
+  .ctl select:disabled{color:#9A9A9A;border-color:#BDBDBD}
+  .controls .ctl{max-width:100%;min-width:0} #r1rt,#r2rt{width:100%}
+  @media (max-width:760px){#cv3,#cv4{min-width:720px}}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
+  .devs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .devs button,.cmds button{padding:6px 10px;font-size:13px;cursor:pointer}
+  .cmds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .cmds button{font-family:var(--mono)!important;font-size:12.5px}
+  .opts{display:grid;gap:6px;margin-top:8px}
+  .opt{text-align:left;padding:9px 12px;font-size:15px;cursor:pointer;line-height:1.45}
+  .opt.right{background:#E3F4EA!important;border-color:var(--good)!important;color:var(--ink)!important}
+  .opt.wrong{background:#FBE4E1!important;border-color:var(--bad)!important;color:var(--ink)!important}
+  .typebtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .typebtns button{padding:8px 12px;font-size:14px;cursor:pointer;border-left:6px solid}
+  .score{font-size:14px;color:var(--muted);font-weight:500}
+  .big6{font:700 clamp(18px,2.6vw,26px) var(--mono);word-break:break-all;margin:8px 0}
+  .learn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:30px}
+  @media (max-width:820px){.learn{grid-template-columns:minmax(0,1fr)}}
+  .learn p,.learn li{font-size:15px} .learn ol{padding-left:20px;margin:6px 0}
+  details{margin-top:30px} summary{cursor:pointer;font-weight:700}
+  pre.cfg{background:#141414;color:#EDEDED;padding:12px;font-size:13px;overflow:auto;margin:8px 0}
+  pre.cfg .e{color:#FCA5A5}
+  .q{font-size:16px;font-weight:600;margin:8px 0}
+  .q code{font-weight:600}
+  .blk{margin-top:26px}
+  .note{font-size:14px;color:var(--muted)}
+  table.mc td:first-child{font-family:var(--mono);font-weight:600;white-space:nowrap}
+  .hide{display:none!important}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="ipv6-flow.html"><span class="zh">🔬 看 NDP / SLAAC 每个包的慢镜头</span><span class="en">🔬 NDP / SLAAC packet-by-packet slow motion</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">IPv6 地址看着吓人，其实只有四条规则和一个 FFFE</span><span class="en">IPv6 addresses look scary, but it's four rules and one FFFE</span></h1>
+  <p class="sub">
+    <span class="zh">IPv4 地址像一个 4 位的门牌号，全世界早就分完了。IPv6 把门牌号加长到 <b>128 位</b>，写成 <b>8 组十六进制</b>，多到可以给地球上每一粒沙子发一个。长了就得会<b>缩写</b>；地址太多就要<b>分类</b>（公网、内网、只在本根线上用的、组播）；设备还能<b>用自己的 MAC 给自己造地址</b>（EUI-64）。最后到路由器上配一遍，再踩一次 IPv6 静态路由最常考的坑。</span>
+    <span class="en">An IPv4 address is like a short house number, and the world ran out long ago. IPv6 stretches it to <b>128 bits</b>, written as <b>8 groups of hex</b>: enough to number every grain of sand on Earth. Long addresses need <b>shortening</b>; that many addresses need <b>types</b> (public, internal, this-cable-only, multicast); and a device can <b>build its own address from its MAC</b> (EUI-64). Then we configure it on routers and fall into the classic IPv6 static-route trap.</span>
+  </p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 缩写与前缀</span><span class="en">① Shorten & prefix</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② EUI-64 与链路本地</span><span class="en">② EUI-64 & link-local</span></button>
+    <button class="tab" data-p="p3"><span class="zh">③ 地址类型分拣</span><span class="en">③ Sort the address types</span></button>
+    <button class="tab" data-p="p4"><span class="zh">④ 路由器配置 + 静态路由</span><span class="en">④ Router config + static routes</span></button>
+  </div>
+
+  <!-- ============ ① ============ -->
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl" style="flex:1 1 420px"><label><span class="zh">输入任意 IPv6 地址（可带 /前缀长度，完整或缩写都行）</span><span class="en">Type any IPv6 address (optionally with /prefix-length, full or shortened)</span></label>
+        <div class="row" style="margin:0"><input class="t" id="a1" value="2001:0db8:0000:0000:0000:ff00:0042:8329/64" spellcheck="false" autocomplete="off"><button class="b" id="rnd1">🎲 <span class="zh">随机一个</span><span class="en">Random</span></button></div></div>
+    </div>
+    <div class="narr" id="narr1"></div>
+    <div class="hexrow" id="hex1"></div>
+    <div class="two">
+      <div class="card">
+        <h3><span class="zh">结果</span><span class="en">Result</span></h3>
+        <div class="kv" id="kv1"></div>
+      </div>
+      <div class="card">
+        <h3><span class="zh">一步一步缩写</span><span class="en">Shortening, step by step</span></h3>
+        <ol class="steps" id="steps1"></ol>
+      </div>
+    </div>
+    <div class="card blk">
+      <h3>🎲 <span class="zh">考考你</span><span class="en">Quiz me</span> <span class="score" id="sc1"></span></h3>
+      <div class="row" style="margin-top:0"><button class="b sel" id="m1c"><span class="zh">给完整的，写最短</span><span class="en">Full → shortest</span></button><button class="b" id="m1e"><span class="zh">给缩写的，写完整</span><span class="en">Short → full</span></button><button class="b" id="m1p"><span class="zh">算网络前缀</span><span class="en">Find the prefix</span></button></div>
+      <div class="big6" id="q1"></div>
+      <div class="row"><input class="t" id="ans1" spellcheck="false" autocomplete="off"><button class="b go" id="chk1"><span class="zh">检查</span><span class="en">Check</span></button><button class="b" id="nx1"><span class="zh">下一题</span><span class="en">Next</span></button></div>
+      <div id="fb1"></div>
+    </div>
+  </section>
+
+  <!-- ============ ② ============ -->
+  <section class="pane" id="p2">
+    <div class="card controls">
+      <div class="ctl"><label><span class="zh">网卡 MAC 地址</span><span class="en">NIC MAC address</span></label><input class="t sm" id="mac" value="0050.7966.6801" spellcheck="false" autocomplete="off"></div>
+      <div class="ctl"><label><span class="zh">路由器通告的前缀（/64）</span><span class="en">Prefix the router advertises (/64)</span></label><input class="t sm" id="pfx" value="2001:db8:acad:1::/64" spellcheck="false" autocomplete="off"></div>
+      <div class="row" style="margin:0"><button class="b" id="e0">⏮</button><button class="b" id="eb">◀</button><button class="b go" id="ef"><span class="zh">下一步 ▶</span><span class="en">Next ▶</span></button><button class="b" id="erand">🎲 MAC</button></div>
+    </div>
+    <div class="narr" id="narr2"></div>
+    <div class="card" style="padding-top:10px">
+      <div class="bytes" id="bytes2"></div>
+      <div id="bits2"></div>
+      <div class="kv" id="kv2"></div>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3>🎲 <span class="zh">考考你：这块网卡的接口 ID 是？</span><span class="en">Quiz: what's this NIC's interface ID?</span> <span class="score" id="sc2"></span></h3>
+        <div class="big6" id="q2"></div>
+        <div class="row"><input class="t" id="ans2" placeholder="xxxx:xxxx:xxxx:xxxx" spellcheck="false" autocomplete="off"><button class="b go" id="chk2"><span class="zh">检查</span><span class="en">Check</span></button><button class="b" id="nx2"><span class="zh">下一题</span><span class="en">Next</span></button></div>
+        <div id="fb2"></div>
+      </div>
+      <div class="card">
+        <h3><span class="zh">链路本地地址：每个接口自带</span><span class="en">Link-local: every interface has one</span></h3>
+        <p class="zh">只要接口上开了 IPv6（配了任何一个 IPv6 地址，或者敲了 <code>ipv6 enable</code>），Cisco 就<b>自动</b>用 FE80:: + EUI-64 造一个链路本地地址。它只在<b>这一根线</b>上有效，路由器永远不转发它。可它非常忙：NDP 用它、RA 的源地址是它、PC 的默认网关写的也是它、路由协议的下一跳还是它。</p>
+        <p class="en">As soon as IPv6 is enabled on an interface (any IPv6 address configured, or <code>ipv6 enable</code>), Cisco <b>automatically</b> builds a link-local address from FE80:: + EUI-64. It's valid only on <b>this one cable</b> and routers never forward it. Yet it's busy: NDP uses it, RAs come from it, a PC's default gateway is written as it, and routing protocols use it as the next hop.</p>
+        <p class="zh">实际工作里常手动设成好记的：<code>ipv6 address fe80::1 link-local</code>。同一台路由器的<b>每个接口都可以都用 FE80::1</b>，因为每根线是一个独立的"链路"。记住这一点，第 ④ 页的坑就好懂了。</p>
+        <p class="en">In practice it's often set to something memorable: <code>ipv6 address fe80::1 link-local</code>. <b>Every interface on the same router can use FE80::1</b>, because each cable is its own link. Remember that: it explains the trap in tab ④.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ③ ============ -->
+  <section class="pane" id="p3">
+    <div class="narr" id="narr3"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv3"></canvas></div>
+    <div class="two">
+      <div class="card">
+        <h3>🎲 <span class="zh">分拣：这个地址是哪一类？</span><span class="en">Sort it: which type is this?</span> <span class="score" id="sc3"></span></h3>
+        <div class="big6" id="q3"></div>
+        <div class="typebtns" id="tb3"></div>
+        <div id="fb3"></div>
+        <div class="row"><button class="b" id="nx3"><span class="zh">下一个地址</span><span class="en">Next address</span></button></div>
+      </div>
+      <div class="card">
+        <h3><span class="zh">和 IPv4 对一对</span><span class="en">Matching them to IPv4</span></h3>
+        <table id="cmp3"></table>
+      </div>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3><span class="zh">要背的组播地址</span><span class="en">Multicast addresses to memorise</span></h3>
+        <table class="mc" id="mc3"></table>
+        <p class="note zh">FF0<b>X</b> 的第 4 个十六进制数是<b>范围</b>：1 = 本接口，2 = 本链路，5 = 本站点，8 = 本组织，E = 全球。FF02 开头的永远出不了这根线。</p>
+        <p class="note en">The 4th hex digit of FF0<b>X</b> is the <b>scope</b>: 1 = interface, 2 = link, 5 = site, 8 = organisation, E = global. Anything starting FF02 never leaves the cable.</p>
+      </div>
+      <div class="card">
+        <h3><span class="zh">任播（Anycast）：看地址认不出来</span><span class="en">Anycast: you can't tell by looking</span></h3>
+        <p class="zh">任播地址就是一个普通的单播地址（通常是 GUA），只不过<b>同时配在好几台设备上</b>。路由协议会把包送到<b>离你最近</b>的那一台。DNS 根服务器就是这么做的：全世界几百台机器共用同一个地址。</p>
+        <p class="en">An anycast address is an ordinary unicast address (usually a GUA) that is <b>configured on several devices at once</b>. Routing delivers each packet to the <b>nearest</b> one. DNS root servers work this way: hundreds of machines worldwide share one address.</p>
+        <pre class="cfg">R1(config-if)# ipv6 address 2001:db8:acad:99::1/128 anycast</pre>
+        <p class="zh"><b>考点：</b>格式上没有"任播前缀"，所以看到一个 2001:… 地址，你无法判断它是不是任播。IPv6 里<b>没有广播</b>，原来广播干的活由组播（FF02::1）接手。</p>
+        <p class="en"><b>Exam point:</b> there is no "anycast prefix", so you can't tell from a 2001:… address whether it's anycast. IPv6 has <b>no broadcast</b>; multicast (FF02::1) takes over that job.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ④ ============ -->
+  <section class="pane" id="p4">
+    <div class="card controls" id="ctl4">
+      <div class="ctl"><label>R1: <code>ipv6 unicast-routing</code></label><select id="r1u"><option value="1">on</option><option value="0">off</option></select></div>
+      <div class="ctl"><label>R2: <code>ipv6 unicast-routing</code></label><select id="r2u"><option value="1">on</option><option value="0">off</option></select></div>
+      <div class="ctl" style="flex:1 1 300px"><label><span class="zh">R1 去 LAN2 的静态路由</span><span class="en">R1's static route to LAN2</span></label><select id="r1rt"></select></div>
+      <div class="ctl" style="flex:1 1 300px"><label><span class="zh">R2 的回程路由</span><span class="en">R2's return route</span></label><select id="r2rt"></select></div>
+      <div class="row" style="margin:0"><button class="b go" id="ping4">▶ PC1 ping PC2</button><button class="b fault" id="fault4">🎲 <span class="zh">随机故障考考你</span><span class="en">Random fault quiz</span></button></div>
+    </div>
+    <div class="narr" id="narr4"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv4"></canvas></div>
+    <div id="fq4" class="card blk hide"></div>
+    <div class="two">
+      <div class="card">
+        <h3>💻 <span class="zh">终端</span><span class="en">Terminal</span></h3>
+        <div class="devs" id="devs4"></div>
+        <div class="cmds" id="cmds4"></div>
+        <pre class="term" id="term4"></pre>
+      </div>
+      <div class="card">
+        <h3><span class="zh">你在 R1 上敲的</span><span class="en">What you typed on R1</span></h3>
+        <div id="cfg4"></div>
+        <h3 style="margin-top:16px"><span class="zh">四种写法，一张表</span><span class="en">Four ways to write it, one table</span></h3>
+        <table id="rt4"></table>
+      </div>
+    </div>
+  </section>
+
+  <div class="card blk">
+    <h3>🎲 <span class="zh">总测验（一次一题，10 题）</span><span class="en">Final quiz (one at a time, 10 questions)</span> <span class="score" id="qsc"></span></h3>
+    <div id="quiz"></div>
+    <div class="row"><button class="b sel" id="qnext"></button></div>
+  </div>
+
+  <div class="learn">
+    <div class="card">
+      <h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <div class="zh"><p>IPv6 地址 = <b>前 64 位"你在哪条街"</b>（路由器告诉你）+ <b>后 64 位"你是谁"</b>（自己用 MAC 或随机数造）。前缀前面那段从 ISP 来，中间一段是你自己划子网用的。</p></div>
+      <div class="en"><p>An IPv6 address = <b>the first 64 bits, "which street"</b> (the router tells you) + <b>the last 64 bits, "who you are"</b> (built from your MAC or a random number). The front of the prefix comes from the ISP; the middle chunk is yours to subnet.</p></div>
+    </div>
+    <div class="card">
+      <h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3>
+      <div class="zh"><p><b>:: 只能用一次</b>；每组前导 0 能删，后面的 0 不能删（<code>0db8</code> → <code>db8</code>，但 <code>ff00</code> 不能写成 <code>ff</code>）。</p><p><b>EUI-64 要翻第 7 位</b>：00 → 02，不是"加 2"，是翻转（02 会变回 00）。</p><p><b>路由器不开 <code>ipv6 unicast-routing</code></b>：不转发、不发 RA，PC 只剩 FE80 地址。</p></div>
+      <div class="en"><p><b>:: only once</b>; leading zeros in a group can go, trailing ones can't (<code>0db8</code> → <code>db8</code>, but <code>ff00</code> is not <code>ff</code>).</p><p><b>EUI-64 flips the 7th bit</b>: 00 → 02. It's a flip, not "+2" (02 turns into 00).</p><p><b>No <code>ipv6 unicast-routing</code></b>: the router doesn't forward or send RAs, and PCs are left with FE80 only.</p></div>
+    </div>
+    <div class="card">
+      <h3>🧪 <span class="zh">动手做 5 个小实验</span><span class="en">Try these 5 experiments</span></h3>
+      <ol class="zh">
+        <li>① 里输入 <code>2001:0:0:1:0:0:0:1</code>：两段 0，为什么 :: 只能给后面那段？</li>
+        <li>① 里把前缀改成 <code>/56</code>、<code>/60</code>，看网络前缀怎么变。</li>
+        <li>② 里输入 <code>0200.0000.0001</code>：第 7 位翻完是多少？</li>
+        <li>④ 里把 R1 的路由换成"只写链路本地下一跳"，看 IOS 回了什么。</li>
+        <li>④ 里关掉 R1 的 <code>ipv6 unicast-routing</code>，然后在 PC1 上 <code>ipconfig</code>。</li>
+      </ol>
+      <ol class="en">
+        <li>In ①, enter <code>2001:0:0:1:0:0:0:1</code>: two zero runs, so why does :: go to the second?</li>
+        <li>In ①, change the prefix to <code>/56</code> and <code>/60</code> and watch the network prefix.</li>
+        <li>In ②, enter <code>0200.0000.0001</code>: what's the 7th bit after the flip?</li>
+        <li>In ④, set R1's route to "link-local next hop only" and read IOS's reply.</li>
+        <li>In ④, turn off R1's <code>ipv6 unicast-routing</code>, then run <code>ipconfig</code> on PC1.</li>
+      </ol>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 1.8、1.9、3.3）</span><span class="en">📘 Teacher notes: CCNA exam points (objectives 1.8, 1.9, 3.3)</span></summary>
+    <div class="zh">
+      <table>
+        <tr><th>考纲</th><th>要记住的</th></tr>
+        <tr><td>1.8 配置和验证 IPv6 地址与前缀</td><td>128 位 = 8 组 × 16 位。缩写：① 每组删前导 0；② 最长的一串（≥2 组）全 0 换成 ::，只能一次；一样长时换<b>第一段</b>（RFC 5952）。单独一组 0 写成 <code>0</code>（RFC 4291 允许用 :: 替换一组，但 RFC 5952 建议不要）。RFC 5952 推荐小写，IOS 显示大写，两者等价。典型分配：ISP 给 /48 → 16 位子网 ID → 65 536 个 /64；LAN 永远用 /64（SLAAC 需要）。</td></tr>
+        <tr><td>1.9 地址类型</td><td>GUA 2000::/3；ULA FC00::/7（实际用 FD00::/8）；链路本地 FE80::/10；组播 FF00::/8；环回 ::1；未指定 ::（DAD 时做源地址）。任播 = 配在多台设备上的单播，带 <code>anycast</code> 关键字。没有广播。</td></tr>
+        <tr><td>1.9 修改版 EUI-64</td><td>MAC 从中间劈开，插入 FFFE，第一个字节的<b>第 7 位（U/L 位）翻转</b>。Cisco 路由器默认用它生成链路本地地址；<code>ipv6 address 前缀/64 eui-64</code> 生成 GUA。Windows / macOS 默认用随机接口 ID（隐私），这里为了好算假设 PC 也用 EUI-64。</td></tr>
+        <tr><td>Solicited-node 组播</td><td>FF02::1:FF + 单播地址的最后 24 位；对应 MAC 33:33 + 组播地址最后 32 位（33:33:FF:xx:xx:xx）。NDP 用它代替 ARP 广播。</td></tr>
+        <tr><td>3.3 IPv6 静态路由</td><td>默认 AD 1；默认路由 <code>::/0</code>；主机路由 /128；浮动静态在最后加 AD。<b>下一跳是链路本地时必须带出接口</b>，否则 IOS 报 <code>% Interface has to be specified for a link-local nexthop</code>。以太网上只写出接口：路由器把目的地当成直连，直接对目的地址做 NDP，没人回就失败（IPv6 默认没有代理 ND）。</td></tr>
+        <tr><td>unicast-routing</td><td>没敲 <code>ipv6 unicast-routing</code>，路由器接口照样能配地址、能 ping 直连，但<b>不转发 IPv6、不发 RA</b>，所以 SLAAC 的 PC 拿不到前缀和网关。</td></tr>
+        <tr><td>动画的简化</td><td>PC 的 ping 输出用 Windows 格式。PC 的接口 ID 假设为 EUI-64。故障只放一个原因。真实 IOS 的 <code>show ipv6 route</code> 头部还有一长串路由代码，这里删短了。</td></tr>
+      </table>
+      <p><b>IOS 配置和验证命令</b></p>
+<pre class="cfg">R1(config)# ipv6 unicast-routing                     ! 开 IPv6 转发 + 发 RA
+R1(config)# interface g0/0
+R1(config-if)# ipv6 address 2001:db8:acad:1::1/64      ! 手动 GUA
+R1(config-if)# ipv6 address 2001:db8:acad:1::/64 eui-64 ! 或者让它用 EUI-64 补后 64 位
+R1(config-if)# ipv6 address fe80::1 link-local         ! 手动链路本地（好记）
+R1(config-if)# ipv6 enable                              ! 只要链路本地，不要 GUA
+R1(config-if)# ipv6 address autoconfig                  ! 接口自己用 SLAAC 拿地址
+R1(config-if)# ipv6 address dhcp                        ! 接口用 DHCPv6 拿地址
+R1(config)# ipv6 route 2001:db8:acad:2::/64 2001:db8:acad:12::2      ! 下一跳 GUA（递归查找）
+R1(config)# ipv6 route 2001:db8:acad:2::/64 g0/1 fe80::2             ! 出接口 + 链路本地（推荐）
+R1(config)# ipv6 route ::/0 g0/1 fe80::2                              ! 默认路由
+R1(config)# ipv6 route 2001:db8:acad:2::/64 2001:db8:acad:13::3 5    ! 浮动静态（AD 5）
+R1# show ipv6 interface brief
+R1# show ipv6 interface g0/0        ! 看加入了哪些组播组（FF02::1、FF02::2、FF02::1:FFxx:xxxx）
+R1# show ipv6 route
+R1# show ipv6 route static
+R1# show ipv6 neighbors             ! 相当于 IPv4 的 show arp</pre>
+    </div>
+    <div class="en">
+      <table>
+        <tr><th>Objective</th><th>What to remember</th></tr>
+        <tr><td>1.8 Configure and verify IPv6 addressing and prefix</td><td>128 bits = 8 groups × 16 bits. Shortening: ① drop leading zeros in each group; ② replace the longest run (≥2 groups) of all-zero groups with ::, once only; on a tie, replace the <b>first</b> run (RFC 5952). A single zero group is written <code>0</code> (RFC 4291 allows :: for one group, RFC 5952 recommends against it). RFC 5952 prefers lowercase, IOS shows uppercase; they're equivalent. Typical allocation: ISP gives a /48 → 16-bit subnet ID → 65,536 /64s; LANs always use /64 (SLAAC needs it).</td></tr>
+        <tr><td>1.9 Address types</td><td>GUA 2000::/3; ULA FC00::/7 (FD00::/8 in practice); link-local FE80::/10; multicast FF00::/8; loopback ::1; unspecified :: (the source during DAD). Anycast = a unicast address on several devices, with the <code>anycast</code> keyword. No broadcast.</td></tr>
+        <tr><td>1.9 Modified EUI-64</td><td>Split the MAC in half, insert FFFE, and <b>flip the 7th bit (U/L bit)</b> of the first byte. Cisco routers use it for link-local addresses by default; <code>ipv6 address prefix/64 eui-64</code> builds a GUA. Windows / macOS default to random interface IDs for privacy; here PCs are assumed to use EUI-64 so you can work it out.</td></tr>
+        <tr><td>Solicited-node multicast</td><td>FF02::1:FF + the last 24 bits of the unicast address; its MAC is 33:33 + the last 32 bits of the multicast address (33:33:FF:xx:xx:xx). NDP uses it instead of ARP's broadcast.</td></tr>
+        <tr><td>3.3 IPv6 static routes</td><td>Default AD 1; default route <code>::/0</code>; host route /128; floating static adds an AD at the end. <b>A link-local next hop needs an exit interface</b>, or IOS says <code>% Interface has to be specified for a link-local nexthop</code>. Exit interface only on Ethernet: the router treats the destination as on-link and runs NDP for the destination itself, which fails if nobody answers (IPv6 has no proxy ND by default).</td></tr>
+        <tr><td>unicast-routing</td><td>Without <code>ipv6 unicast-routing</code>, interfaces still take addresses and can ping directly connected neighbors, but the router <b>doesn't forward IPv6 or send RAs</b>, so SLAAC PCs get no prefix and no gateway.</td></tr>
+        <tr><td>Simplifications here</td><td>PC ping output uses the Windows format. PC interface IDs are assumed to be EUI-64. Each fault has a single cause. Real IOS <code>show ipv6 route</code> has a long legend of route codes, shortened here.</td></tr>
+      </table>
+      <p><b>IOS configuration and verification</b></p>
+<pre class="cfg">R1(config)# ipv6 unicast-routing                     ! enable IPv6 forwarding + RAs
+R1(config)# interface g0/0
+R1(config-if)# ipv6 address 2001:db8:acad:1::1/64      ! manual GUA
+R1(config-if)# ipv6 address 2001:db8:acad:1::/64 eui-64 ! or let EUI-64 fill the last 64 bits
+R1(config-if)# ipv6 address fe80::1 link-local         ! manual link-local (easy to remember)
+R1(config-if)# ipv6 enable                              ! link-local only, no GUA
+R1(config-if)# ipv6 address autoconfig                  ! the interface uses SLAAC itself
+R1(config-if)# ipv6 address dhcp                        ! the interface uses DHCPv6
+R1(config)# ipv6 route 2001:db8:acad:2::/64 2001:db8:acad:12::2      ! GUA next hop (recursive)
+R1(config)# ipv6 route 2001:db8:acad:2::/64 g0/1 fe80::2             ! exit interface + link-local (recommended)
+R1(config)# ipv6 route ::/0 g0/1 fe80::2                              ! default route
+R1(config)# ipv6 route 2001:db8:acad:2::/64 2001:db8:acad:13::3 5    ! floating static (AD 5)
+R1# show ipv6 interface brief
+R1# show ipv6 interface g0/0        ! joined multicast groups (FF02::1, FF02::2, FF02::1:FFxx:xxxx)
+R1# show ipv6 route
+R1# show ipv6 route static
+R1# show ipv6 neighbors             ! the IPv6 version of show arp</pre>
+    </div>
+  </details>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ================= IPv6 math =================
+function parse6(s){
+  s = String(s).trim(); let len = null;
+  const m = s.match(/^(.*)\/(\d{1,3})$/);
+  if (m){ s = m[1]; len = +m[2]; if (len > 128) return { err:L('前缀长度最大是 /128。','The prefix length can be at most /128.') }; }
+  else if (s.includes('/')) return { err:L('"/" 后面要跟 0–128 的数字。','"/" must be followed by a number from 0 to 128.') };
+  if (!s) return { err:L('先输入一个地址。','Type an address first.') };
+  if (/[^0-9a-fA-F:]/.test(s)) return { err:L('只能有 0–9、a–f 和冒号。','Only 0–9, a–f and colons are allowed.') };
+  if (/:::/.test(s)) return { err:L('三个冒号连在一起不合法。','Three colons in a row are not valid.') };
+  const dc = s.split('::').length - 1;
+  if (dc > 1) return { err:L('"::" 只能出现一次：出现两次就没法知道每个 :: 各代表几组 0。','"::" may appear only once: with two, nobody can tell how many zero groups each stands for.') };
+  let parts;
+  if (dc === 1){
+    const [a, b] = s.split('::'); const A = a ? a.split(':') : [], B = b ? b.split(':') : [];
+    if (A.length + B.length > 7) return { err:L('用了 :: 就最多只能写 7 组，:: 至少要代表 1 组 0。','With :: you can write at most 7 groups; :: must stand for at least one zero group.') };
+    parts = [...A, ...Array(8 - A.length - B.length).fill('0'), ...B];
+  } else {
+    parts = s.split(':');
+    if (parts.length !== 8) return { err:L(`没有 :: 时必须正好 8 组，现在是 ${parts.length} 组。`, `Without :: you need exactly 8 groups; this has ${parts.length}.`) };
+  }
+  for (const p of parts){
+    if (p === '') return { err:L('有空组：开头或结尾只有一个冒号？','There\'s an empty group: a single colon at the start or end?') };
+    if (p.length > 4) return { err:L(`"${p}" 超过 4 位：每组最多 4 个十六进制数。`, `"${p}" has more than 4 digits: each group holds at most 4 hex digits.`) };
+  }
+  return { h:parts.map(p => parseInt(p, 16)), len };
+}
+const hx4 = x => x.toString(16).padStart(4, '0');
+const full = h => h.map(hx4).join(':');
+function bestRun(h){
+  let best = null, i = 0;
+  while (i < 8){ if (h[i] === 0){ let j = i; while (j < 8 && h[j] === 0) j++; const n = j - i; if (n >= 2 && (!best || n > best.n)) best = { i, n }; i = j; } else i++; }
+  return best;
+}
+function compress(h){
+  const g = h.map(x => x.toString(16)), r = bestRun(h);
+  if (!r) return g.join(':');
+  return g.slice(0, r.i).join(':') + '::' + g.slice(r.i + r.n).join(':');
+}
+const maskH = (h, len) => h.map((x, i) => { const b = Math.max(0, Math.min(16, len - 16 * i)); return b === 0 ? 0 : x & ((0xffff << (16 - b)) & 0xffff); });
+const same = (a, b) => a.every((x, i) => x === b[i]);
+const TYPES = {
+  gua:{ c:'#1D4ED8', zh:'全球单播 GUA', en:'Global unicast (GUA)', pre:'2000::/3' },
+  ula:{ c:'#7C3AED', zh:'唯一本地 ULA', en:'Unique local (ULA)', pre:'FC00::/7' },
+  ll:{ c:'#0B7A3E', zh:'链路本地', en:'Link-local', pre:'FE80::/10' },
+  mc:{ c:'#C2410C', zh:'组播', en:'Multicast', pre:'FF00::/8' },
+  lo:{ c:'#141414', zh:'环回', en:'Loopback', pre:'::1/128' },
+  un:{ c:'#141414', zh:'未指定', en:'Unspecified', pre:'::/128' },
+  oth:{ c:'#6B6B6B', zh:'保留 / 其他', en:'Reserved / other', pre:'—' },
+};
+function classify(h){
+  if (h.every(x => x === 0)) return { k:'un', note:[ '全 0。主机还没有地址时（比如 DAD 检查）用它当源地址，相当于 IPv4 的 0.0.0.0。', 'All zeros. Used as the source when a host has no address yet (e.g. during DAD), like IPv4\'s 0.0.0.0.' ] };
+  if (h.slice(0, 7).every(x => x === 0) && h[7] === 1) return { k:'lo', note:[ '自己发给自己，相当于 IPv4 的 127.0.0.1。注意 IPv6 的环回只有这一个地址。', 'Talking to yourself, like IPv4\'s 127.0.0.1. IPv6 has just this one loopback address.' ] };
+  const f = h[0];
+  if ((f & 0xe000) === 0x2000) return { k:'gua', note:[ '前 3 位是 001（第一个十六进制数是 2 或 3）。全球可路由，相当于 IPv4 公网地址。' + (h[0] === 0x2001 && h[1] === 0x0db8 ? ' 2001:DB8::/32 是专门写在书和文档里的示例地址。' : ''), 'First 3 bits are 001 (first hex digit 2 or 3). Globally routable, like a public IPv4 address.' + (h[0] === 0x2001 && h[1] === 0x0db8 ? ' 2001:DB8::/32 is reserved for documentation and examples.' : '') ] };
+  if ((f & 0xfe00) === 0xfc00) return { k:'ula', note:[ '前 7 位是 1111 110（FC 或 FD 开头）。只在组织内部路由，相当于 10.x / 172.16.x / 192.168.x。实际都用 FD（第 8 位 = 1，表示前缀是本地随机生成的）。', 'First 7 bits are 1111 110 (starts FC or FD). Routed only inside an organisation, like 10.x / 172.16.x / 192.168.x. In practice it\'s always FD (8th bit = 1: the prefix was generated locally at random).' ] };
+  if ((f & 0xffc0) === 0xfe80) return { k:'ll', note:[ '前 10 位是 1111 1110 10（FE80–FEBF 开头）。只在这一根线上有效，路由器不转发。每个开了 IPv6 的接口都自动有一个。', 'First 10 bits are 1111 1110 10 (FE80–FEBF). Valid only on this one cable; routers never forward it. Every IPv6-enabled interface has one automatically.' ] };
+  if ((f & 0xff00) === 0xff00){
+    const sn = f === 0xff02 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 1 && (h[6] & 0xff00) === 0xff00;
+    const scope = { 1:['本接口','interface'], 2:['本链路','link'], 5:['本站点','site'], 8:['本组织','organisation'], 14:['全球','global'] }[f & 0xf] || ['?','?'];
+    return { k:'mc', sn, note:[ `前 8 位全 1（FF 开头）。一对多发送，范围 = ${scope[0]}。` + (sn ? ' 而且这是一个 <b>solicited-node</b> 组播地址：NDP 用它代替 ARP 广播。' : ''), `First 8 bits all ones (starts FF). One-to-many, scope = ${scope[1]}.` + (sn ? ' And it\'s a <b>solicited-node</b> multicast address: NDP uses it instead of an ARP broadcast.' : '') ] };
+  }
+  return { k:'oth', note:[ '不属于考试要求的几类（保留或还没分配）。', 'Not one of the exam types (reserved or unassigned).' ] };
+}
+const chip = k => `<span class="tchip" style="background:${TYPES[k].c}">${esc(L(TYPES[k].zh, TYPES[k].en))}</span>`;
+const snOf = h => [0xff02, 0, 0, 0, 0, 1, 0xff00 | (h[6] & 0xff), h[7]];
+const mcMac = h => ['33', '33', (h[6] >> 8).toString(16).padStart(2, '0'), (h[6] & 0xff).toString(16).padStart(2, '0'), (h[7] >> 8).toString(16).padStart(2, '0'), (h[7] & 0xff).toString(16).padStart(2, '0')];
+
+function genAddr(kind){
+  kind = kind || pick(['gua', 'gua', 'gua', 'll', 'ula', 'mc']);
+  const g = () => { const r = Math.random(); return r < .42 ? 0 : r < .6 ? rnd(0x100) : r < .75 ? rnd(0x1000) : rnd(0x10000); };
+  let h;
+  if (kind === 'gua') h = [pick([0x2001, 0x2001, 0x2400, 0x2a02, 0x3fff]), pick([0x0db8, 0x0db8, 0x00a0, 0x1234]), pick([0xacad, 0x0001, 0x00ff, 0]), g(), g(), g(), g(), g()];
+  else if (kind === 'll') h = [0xfe80, 0, 0, 0, pick([0, 0x0250, 0x0211, rnd(0x10000)]), g(), g(), pick([1, 2, rnd(0x10000)])];
+  else if (kind === 'ula') h = [pick([0xfd00, 0xfd12, 0xfd8a]), rnd(0x10000), pick([0, rnd(0x10000)]), g(), g(), g(), g(), g()];
+  else h = [pick([0xff02, 0xff02, 0xff05]), 0, 0, 0, 0, pick([0, 1]), pick([0, 0xff66, 0x0001]), pick([1, 2, 0x6801, 0xa, 0x1002])];
+  if (Math.random() < .3){ const i = 3 + rnd(3); h[i] = 0; h[i + 1] = 0; }
+  return h;
+}
+
+// ================= ① shorten & prefix =================
+function render1(){
+  const P = parse6($('a1').value);
+  if (P.err){ $('narr1').className = 'narr warn'; $('narr1').innerHTML = '✕ ' + P.err; $('hex1').innerHTML = $('kv1').innerHTML = $('steps1').innerHTML = ''; return; }
+  const h = P.h, len = P.len ?? 64, r = bestRun(h), C = classify(h);
+  $('narr1').className = 'narr';
+  $('narr1').innerHTML = L(`共 128 位，8 组 × 16 位。红色 = 全 0 的组；<b>实心红</b>那一串会被换成 ::。`, `128 bits, 8 groups × 16 bits. Red = all-zero groups; the <b>solid red</b> run is what becomes ::.`);
+  $('hex1').innerHTML = h.map((x, i) => { const s = hx4(x), keep = x.toString(16), lz = s.length - keep.length; const inRun = r && i >= r.i && i < r.i + r.n;
+    const a = 16 * i, b = a + 16, cls = b <= len ? 'p' : a >= len ? 'h' : 'm';
+    let t = '';
+    if (i === 0 && len > 0) t = L(`网络前缀 /${len}`, `Prefix /${len}`);
+    if (a >= len && (i === 0 || 16 * (i - 1) < len)) t = L(`接口 ID（${128 - len} 位）`, `Interface ID (${128 - len} bits)`);
+    if (cls === 'm') t = L(`/${len} 切在这组中间`, `/${len} cuts this group`);
+    return `<div><div class="hx ${x === 0 ? 'z' : ''} ${inRun ? 'run' : ''}"><span class="lz">${s.slice(0, lz)}</span>${s.slice(lz)}<small>${L('第 ' + (i + 1) + ' 组', 'group ' + (i + 1))} · ${a}–${a + 15}</small></div><div class="br ${cls}">${t}</div></div>`; }).join('');
+  const net = maskH(h, len);
+  $('kv1').innerHTML = `
+    <span>${L('完整写法','Full form')}</span><span>${full(h)}</span>
+    <span>${L('最短写法','Shortest form')}</span><span>${compress(h)}</span>
+    <span>${L('网络前缀','Network prefix')}</span><span>${compress(net)}/${len}</span>
+    <span>${L('类型','Type')}</span><span>${chip(C.k)}</span>
+    <span></span><span class="pl">${TX(C.note)}</span>
+    ${len === 64 ? `<span>${L('典型切法','Typical split')}</span><span class="pl">${L('前 48 位 ISP 分给你 → 第 4 组是你自己的子网 ID（65 536 个子网）→ 后 64 位是接口 ID。', 'First 48 bits from the ISP → group 4 is your own subnet ID (65,536 subnets) → last 64 bits are the interface ID.')}</span>` : ''}`;
+  const g = h.map(x => x.toString(16));
+  const st = [];
+  st.push(L(`每组删掉<b>前导</b> 0（灰色划掉的）：<code>${g.join(':')}</code>。只能删前面的，<code>ff00</code> 后面的 0 不能删。全 0 的组至少留一个 <code>0</code>。`, `Drop <b>leading</b> zeros in each group (greyed out): <code>${g.join(':')}</code>. Only leading ones: the zeros at the end of <code>ff00</code> stay. An all-zero group keeps one <code>0</code>.`));
+  const runs = []; { let i = 0; while (i < 8){ if (h[i] === 0){ let j = i; while (j < 8 && h[j] === 0) j++; runs.push([i, j - i]); i = j; } else i++; } }
+  if (!r) st.push(runs.length ? L(`全 0 的组都是单独一个，没有 2 组以上连在一起的，<b>不用 ::</b>（写成 0 就行）。`, `Every zero group stands alone; no run of 2 or more, so <b>no ::</b> (just write 0).`) : L('没有全 0 的组，不能用 ::。', 'No all-zero groups, so no ::.'));
+  else {
+    st.push(L(`找最长的一串连续全 0 组：第 ${r.i + 1}–${r.i + r.n} 组，共 ${r.n} 组，换成 <code>::</code>。`, `Find the longest run of all-zero groups: groups ${r.i + 1}–${r.i + r.n}, ${r.n} groups, becomes <code>::</code>.`));
+    const ties = runs.filter(x => x[1] === r.n && x[0] !== r.i);
+    if (ties.length) st.push(L(`还有一串同样长（第 ${ties[0][0] + 1} 组起）。一样长时换<b>第一串</b>，另一串写成 <code>0:0</code>。`, `Another run is just as long (from group ${ties[0][0] + 1}). On a tie, replace the <b>first</b> one; the other stays <code>0:0</code>.`));
+    const others = runs.filter(x => x[1] < r.n && x[0] !== r.i);
+    if (others.length) st.push(L(`其他较短的 0 组照写 <code>0</code>：:: 只能用一次。`, `Shorter zero runs stay as <code>0</code>: :: can be used only once.`));
+  }
+  st.push(L(`结果：<code>${compress(h)}</code>（RFC 5952 推荐小写；Cisco 显示成大写，意思一样）。`, `Result: <code>${compress(h)}</code> (RFC 5952 prefers lowercase; Cisco shows uppercase, same thing).`));
+  $('steps1').innerHTML = st.map(s => `<li>${s}</li>`).join('');
+}
+$('a1').oninput = render1;
+$('rnd1').onclick = () => { $('a1').value = full(genAddr()) + '/64'; render1(); };
+
+let m1 = 'c', q1 = null, s1 = { r:0, n:0 }, q1done = false;
+function newQ1(){
+  q1done = false; $('ans1').value = ''; $('fb1').innerHTML = '';
+  if (m1 === 'p'){ const h = genAddr('gua'); const len = pick([48, 56, 60, 64, 64]); q1 = { h, len }; $('q1').textContent = compress(h) + '/' + len; $('ans1').placeholder = L('写出网络前缀，例如 2001:db8:acad::/48', 'Network prefix, e.g. 2001:db8:acad::/48'); }
+  else { const h = genAddr(); q1 = { h }; $('q1').textContent = m1 === 'c' ? full(h) : compress(h); $('ans1').placeholder = m1 === 'c' ? L('最短写法', 'Shortest form') : L('完整写法：8 组，每组 4 位', 'Full form: 8 groups of 4 digits'); }
+  $('sc1').textContent = s1.n ? L(`${s1.r} / ${s1.n} 全对`, `${s1.r} / ${s1.n} fully right`) : '';
+}
+function check1(){
+  if (q1done) return; const a = $('ans1').value.trim().toLowerCase(); if (!a) return;
+  const h = q1.h; let msg, cls;
+  if (m1 === 'c'){
+    const P = parse6(a);
+    if (P.err || P.len != null){ cls = 'no'; msg = P.err || L('这里不用写前缀长度。','No prefix length needed here.'); }
+    else if (!same(P.h, h)){ cls = 'no'; msg = L(`展开后和原地址不一样（你的是 ${full(P.h)}）。`, `It expands to a different address (yours is ${full(P.h)}).`); }
+    else if (a === compress(h)){ cls = 'ok'; msg = L('完全正确，就是最短的标准写法。', 'Exactly right: the shortest standard form.'); }
+    else {
+      cls = 'mid';
+      const why = /(^|:)0[0-9a-f]/.test(a) ? L('还有组留着前导 0。', 'Some group still has leading zeros.') : !a.includes('::') && bestRun(h) ? L('有 2 组以上连续的 0，可以用 ::。', 'There\'s a run of 2+ zero groups that could be ::.') : L('用 :: 换的不是最长（或一样长时不是第一）的那串 0，或者用 :: 替换了单独一组 0。', 'The :: replaced a run that isn\'t the longest (or not the first on a tie), or it replaced a single zero group.');
+      msg = L(`合法，展开后地址也对，但还不是标准最短写法：${why}`, `Valid and the same address, but not the standard shortest form: ${why}`);
+    }
+    msg += ` ${L('标准答案：','Answer: ')}<code>${compress(h)}</code>`;
+  } else if (m1 === 'e'){
+    const ok = a === full(h);
+    cls = ok ? 'ok' : 'no';
+    msg = ok ? L('完全正确。', 'Exactly right.') : (() => { const P = parse6(a); return P.h && same(P.h, P.h) && !P.err && same(P.h, h) ? L('地址对，但完整写法要每组都补满 4 位、不能有 ::。', 'Right address, but the full form needs all 4 digits in every group and no ::.') : L('地址不对。数一数 :: 要补几组 0：8 减去已经写出来的组数。', 'Wrong address. Count how many zero groups :: stands for: 8 minus the groups written.'); })();
+    msg += ` ${L('标准答案：','Answer: ')}<code>${full(h)}</code>`;
+  } else {
+    const P = parse6(a), net = maskH(h, q1.len);
+    const ok = !P.err && P.len === q1.len && same(P.h, net);
+    cls = ok ? 'ok' : 'no';
+    msg = ok ? L('正确。', 'Correct.') : !P.err && P.len == null ? L('别忘了写 /前缀长度。', 'Don\'t forget the /prefix-length.') : L(`/${q1.len} 表示前 ${q1.len} 位是网络，后面全部清 0。`, `/${q1.len} means the first ${q1.len} bits are the network; zero everything after.`);
+    if (q1.len % 16) msg += L(` /${q1.len} 切在第 ${Math.floor(q1.len / 16) + 1} 组中间：这一组只保留前 ${q1.len % 16} 位（${q1.len % 16 === 8 ? '前 2 个十六进制数' : '前 ' + (q1.len % 16 / 4) + ' 个十六进制数'}）。`, ` /${q1.len} cuts group ${Math.floor(q1.len / 16) + 1}: keep only its first ${q1.len % 16} bits (${q1.len % 16 / 4} hex digits).`);
+    msg += ` ${L('标准答案：','Answer: ')}<code>${compress(net)}/${q1.len}</code>`;
+  }
+  s1.n++; if (cls === 'ok') s1.r++; q1done = true;
+  $('fb1').innerHTML = `<div class="why"><span class="${cls}">${cls === 'ok' ? '✓' : cls === 'mid' ? '½' : '✕'}</span> ${msg}</div>`;
+  $('sc1').textContent = L(`${s1.r} / ${s1.n} 全对`, `${s1.r} / ${s1.n} fully right`);
+}
+['c', 'e', 'p'].forEach(k => $('m1' + k).onclick = () => { m1 = k; ['c', 'e', 'p'].forEach(x => $('m1' + x).classList.toggle('sel', x === k)); newQ1(); });
+$('chk1').onclick = check1; $('nx1').onclick = newQ1;
+$('ans1').onkeydown = e => { if (e.key === 'Enter') check1(); };
+
+// ================= ② EUI-64 =================
+function parseMac(s){
+  const d = String(s).replace(/[.:\-\s]/g, '');
+  if (!/^[0-9a-fA-F]{12}$/.test(d)) return null;
+  return d.match(/../g).map(x => parseInt(x, 16));
+}
+const h2 = b => b.toString(16).padStart(2, '0');
+const bin8 = b => b.toString(2).padStart(8, '0');
+const iidOf = m => { const b = [m[0] ^ 2, m[1], m[2], 0xff, 0xfe, m[3], m[4], m[5]]; return [b[0] << 8 | b[1], b[2] << 8 | b[3], b[4] << 8 | b[5], b[6] << 8 | b[7]]; };
+let e2 = 0;
+const E2N = 7;
+function render2(){
+  const m = parseMac($('mac').value), P = parse6($('pfx').value);
+  if (!m){ $('narr2').className = 'narr warn'; $('narr2').innerHTML = L('MAC 要 12 个十六进制数，比如 0050.7966.6801 或 00:50:79:66:68:01。', 'A MAC is 12 hex digits, e.g. 0050.7966.6801 or 00:50:79:66:68:01.'); $('bytes2').innerHTML = $('bits2').innerHTML = $('kv2').innerHTML = ''; return; }
+  const iid = iidOf(m), f0 = m[0] ^ 2;
+  const B = (v, cls = '', sub = '') => `<span class="by ${cls}">${h2(v)}${sub ? `<small>${sub}</small>` : ''}</span>`;
+  const gap = t => `<span class="by sp">${t}</span>`;
+  let bytes = '', bits = '', narr = '';
+  if (e2 === 0){ bytes = m.map((b, i) => B(b, '', i < 3 ? 'OUI' : 'NIC')).join(''); narr = L('一个 MAC 是 48 位、6 个字节。前 3 个字节是厂商编号（OUI），后 3 个是这块网卡自己的编号。接口 ID 要 64 位，还差 16 位。', 'A MAC is 48 bits, 6 bytes. The first 3 are the vendor code (OUI), the last 3 are this NIC\'s own number. An interface ID needs 64 bits, so we\'re 16 short.'); }
+  else if (e2 === 1){ bytes = m.slice(0, 3).map(b => B(b)).join('') + gap('✂') + m.slice(3).map(b => B(b)).join(''); narr = L('第 1 步：从正中间劈开，前 24 位和后 24 位分开。', 'Step 1: split it down the middle, 24 bits and 24 bits.'); }
+  else if (e2 === 2){ bytes = m.slice(0, 3).map(b => B(b)).join('') + B(0xff, 'ins', L('插入','insert')) + B(0xfe, 'ins', L('插入','insert')) + m.slice(3).map(b => B(b)).join(''); narr = L('第 2 步：中间塞进 <b>FF FE</b>（16 位）。48 + 16 = 64 位，长度够了。', 'Step 2: insert <b>FF FE</b> (16 bits) in the middle. 48 + 16 = 64 bits: long enough.'); }
+  else if (e2 === 3){
+    bytes = B(m[0], 'flip', L('看这个','this one')) + m.slice(1, 3).map(b => B(b)).join('') + B(0xff, 'ins') + B(0xfe, 'ins') + m.slice(3).map(b => B(b)).join('');
+    const a = bin8(m[0]), b = bin8(f0);
+    bits = `<div class="bits">${h2(m[0])} = ${a.slice(0, 6)}<b>${a[6]}</b>${a[7]}</div><div class="bits">${h2(f0)} = ${b.slice(0, 6)}<b>${b[6]}</b>${b[7]}</div>`;
+    narr = L(`第 3 步：第一个字节的<b>第 7 位</b>（U/L 位，从左往右数）<b>翻转</b>：${a[6]} → ${b[6]}。所以 ${h2(m[0])} 变成 ${h2(f0)}。是翻转不是加 2：如果原来是 02，翻完就是 00。`, `Step 3: <b>flip the 7th bit</b> (the U/L bit, counting from the left) of the first byte: ${a[6]} → ${b[6]}. So ${h2(m[0])} becomes ${h2(f0)}. It's a flip, not "+2": an original 02 becomes 00.`);
+  }
+  else {
+    bytes = B(f0, 'flip') + m.slice(1, 3).map(b => B(b)).join('') + B(0xff, 'ins') + B(0xfe, 'ins') + m.slice(3).map(b => B(b)).join('');
+  }
+  const iidS = iid.map(hx4).join(':');
+  let kv = '';
+  if (e2 >= 4){ kv += `<span>${L('接口 ID（64 位）','Interface ID (64 bits)')}</span><span>${iidS}</span>`; if (e2 === 4) narr = L(`第 4 步：每 2 个字节拼成一组，得到 4 组：<b>${iidS}</b>。这就是地址的后半段"你是谁"。`, `Step 4: pair the bytes into 4 groups: <b>${iidS}</b>. That's the address's second half, "who you are".`); }
+  if (e2 >= 5){
+    const pfxOk = !P.err;
+    const net = pfxOk ? maskH(P.h, 64) : null;
+    const gua = pfxOk ? [...net.slice(0, 4), ...iid] : null, ll = [0xfe80, 0, 0, 0, ...iid];
+    if (gua) kv += `<span>GUA</span><span>${compress(gua)}</span>`;
+    kv += `<span>${L('链路本地','Link-local')}</span><span>${compress(ll)}</span>`;
+    if (e2 === 5) narr = pfxOk ? L(`第 5 步：前面接上前缀。路由器通告的 /64 前缀 + 接口 ID = GUA；FE80::/64 + 接口 ID = 链路本地地址。<b>同一个接口 ID，两个地址</b>。`, `Step 5: put a prefix in front. The router's /64 + interface ID = GUA; FE80::/64 + interface ID = link-local. <b>One interface ID, two addresses</b>.`) : L('前缀格式不对，先只看链路本地。', 'The prefix isn\'t valid, so link-local only for now.');
+    if (e2 >= 6){
+      const sn = snOf(gua || ll);
+      kv += `<span>Solicited-node</span><span>${compress(sn)}</span><span>${L('对应组播 MAC','Its multicast MAC')}</span><span>${mcMac(sn).join(':')}</span>`;
+      narr = L(`第 6 步：每个单播地址都会自动加入一个 <b>solicited-node 组播组</b>：FF02::1:FF + 地址的最后 24 位。别人想知道你的 MAC 时，就把 NS 发到这里，代替 ARP 广播。GUA 和链路本地后 24 位一样，所以<b>共用同一个组</b>。`, `Step 6: every unicast address automatically joins a <b>solicited-node multicast group</b>: FF02::1:FF + the address's last 24 bits. When someone needs your MAC, they send an NS here instead of an ARP broadcast. The GUA and link-local share the last 24 bits, so they <b>share one group</b>.`);
+    }
+  }
+  $('narr2').className = 'narr'; $('narr2').innerHTML = `<span><b>${e2 + 1}/${E2N}</b> · ${narr}</span>`;
+  $('bytes2').innerHTML = bytes; $('bits2').innerHTML = bits; $('kv2').innerHTML = kv;
+}
+$('mac').oninput = $('pfx').oninput = render2;
+$('ef').onclick = () => { e2 = Math.min(E2N - 1, e2 + 1); render2(); };
+$('eb').onclick = () => { e2 = Math.max(0, e2 - 1); render2(); };
+$('e0').onclick = () => { e2 = 0; render2(); };
+const randMac = () => { const b = [pick([0x00, 0x00, 0x02, 0x0c, 0x50, 0xa4, 0x3c]), rnd(256), rnd(256), rnd(256), rnd(256), rnd(256)]; return [0, 2, 4].map(i => h2(b[i]) + h2(b[i + 1])).join('.'); };
+$('erand').onclick = () => { $('mac').value = randMac(); e2 = 0; render2(); };
+
+let q2 = null, s2 = { r:0, n:0 }, q2done = false;
+function newQ2(){ q2 = randMac(); q2done = false; $('q2').textContent = 'MAC ' + q2; $('ans2').value = ''; $('fb2').innerHTML = ''; }
+function check2(){
+  if (q2done) return; const a = $('ans2').value.trim(); if (!a) return;
+  const iid = iidOf(parseMac(q2)); const parts = a.replace(/^::/, '').split(':');
+  let ok = false;
+  if (parts.length === 4 && parts.every(p => /^[0-9a-fA-F]{1,4}$/.test(p))) ok = parts.every((p, i) => parseInt(p, 16) === iid[i]);
+  const m = parseMac(q2), f0 = m[0] ^ 2;
+  s2.n++; if (ok) s2.r++; q2done = true;
+  let hint = '';
+  if (!ok){
+    const noflip = [m[0] << 8 | m[1], m[2] << 8 | 0xff, 0xfe << 8 | m[3], m[4] << 8 | m[5]];
+    if (parts.length === 4 && parts.every((p, i) => parseInt(p, 16) === noflip[i])) hint = L('差一点：FFFE 插对了，但<b>忘了翻第 7 位</b>。', 'Close: FFFE is right, but you <b>forgot to flip the 7th bit</b>.');
+    else hint = L(`第一个字节 ${h2(m[0])} = ${bin8(m[0])}，翻第 7 位 → ${bin8(f0)} = ${h2(f0)}；FFFE 插在第 3、4 个字节之间。`, `First byte ${h2(m[0])} = ${bin8(m[0])}, flip bit 7 → ${bin8(f0)} = ${h2(f0)}; FFFE goes between bytes 3 and 4.`);
+  }
+  $('fb2').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> ${ok ? L('正确。', 'Correct.') : hint} ${L('答案：','Answer: ')}<code>${iid.map(hx4).join(':')}</code></div>`;
+  $('sc2').textContent = L(`${s2.r} / ${s2.n}`, `${s2.r} / ${s2.n}`);
+}
+$('chk2').onclick = check2; $('nx2').onclick = newQ2; $('ans2').onkeydown = e => { if (e.key === 'Enter') check2(); };
+
+// ================= ③ types =================
+const SEGS = [
+  { k:'oth', w:1.3, r:'0000–1FFF', lab:['保留（含 :: 和 ::1）','Reserved (incl. :: and ::1)'], bits:'000x' },
+  { k:'gua', w:2.4, r:'2000–3FFF', bits:'001x' },
+  { k:'oth', w:1.4, r:'4000–FBFF', lab:['还没分配','Unassigned'], bits:'' },
+  { k:'ula', w:1.6, r:'FC00–FDFF', bits:'1111 110x' },
+  { k:'ll', w:1.6, r:'FE80–FEBF', bits:'1111 1110 10' },
+  { k:'mc', w:1.6, r:'FF00–FFFF', bits:'1111 1111' },
+];
+let cur3 = null, s3 = { r:0, n:0 }, q3done = false;
+const cv3 = $('cv3'), c3 = cv3.getContext('2d');
+function segOf(h){ const f = h[0]; if (f < 0x2000) return 0; if (f < 0x4000) return 1; if (f < 0xfc00) return 2; if (f < 0xfe00) return 3; if (f < 0xff00) return (f & 0xffc0) === 0xfe80 ? 4 : 2; return 5; }
+function draw3(){
+  const W = 1100, H = 190, cw = cv3.clientWidth || 800, dpr = window.devicePixelRatio || 1, sc = cw / W;
+  cv3.width = Math.round(cw * dpr); cv3.height = Math.round(H * sc * dpr); cv3.style.height = H * sc + 'px';
+  c3.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0); c3.fillStyle = '#F6F6F4'; c3.fillRect(0, 0, W, H);
+  const tot = SEGS.reduce((a, s) => a + s.w, 0); let x = 20; const y = 70, h = 62, span = W - 40;
+  const hit = q3done && cur3 ? segOf(cur3.h) : -1;
+  c3.textBaseline = 'middle';
+  SEGS.forEach((s, i) => {
+    const w = s.w / tot * span - 4, T = TYPES[s.k];
+    c3.fillStyle = s.k === 'oth' ? '#E4E4E1' : T.c; c3.globalAlpha = hit === -1 || hit === i ? 1 : .35; c3.fillRect(x, y, w, h); c3.globalAlpha = 1;
+    c3.fillStyle = s.k === 'oth' ? '#5C5C5C' : '#fff'; c3.textAlign = 'center';
+    c3.font = '700 15px Inter, "Noto Sans SC", sans-serif'; c3.fillText(s.lab ? TX(s.lab) : L(T.zh, T.en), x + w / 2, y + 20);
+    c3.font = '600 13px "JetBrains Mono", monospace'; c3.fillText(s.r, x + w / 2, y + 44);
+    c3.fillStyle = '#5C5C5C'; c3.font = '500 12.5px "JetBrains Mono", monospace'; if (s.bits) c3.fillText(L('前几位 ', 'bits ') + s.bits, x + w / 2, y + h + 18);
+    if (s.k !== 'oth'){ c3.fillStyle = '#141414'; c3.font = '600 12.5px "JetBrains Mono", monospace'; c3.fillText(T.pre, x + w / 2, y + h + 38); }
+    s.x = x; s.wd = w; x += w + 4;
+  });
+  c3.fillStyle = '#5C5C5C'; c3.textAlign = 'left'; c3.font = '500 13px Inter, "Noto Sans SC", sans-serif';
+  c3.fillText(L('看第一组（前 16 位）就能分类。宽度不按比例：GUA 其实占整个空间的 1/8，链路本地只占 1/1024。', 'The first group (16 bits) is enough to classify. Not to scale: GUA is really 1/8 of the space, link-local only 1/1024.'), 20, 20);
+  if (cur3){
+    const s = SEGS[q3done ? segOf(cur3.h) : 0], px = q3done ? s.x + s.wd / 2 : -1;
+    if (q3done){ c3.fillStyle = '#C8321C'; c3.beginPath(); c3.moveTo(px - 9, y - 18); c3.lineTo(px + 9, y - 18); c3.lineTo(px, y - 4); c3.fill(); c3.font = '700 14px "JetBrains Mono", monospace'; c3.textAlign = 'center'; c3.fillText(hx4(cur3.h[0]).toUpperCase() + ':…', px, y - 30); }
+  }
+}
+const POOL3 = () => pick([
+  () => genAddr('gua'), () => genAddr('gua'), () => genAddr('ll'), () => genAddr('ula'), () => genAddr('mc'),
+  () => [0xfe80, 0, 0, 0, 0, 0, 0, 1], () => [0, 0, 0, 0, 0, 0, 0, 1], () => [0, 0, 0, 0, 0, 0, 0, 0],
+  () => [0xff02, 0, 0, 0, 0, 1, 0xff00 | rnd(256), rnd(0x10000)], () => [0xfd00, rnd(0x10000), 0, 1, 0, 0, 0, 0x10],
+  () => [0x3fff, rnd(0x10000), 0, 0, 0, 0, 0, 1], () => [0xfebf, 0, 0, 0, 0x0211, 0x22ff, 0xfe33, 0x4455],
+])();
+function newQ3(){ cur3 = { h:POOL3() }; cur3.c = classify(cur3.h); q3done = false; $('q3').textContent = compress(cur3.h).toUpperCase(); $('fb3').innerHTML = ''; renderTb3(); draw3(); }
+function renderTb3(){
+  $('tb3').innerHTML = ['gua', 'ula', 'll', 'mc', 'lo', 'un'].map(k => `<button class="b" data-k="${k}" style="border-left-color:${TYPES[k].c}">${esc(L(TYPES[k].zh, TYPES[k].en))}</button>`).join('');
+  $('tb3').querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (q3done) return; q3done = true; const ok = b.dataset.k === cur3.c.k; s3.n++; if (ok) s3.r++;
+    b.classList.add(ok ? 'right' : 'wrong'); b.classList.add('opt');
+    if (!ok){ const rb = $('tb3').querySelector(`[data-k="${cur3.c.k}"]`); if (rb) rb.classList.add('opt', 'right'); }
+    $('fb3').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> ${chip(cur3.c.k)} ${TX(cur3.c.note)}</div>`;
+    $('sc3').textContent = `${s3.r} / ${s3.n}`; draw3();
+  });
+}
+$('nx3').onclick = newQ3;
+function renderStatic3(){
+  $('narr3').className = 'narr';
+  $('narr3').innerHTML = L('IPv6 的地址类型由<b>开头的几位</b>决定，就像电话号码看区号。先看下面的地图，再去右边分拣。', 'An IPv6 address\'s type is set by its <b>first few bits</b>, like reading a phone number\'s area code. Study the map, then sort on the right.');
+  const rows = [
+    [['IPv4','IPv4'],['IPv6','IPv6']],
+    [['公网地址','Public address'],['GUA 2000::/3']],
+    [['私网 10 / 172.16 / 192.168','Private 10 / 172.16 / 192.168'],['ULA FD00::/8']],
+    [['169.254.x.x（拿不到地址时才有）','169.254.x.x (only when nothing else works)'],[L('链路本地 FE80::/10（每个接口永远都有）','Link-local FE80::/10 (every interface, always)')]],
+    [['127.0.0.1','127.0.0.1'],['::1']],
+    [['0.0.0.0','0.0.0.0'],['::']],
+    [['广播 255.255.255.255','Broadcast 255.255.255.255'],[L('没有广播 → FF02::1 所有节点','No broadcast → FF02::1 all nodes')]],
+    [['ARP','ARP'],[L('NDP（ICMPv6 NS / NA，发往 solicited-node）','NDP (ICMPv6 NS / NA, to the solicited-node group)')]],
+    [['DHCP','DHCP'],['SLAAC / DHCPv6']],
+  ];
+  $('cmp3').innerHTML = rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${esc(TX(c))}</td>` : `<th>${esc(TX(c))}</th>`).join('')}</tr>`).join('');
+  const mc = [['FF02::1', L('本链路所有节点（代替广播）', 'All nodes on the link (replaces broadcast)')], ['FF02::2', L('本链路所有路由器（RS 发到这里）', 'All routers on the link (RS goes here)')], ['FF02::5', L('OSPFv3 所有路由器', 'OSPFv3 all routers')], ['FF02::6', L('OSPFv3 DR / BDR', 'OSPFv3 DR / BDR')], ['FF02::9', 'RIPng'], ['FF02::A', 'EIGRP for IPv6'], ['FF02::1:2', L('所有 DHCPv6 服务器和中继', 'All DHCPv6 servers and relays')], ['FF02::1:FFxx:xxxx', L('Solicited-node（NDP 找 MAC 用）', 'Solicited-node (NDP finds MACs with it)')]];
+  $('mc3').innerHTML = `<tr><th>${L('地址','Address')}</th><th>${L('谁在听','Who listens')}</th></tr>` + mc.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('');
+}
+
+// ================= ④ router lab =================
+const LAN2 = '2001:DB8:ACAD:2::/64', LAN1 = '2001:DB8:ACAD:1::/64';
+const PC1 = { mac:'0050.7966.6801', gua:'2001:db8:acad:1:250:79ff:fe66:6801', ll:'fe80::250:79ff:fe66:6801' };
+const PC2 = { mac:'0050.7966.6802', gua:'2001:db8:acad:2:250:79ff:fe66:6802', ll:'fe80::250:79ff:fe66:6802' };
+const R1RT = {
+  gua:{ cmd:'ipv6 route 2001:db8:acad:2::/64 2001:db8:acad:12::2', run:'ipv6 route 2001:DB8:ACAD:2::/64 2001:DB8:ACAD:12::2', pfx:LAN2, via:'via 2001:DB8:ACAD:12::2', nh:'2001:DB8:ACAD:12::2', lab:['下一跳 = 对面的 GUA','Next hop = the neighbor\'s GUA'] },
+  intll:{ cmd:'ipv6 route 2001:db8:acad:2::/64 g0/1 fe80::2', run:'ipv6 route 2001:DB8:ACAD:2::/64 GigabitEthernet0/1 FE80::2', pfx:LAN2, via:'via FE80::2, GigabitEthernet0/1', nh:'FE80::2', lab:['出接口 + 链路本地下一跳','Exit interface + link-local next hop'] },
+  def:{ cmd:'ipv6 route ::/0 g0/1 fe80::2', run:'ipv6 route ::/0 GigabitEthernet0/1 FE80::2', pfx:'::/0', via:'via FE80::2, GigabitEthernet0/1', nh:'FE80::2', lab:['默认路由 ::/0','Default route ::/0'] },
+  ll:{ cmd:'ipv6 route 2001:db8:acad:2::/64 fe80::2', rej:true, lab:['只写链路本地下一跳','Link-local next hop only'] },
+  int:{ cmd:'ipv6 route 2001:db8:acad:2::/64 g0/1', run:'ipv6 route 2001:DB8:ACAD:2::/64 GigabitEthernet0/1', pfx:LAN2, via:'via GigabitEthernet0/1, directly connected', onlink:true, lab:['只写出接口','Exit interface only'] },
+  typo:{ cmd:'ipv6 route 2001:db8:acad:3::/64 2001:db8:acad:12::2', run:'ipv6 route 2001:DB8:ACAD:3::/64 2001:DB8:ACAD:12::2', pfx:'2001:DB8:ACAD:3::/64', via:'via 2001:DB8:ACAD:12::2', nh:'2001:DB8:ACAD:12::2', lab:['前缀打错成 acad:3','Prefix mistyped as acad:3'] },
+  none:{ lab:['不配','None'] },
+};
+const R2RT = {
+  def:{ cmd:'ipv6 route ::/0 2001:db8:acad:12::1', run:'ipv6 route ::/0 2001:DB8:ACAD:12::1', pfx:'::/0', via:'via 2001:DB8:ACAD:12::1', nh:'2001:DB8:ACAD:12::1', lab:['默认路由指回 R1','Default route back to R1'] },
+  intll:{ cmd:'ipv6 route 2001:db8:acad:1::/64 g0/1 fe80::1', run:'ipv6 route 2001:DB8:ACAD:1::/64 GigabitEthernet0/1 FE80::1', pfx:LAN1, via:'via FE80::1, GigabitEthernet0/1', nh:'FE80::1', lab:['LAN1 · 出接口 + FE80::1','LAN1 · exit interface + FE80::1'] },
+  none:{ lab:['不配','None'] },
+};
+let S4 = { r1u:true, r2u:true, r1rt:'intll', r2rt:'def' }, fault = null, lastSim = null, dev4 = 'PC1', term = [], anim = null;
+function fillSelects(){
+  const keep1 = S4.r1rt, keep2 = S4.r2rt;
+  $('r1rt').innerHTML = Object.entries(R1RT).map(([k, v]) => `<option value="${k}">${esc(TX(v.lab))}${v.cmd ? ' — ' + v.cmd.replace('ipv6 route ', '') : ''}</option>`).join('');
+  $('r2rt').innerHTML = Object.entries(R2RT).map(([k, v]) => `<option value="${k}">${esc(TX(v.lab))}${v.cmd ? ' — ' + v.cmd.replace('ipv6 route ', '') : ''}</option>`).join('');
+  $('r1rt').value = keep1; $('r2rt').value = keep2; $('r1u').value = S4.r1u ? '1' : '0'; $('r2u').value = S4.r2u ? '1' : '0';
+}
+function sim(){
+  const C = S4, r1 = R1RT[C.r1rt], r2 = R2RT[C.r2rt];
+  const out = (lines, ok, at, path, why) => ({ lines, ok, at, path, why });
+  const rep = (s, n = 4) => Array(n).fill(s);
+  if (!C.r1u) return out(rep('PING: transmit failed. General failure.'), false, 'PC1', ['PC1'], [
+    'PC1 根本发不出去。R1 没开 <code>ipv6 unicast-routing</code> 就<b>不发 RA</b>，PC1 收不到前缀、造不出 GUA，也没有默认网关，只剩一个 FE80 地址。去 <code>ipconfig</code> 看看。',
+    'PC1 can\'t even send. Without <code>ipv6 unicast-routing</code>, R1 <b>sends no RAs</b>, so PC1 gets no prefix, no GUA and no default gateway, only an FE80 address. Check <code>ipconfig</code>.']);
+  const r1ok = r1.pfx === LAN2 || r1.pfx === '::/0';
+  if (!r1.pfx || !r1ok) return out(rep('Reply from 2001:db8:acad:1::1: Destination net unreachable.'), false, 'R1', ['PC1', 'R1', 'PC1'], [
+    r1.rej ? 'R1 的路由表里<b>没有去 LAN2 的路由</b>：那条"只写链路本地下一跳"的命令被 IOS 拒绝了，根本没装进去。R1 回了一个 ICMPv6"目的网络不可达"。' : C.r1rt === 'typo' ? 'R1 查表：2001:db8:acad:2::… 匹配不到任何路由（你配的是 acad:<b>3</b>::/64）。R1 回 ICMPv6"目的网络不可达"。' : 'R1 查表：没有去 2001:db8:acad:2::/64 的路由，也没有默认路由。R1 回 ICMPv6"目的网络不可达"。',
+    r1.rej ? 'R1 has <b>no route to LAN2</b>: IOS rejected the "link-local next hop only" command, so it was never installed. R1 replies with ICMPv6 "destination network unreachable".' : C.r1rt === 'typo' ? 'R1 looks up 2001:db8:acad:2::… and matches nothing (you configured acad:<b>3</b>::/64). R1 replies ICMPv6 "destination network unreachable".' : 'R1 has no route to 2001:db8:acad:2::/64 and no default. It replies ICMPv6 "destination network unreachable".']);
+  if (r1.onlink) return out(rep('Reply from 2001:db8:acad:1::1: Destination host unreachable.'), false, 'R1', ['PC1', 'R1', 'PC1'], [
+    'R1 的路由只写了出接口，它就以为 PC2 <b>直接接在 G0/1 这根线上</b>，于是在 G0/1 上发 NS 问"谁是 2001:db8:acad:2:250:79ff:fe66:6802？"。PC2 不在这根线上，R2 也不会替它回答（IPv6 默认没有代理 ND），NDP 失败，R1 回"地址不可达"。',
+    'With only an exit interface, R1 assumes PC2 is <b>directly on the G0/1 cable</b> and sends an NS there: "who is 2001:db8:acad:2:250:79ff:fe66:6802?". PC2 isn\'t on that cable and R2 won\'t answer for it (no proxy ND by default), so NDP fails and R1 returns "address unreachable".']);
+  if (!C.r2u) return out(rep('Request timed out.'), false, 'R2', ['PC1', 'R1', 'R2'], [
+    '包到了 R2，但 R2 没开 <code>ipv6 unicast-routing</code>：它把自己当成一台普通主机，<b>不转发</b>不是给自己的包，直接丢掉。而且它也不发 RA，PC2 连 GUA 都没有。',
+    'The packet reaches R2, but without <code>ipv6 unicast-routing</code> R2 behaves like a host and <b>doesn\'t forward</b> packets not addressed to it. It drops it. It also sends no RAs, so PC2 has no GUA at all.']);
+  if (!r2.pfx) return out(rep('Request timed out.'), false, 'R2b', ['PC1', 'R1', 'R2', 'PC2', 'R2'], [
+    '去程成功：PC2 收到了 Echo Request！回程失败：PC2 把 Echo Reply 交给默认网关 R2，R2 <b>没有去 2001:db8:acad:1::/64 的路由</b>。静态路由是单向的，两边都要配。PC1 只看到超时，很容易误以为是去程的问题。',
+    'The trip out works: PC2 receives the Echo Request! The return fails: PC2 hands the Echo Reply to its gateway R2, and R2 <b>has no route to 2001:db8:acad:1::/64</b>. Static routes are one-way; both sides need one. PC1 just sees timeouts, easy to blame on the outbound path.']);
+  return out(rep('Reply from 2001:db8:acad:2:250:79ff:fe66:6802: time=1ms'), true, null, ['PC1', 'R1', 'R2', 'PC2', 'R2', 'R1', 'PC1'], [
+    `通了！去程 R1 用 <code>${r1.cmd}</code>，回程 R2 用 <code>${r2.cmd}</code>。注意 PC1 的默认网关写的是 <b>fe80::1</b>（从 RA 学来的），不是 GUA。`,
+    `It works! Out via R1's <code>${r1.cmd}</code>, back via R2's <code>${r2.cmd}</code>. Note PC1's default gateway is <b>fe80::1</b> (learned from the RA), not a GUA.`]);
+}
+function pingLines(){
+  const r = sim(); lastSim = r;
+  const L1 = [`C:\\> ping ${PC2.gua}`, '', `Pinging ${PC2.gua} with 32 bytes of data:`, ...r.lines, '', `Ping statistics for ${PC2.gua}:`];
+  const rec = r.ok ? 4 : r.lines[0].startsWith('Reply from 2001:db8:acad:1::1') ? 4 : 0;
+  L1.push(`    Packets: Sent = 4, Received = ${rec}, Lost = ${4 - rec} (${(4 - rec) * 25}% loss),`);
+  return L1;
+}
+function routeTable(d){
+  const rows = [];
+  const C = (p, i) => rows.push([p, `C   ${p} [0/0]`, `     via ${i}, directly connected`]);
+  const Lr = (a, i) => rows.push([a, `L   ${a}/128 [0/0]`, `     via ${i}, receive`]);
+  if (d === 'R1'){ C(LAN1, 'GigabitEthernet0/0'); Lr('2001:DB8:ACAD:1::1', 'GigabitEthernet0/0'); C('2001:DB8:ACAD:12::/64', 'GigabitEthernet0/1'); Lr('2001:DB8:ACAD:12::1', 'GigabitEthernet0/1'); const r = R1RT[S4.r1rt]; if (r.pfx) rows.push([r.pfx, `S   ${r.pfx} [1/0]`, `     ${r.via}`]); }
+  else { C('2001:DB8:ACAD:2::/64', 'GigabitEthernet0/0'); Lr('2001:DB8:ACAD:2::1', 'GigabitEthernet0/0'); C('2001:DB8:ACAD:12::/64', 'GigabitEthernet0/1'); Lr('2001:DB8:ACAD:12::2', 'GigabitEthernet0/1'); const r = R2RT[S4.r2rt]; if (r.pfx) rows.push([r.pfx, `S   ${r.pfx} [1/0]`, `     ${r.via}`]); }
+  const key = p => { const P = parse6(p.split('/')[0] + (p.includes('/') ? '' : '')); return P.h ? P.h.map(hx4).join('') : 'z'; };
+  rows.sort((a, b) => key(a[0]) < key(b[0]) ? -1 : 1);
+  const lines = rows.flatMap(r => [r[1], r[2]]);
+  return [`IPv6 Routing Table - default - ${rows.length + 1} entries`, 'Codes: C - Connected, L - Local, S - Static, U - Per-user Static route', '       O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1, OE2 - OSPF ext 2', ...lines, 'L   FF00::/8 [0/0]', '     via Null0, receive'];
+}
+function cmdOut(d, c){
+  const r1 = R1RT[S4.r1rt], r2 = R2RT[S4.r2rt];
+  if (d === 'PC1'){
+    if (c === 'ipconfig') return ['Ethernet adapter Ethernet0:', '', '   Connection-specific DNS Suffix  . :', ...(S4.r1u ? [`   IPv6 Address. . . . . . . . . . . : ${PC1.gua}`] : []), `   Link-local IPv6 Address . . . . . : ${PC1.ll}%11`, `   Default Gateway . . . . . . . . . : ${S4.r1u ? 'fe80::1%11' : ''}`];
+    return pingLines();
+  }
+  if (c === 'run'){
+    const u = d === 'R1' ? S4.r1u : S4.r2u, n = d === 'R1' ? 1 : 2, lan = d === 'R1' ? 1 : 2, r = d === 'R1' ? r1 : r2;
+    return [...(u ? ['ipv6 unicast-routing'] : []), 'interface GigabitEthernet0/0', ` ipv6 address FE80::${n} link-local`, ` ipv6 address 2001:DB8:ACAD:${lan}::1/64`, 'interface GigabitEthernet0/1', ` ipv6 address FE80::${n} link-local`, ` ipv6 address 2001:DB8:ACAD:12::${n}/64`, ...(r.run ? [r.run] : [])];
+  }
+  if (c === 'brief'){
+    const n = d === 'R1' ? 1 : 2, lan = d === 'R1' ? 1 : 2;
+    return ['GigabitEthernet0/0     [up/up]', `    FE80::${n}`, `    2001:DB8:ACAD:${lan}::1`, 'GigabitEthernet0/1     [up/up]', `    FE80::${n}`, `    2001:DB8:ACAD:12::${n}`, 'GigabitEthernet0/2     [administratively down/down]', '    unassigned'];
+  }
+  if (c === 'route') return routeTable(d);
+  if (c === 'nbr'){
+    const head = 'IPv6 Address                              Age Link-layer Addr State Interface';
+    const row = (a, m, st, i) => `${a.padEnd(42)}${'0'.padStart(3)} ${m.padEnd(15)} ${st.padEnd(5)} ${i}`;
+    const s = lastSim; if (!s) return [head, L('（还没 ping 过，邻居表是空的）', '(no ping yet, so the neighbor cache is empty)')];
+    const reach = n => s.path.includes(n);
+    const out = [head];
+    if (d === 'R1' && reach('R1')){
+      out.push(row('FE80::250:79FF:FE66:6801', '0050.7966.6801', 'STALE', 'Gi0/0'), row('2001:DB8:ACAD:1:250:79FF:FE66:6801', '0050.7966.6801', 'REACH', 'Gi0/0'));
+      if (r1.onlink) out.push(row('2001:DB8:ACAD:2:250:79FF:FE66:6802', '-', 'INCMP', 'Gi0/1'));
+      else if (reach('R2')) out.push(row(r1.nh, '00a2.b2c3.0201', 'REACH', 'Gi0/1'));
+    }
+    if (d === 'R2' && reach('R2')){
+      out.push(row('FE80::1', '00a1.b2c3.0101', 'STALE', 'Gi0/1'));
+      if (reach('PC2')) out.push(row('2001:DB8:ACAD:2:250:79FF:FE66:6802', '0050.7966.6802', 'REACH', 'Gi0/0'));
+      if (s.ok && r2.nh && r2.nh !== 'FE80::1') out.push(row(r2.nh, '00a1.b2c3.0101', 'REACH', 'Gi0/1'));
+    }
+    if (out.length === 1) out.push(L('（这台设备这次没收到包）', '(this device saw no packets this time)'));
+    return out;
+  }
+  return [];
+}
+const CMDS = { PC1:[['ipconfig', 'ipconfig'], ['ping', 'ping ' + PC2.gua]], R1:[['run', 'show running-config | section ipv6'], ['brief', 'show ipv6 interface brief'], ['route', 'show ipv6 route'], ['nbr', 'show ipv6 neighbors']], R2:[['run', 'show running-config | section ipv6'], ['brief', 'show ipv6 interface brief'], ['route', 'show ipv6 route'], ['nbr', 'show ipv6 neighbors']] };
+function runCmd(c){
+  const line = CMDS[dev4].find(x => x[0] === c)[1];
+  const prompt = dev4 === 'PC1' ? 'C:\\> ' : dev4 + '# ';
+  const lines = cmdOut(dev4, c);
+  term = (dev4 === 'PC1' && c === 'ping') ? lines.map(l => [l, l.startsWith('C:') ? 'p' : '']) : [[prompt + line, 'p'], ...lines.map(l => [l, ''])];
+  $('term4').innerHTML = term.map(([t, cls]) => `<span class="${cls}">${esc(t)}</span>`).join('\n');
+  if (dev4 === 'PC1' && c === 'ping') startAnim();
+}
+function renderTerm(){
+  $('devs4').innerHTML = ['PC1', 'R1', 'R2'].map(d => `<button class="b ${d === dev4 ? 'sel' : ''}" data-d="${d}">${d}</button>`).join('');
+  $('devs4').querySelectorAll('button').forEach(b => b.onclick = () => { dev4 = b.dataset.d; renderTerm(); $('term4').innerHTML = ''; });
+  $('cmds4').innerHTML = CMDS[dev4].map(([k, t]) => `<button class="b" data-c="${k}">${esc(t.length > 40 ? t.slice(0, 38) + '…' : t)}</button>`).join('');
+  $('cmds4').querySelectorAll('button').forEach(b => b.onclick = () => runCmd(b.dataset.c));
+}
+function renderCfg(){
+  if (fault){ $('cfg4').innerHTML = `<p class="note">${L('故障模式：配置被藏起来了。用左边的终端查：show 命令、ipconfig、ping。', 'Fault mode: the config is hidden. Investigate with the terminal: show commands, ipconfig, ping.')}</p>`; }
+  else {
+    const r1 = R1RT[S4.r1rt];
+    const lines = [S4.r1u ? 'R1(config)# ipv6 unicast-routing' : L('R1(config)# no ipv6 unicast-routing', 'R1(config)# no ipv6 unicast-routing')];
+    if (r1.cmd) lines.push('R1(config)# ' + r1.cmd);
+    let html = esc(lines.join('\n'));
+    if (r1.rej) html += '\n<span class="e">% Interface has to be specified for a link-local nexthop</span>';
+    $('cfg4').innerHTML = `<pre class="cfg">${html}</pre>` + (r1.rej ? `<p class="note">${L('IOS 直接拒绝：FE80::2 在 R1 的<b>每个</b>接口那头都可能存在（链路本地只在一根线上唯一），R1 不知道该从哪个口出去找它。', 'IOS refuses outright: an FE80::2 could exist beyond <b>any</b> of R1\'s interfaces (link-local is unique only per cable), so R1 can\'t know which port to look out of.')}</p>` : '');
+  }
+  const rows = [[L('写法', 'Form'), L('例子', 'Example'), L('结果', 'Result')],
+    [L('下一跳 GUA', 'GUA next hop'), '… 2001:db8:acad:12::2', L('✓ 递归查找：先查怎么去 12::2', '✓ recursive: first look up how to reach 12::2')],
+    [L('出接口 + 链路本地', 'Exit int + link-local'), '… g0/1 fe80::2', L('✓ 推荐写法，不用递归', '✓ recommended, no recursion')],
+    [L('只写链路本地', 'Link-local only'), '… fe80::2', L('✕ IOS 拒绝这条命令', '✕ IOS rejects the command')],
+    [L('只写出接口', 'Exit int only'), '… g0/1', L('点对点链路可以；以太网上对目的地址做 NDP，没人回就失败', 'OK on point-to-point; on Ethernet it runs NDP for the destination and fails if nobody answers')]];
+  $('rt4').innerHTML = rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('');
+}
+function narr4(){
+  const r = sim(); lastSim = null;
+  const el = $('narr4');
+  if (fault && !fault.revealed){ el.className = 'narr amber'; el.innerHTML = L('🎲 有一个地方坏了。先 ping 一下，再用 show 命令找原因，然后在下面选答案。', '🎲 Something is broken. Ping first, then use show commands to find out why, then pick your answer below.'); return; }
+  el.className = 'narr info'; el.innerHTML = L('改上面的配置，然后点 <b>▶ PC1 ping PC2</b>（或在 PC1 终端里 ping）。', 'Change the config above, then click <b>▶ PC1 ping PC2</b> (or ping from the PC1 terminal).');
+}
+function showResult(){
+  const r = lastSim; if (!r) return; const el = $('narr4');
+  el.className = 'narr ' + (r.ok ? 'ok' : 'warn'); el.innerHTML = (r.ok ? '✓ ' : '✕ ') + TX(r.why);
+  if (fault && !fault.revealed) el.innerHTML = r.ok ? '✓ ' + L('居然通了？', 'It worked?') : '✕ ' + L('ping 不通。用 show 命令找原因。', 'The ping fails. Use show commands to find out why.');
+}
+// ---- canvas ----
+const cv4 = $('cv4'), c4 = cv4.getContext('2d');
+const N4 = { PC1:{ x:110, y:120, l:'PC1', s:['LAN1 · EUI-64', 'LAN1 · EUI-64'] }, R1:{ x:400, y:120, l:'R1', s:['G0/0 ::1 · G0/1 ::1', 'G0/0 ::1 · G0/1 ::1'] }, R2:{ x:700, y:120, l:'R2', s:['G0/1 ::2 · G0/0 ::1', 'G0/1 ::2 · G0/0 ::1'] }, PC2:{ x:990, y:120, l:'PC2', s:['LAN2 · EUI-64', 'LAN2 · EUI-64'] } };
+function startAnim(){ anim = { t:0, path:lastSim.path, ok:lastSim.ok }; }
+function draw4(){
+  const W = 1100, H = 250, cw = cv4.clientWidth || 800, dpr = window.devicePixelRatio || 1, sc = cw / W, need = Math.round(cw * dpr);
+  if (cv4.width !== need){ cv4.width = need; cv4.height = Math.round(H * sc * dpr); cv4.style.height = H * sc + 'px'; }
+  c4.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0); c4.fillStyle = '#F6F6F4'; c4.fillRect(0, 0, W, H); c4.textBaseline = 'middle';
+  const links = [['PC1', 'R1', 'LAN1 2001:db8:acad:1::/64', 'fe80::1 = ' + L('网关', 'gateway')], ['R1', 'R2', '2001:db8:acad:12::/64', 'fe80::1 ⇄ fe80::2'], ['R2', 'PC2', 'LAN2 2001:db8:acad:2::/64', 'fe80::2 = ' + L('网关', 'gateway')]];
+  links.forEach(([a, b, t1, t2]) => { const A = N4[a], B = N4[b]; c4.strokeStyle = '#141414'; c4.lineWidth = 2; c4.beginPath(); c4.moveTo(A.x, A.y); c4.lineTo(B.x, B.y); c4.stroke();
+    c4.fillStyle = '#141414'; c4.textAlign = 'center'; c4.font = '600 13px "JetBrains Mono", monospace'; c4.fillText(t1, (A.x + B.x) / 2, A.y - 40); c4.fillStyle = '#5C5C5C'; c4.font = '500 12px "JetBrains Mono", monospace'; c4.fillText(t2, (A.x + B.x) / 2, A.y - 22); });
+  const st = { R1:S4.r1u, R2:S4.r2u };
+  Object.entries(N4).forEach(([id, n]) => {
+    const isR = id[0] === 'R', w = 130, h = 50, hide = fault && !fault.revealed;
+    c4.fillStyle = isR ? '#141414' : '#fff'; c4.strokeStyle = '#141414'; c4.lineWidth = 2;
+    if (isR){ c4.beginPath(); c4.arc(n.x, n.y, 30, 0, Math.PI * 2); c4.fill(); c4.fillStyle = '#fff'; c4.font = '800 16px "Inter Tight", sans-serif'; c4.textAlign = 'center'; c4.fillText(n.l, n.x, n.y); }
+    else { c4.fillRect(n.x - w / 2, n.y - h / 2, w, h); c4.strokeRect(n.x - w / 2, n.y - h / 2, w, h); c4.fillStyle = '#141414'; c4.font = '800 16px "Inter Tight", sans-serif'; c4.textAlign = 'center'; c4.fillText(n.l, n.x, n.y); }
+    c4.fillStyle = '#5C5C5C'; c4.font = '500 12px "JetBrains Mono", monospace'; c4.fillText(TX(n.s), n.x, n.y + 48);
+    if (isR && !hide){ c4.fillStyle = st[id] ? '#0B7A3E' : '#B42318'; c4.font = '600 12px "JetBrains Mono", monospace'; c4.fillText(st[id] ? 'unicast-routing ✓' : 'unicast-routing ✕', n.x, n.y + 66); }
+  });
+  if (anim){
+    const seg = .55, p = anim.path, total = Math.max(1, p.length - 1) * seg; anim.t += 1 / 60;
+    const k = Math.min(anim.t, total) / seg, i = Math.min(p.length - 2, Math.floor(k)), f = p.length > 1 ? k - i : 0;
+    if (p.length > 1 && anim.t < total + 1.2){
+      const A = N4[p[i].replace('b', '')], B = N4[p[i + 1].replace('b', '')];
+      const back = p.indexOf('PC2') !== -1 && i >= p.indexOf('PC2') || (p.length === 3 && i === 1);
+      const off = back ? 18 : -10, x = A.x + (B.x - A.x) * Math.min(1, f), y = A.y + off;
+      c4.fillStyle = back ? '#0B7A3E' : '#C8321C'; c4.fillRect(x - 26, y - 9, 52, 18); c4.fillStyle = '#fff'; c4.font = '700 11px "JetBrains Mono", monospace'; c4.textAlign = 'center';
+      c4.fillText(p.length === 3 && i === 1 ? 'ICMPv6' : back ? 'REPLY' : 'ECHO', x, y + 1);
+    }
+    if (anim.t >= total && !anim.ok){
+      const at = lastSim.at.replace('b', ''), n = N4[at]; c4.strokeStyle = '#B42318'; c4.lineWidth = 5;
+      const ox = lastSim.at === 'R2b' ? 0 : lastSim.at === 'PC1' ? 0 : 0;
+      c4.beginPath(); c4.moveTo(n.x - 18 + ox, n.y - 88); c4.lineTo(n.x + 18 + ox, n.y - 60); c4.moveTo(n.x + 18 + ox, n.y - 88); c4.lineTo(n.x - 18 + ox, n.y - 60); c4.stroke();
+    }
+    if (anim.t >= total + .1 && !anim.shown){ anim.shown = true; showResult(); }
+  }
+}
+function loop(){ if ($('p4').classList.contains('on')) draw4(); requestAnimationFrame(loop); }
+['r1u', 'r2u', 'r1rt', 'r2rt'].forEach(id => $(id).onchange = () => { const v = $(id).value; S4[id] = id.endsWith('u') ? v === '1' : v; lastSim = null; anim = null; renderCfg(); narr4(); if (dev4 !== 'PC1') $('term4').innerHTML = ''; });
+$('ping4').onclick = () => { dev4 = 'PC1'; renderTerm(); runCmd('ping'); };
+const FAULTS = [
+  { s:{ r1u:false }, a:'a', zh:'R1 没开 ipv6 unicast-routing：不发 RA，PC1 只有 FE80 地址、没有网关。ipconfig 一眼就能看出来。', en:'R1 lacks ipv6 unicast-routing: no RAs, so PC1 has only an FE80 address and no gateway. ipconfig shows it at a glance.' },
+  { s:{ r2u:false }, a:'b', zh:'R2 没开 ipv6 unicast-routing：包到了 R2 就被丢掉。show running-config 第一行就少了它。', en:'R2 lacks ipv6 unicast-routing: packets die at R2. The first line of its running-config is missing.' },
+  { s:{ r1rt:'typo' }, a:'c', zh:'R1 的静态路由前缀写成了 acad:3::/64。show ipv6 route 里根本没有 acad:2，PC1 收到 R1 发回的"Destination net unreachable"。', en:'R1\'s static route says acad:3::/64. show ipv6 route has no acad:2 at all, and PC1 gets "Destination net unreachable" from R1.' },
+  { s:{ r1rt:'ll' }, a:'c', zh:'有人敲了只带链路本地下一跳的路由，IOS 拒绝了，所以 R1 根本没有去 LAN2 的路由。running-config 里看不到任何 ipv6 route。', en:'Someone typed a route with only a link-local next hop; IOS rejected it, so R1 has no route to LAN2. No ipv6 route in the running-config.' },
+  { s:{ r1rt:'int' }, a:'d', zh:'R1 的路由只写了出接口 G0/1。show ipv6 neighbors 里 PC2 的地址挂在 Gi0/1 上，状态 INCMP：R1 在错的线上找 PC2。', en:'R1\'s route has only exit interface G0/1. show ipv6 neighbors lists PC2\'s address on Gi0/1 as INCMP: R1 is looking for PC2 on the wrong cable.' },
+  { s:{ r2rt:'none' }, a:'e', zh:'R2 没有回程路由。去程其实到了（R2 的邻居表里有 PC2），只是 Echo Reply 回不来。', en:'R2 has no return route. The request actually arrives (PC2 is in R2\'s neighbor cache); only the Echo Reply can\'t get back.' },
+];
+const FOPTS = { a:['R1 没开 ipv6 unicast-routing', 'R1 lacks ipv6 unicast-routing'], b:['R2 没开 ipv6 unicast-routing', 'R2 lacks ipv6 unicast-routing'], c:['R1 没有去 2001:db8:acad:2::/64 的有效路由', 'R1 has no valid route to 2001:db8:acad:2::/64'], d:['R1 的路由只写了出接口，在错的线上做 NDP', 'R1\'s route has only an exit interface, so NDP runs on the wrong cable'], e:['R2 没有回 LAN1 的路由', 'R2 has no route back to LAN1'] };
+function startFault(){
+  fault = { ...pick(FAULTS), revealed:false }; S4 = { r1u:true, r2u:true, r1rt:'intll', r2rt:'def', ...fault.s };
+  fillSelects(); ['r1u', 'r2u', 'r1rt', 'r2rt'].forEach(id => $(id).disabled = true); lastSim = null; anim = null;
+  $('fault4').classList.add('sel'); renderCfg(); narr4(); dev4 = 'PC1'; renderTerm(); $('term4').innerHTML = '';
+  renderFq();
+}
+function renderFq(){
+  const el = $('fq4'); if (!fault){ el.classList.add('hide'); return; } el.classList.remove('hide');
+  el.innerHTML = `<h3>${L('你的诊断：哪里坏了？', 'Your diagnosis: what\'s broken?')}</h3><div class="opts">${Object.entries(FOPTS).map(([k, v]) => `<button class="opt b" data-k="${k}">${esc(TX(v))}</button>`).join('')}</div><div id="fqw"></div>`;
+  el.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (fault.revealed) return; fault.revealed = true; const ok = b.dataset.k === fault.a;
+    b.classList.add(ok ? 'right' : 'wrong'); if (!ok) el.querySelector(`[data-k="${fault.a}"]`).classList.add('right');
+    $('fqw').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> ${esc(L(fault.zh, fault.en))}</div><div class="row"><button class="b go" id="fixit">${L('修好它，回到正常', 'Fix it and go back to normal')}</button><button class="b" id="again">🎲 ${L('再来一个故障', 'Another fault')}</button></div>`;
+    ['r1u', 'r2u', 'r1rt', 'r2rt'].forEach(id => $(id).disabled = false); renderCfg(); narr4();
+    $('fixit').onclick = () => { fault = null; S4 = { r1u:true, r2u:true, r1rt:'intll', r2rt:'def' }; fillSelects(); $('fault4').classList.remove('sel'); renderCfg(); narr4(); renderFq(); };
+    $('again').onclick = startFault;
+  });
+}
+$('fault4').onclick = startFault;
+
+// ================= final quiz =================
+const QZ = [
+  { q:['按 RFC 5952，<code>2001:0db8:0000:0000:0001:0000:0000:0001</code> 的标准最短写法是？','Per RFC 5952, the standard shortest form of <code>2001:0db8:0000:0000:0001:0000:0000:0001</code> is?'], o:['2001:db8::1:0:0:1', '2001:db8:0:0:1::1', '2001:db8::1::1', '2001:db8::1:1'], a:0,
+    w:['两串 0 都是 2 组一样长，规则是换<b>第一串</b>。B 合法但不是标准写法；C 用了两次 ::，不合法；D 少了两组 0，是另一个地址。','Both zero runs are 2 groups long; the rule is to replace the <b>first</b>. B is valid but not standard; C uses :: twice (invalid); D drops two zero groups, a different address.'] },
+  { q:['<code>FD12:3456:789A:1::10</code> 是哪一类地址？','What type is <code>FD12:3456:789A:1::10</code>?'], o:[['唯一本地 ULA','Unique local (ULA)'], ['全球单播 GUA','Global unicast (GUA)'], ['链路本地','Link-local'], ['组播','Multicast']], a:0,
+    w:['FC00::/7，实际都用 FD 开头。相当于 IPv4 的私网地址，只在组织内部路由。','FC00::/7, in practice always FD. Like IPv4 private space, routed only inside the organisation.'] },
+  { q:['MAC <code>0050.7966.6801</code> 用修改版 EUI-64 得到的接口 ID 是？','What interface ID does modified EUI-64 make from MAC <code>0050.7966.6801</code>?'], o:['0250:79FF:FE66:6801', '0050:79FF:FE66:6801', '0250:7966:FFFE:6801', '0052:79FF:FE66:6801'], a:0,
+    w:['劈开 → 中间插 FFFE → 第一个字节 00 的第 7 位翻成 1，变 02。B 忘了翻位；C 插错位置；D 翻错了位。','Split → insert FFFE in the middle → flip bit 7 of the first byte 00, giving 02. B forgot the flip; C put FFFE in the wrong place; D flipped the wrong bit.'] },
+  { q:['<code>2001:db8:acad:1::1a2b:3c4d</code> 的 solicited-node 组播地址是？','What is the solicited-node multicast address of <code>2001:db8:acad:1::1a2b:3c4d</code>?'], o:['FF02::1:FF2B:3C4D', 'FF02::1:FF1A:2B3C', 'FF02::1:1A2B:3C4D', 'FF02::2'], a:0,
+    w:['FF02::1:FF 后面接地址的<b>最后 24 位</b>（2b:3c4d）。FF02::2 是所有路由器。','FF02::1:FF followed by the address\'s <b>last 24 bits</b> (2b:3c4d). FF02::2 is all routers.'] },
+  { q:['R1 上敲 <code>ipv6 route 2001:db8:2::/64 fe80::2</code>，IOS 报错。为什么？','On R1, <code>ipv6 route 2001:db8:2::/64 fe80::2</code> gives an error. Why?'], o:[['链路本地地址只在一根线上唯一，R1 不知道该从哪个接口找 FE80::2','Link-local is unique only per cable, so R1 can\'t tell which interface FE80::2 is on'], ['静态路由的下一跳不能是 IPv6 地址','Static route next hops can\'t be IPv6 addresses'], ['FE80::2 不是合法地址','FE80::2 isn\'t a valid address'], ['必须先敲 ipv6 unicast-routing','You must enter ipv6 unicast-routing first']], a:0,
+    w:['正确写法是 <code>ipv6 route 2001:db8:2::/64 g0/1 fe80::2</code>：出接口 + 链路本地下一跳。','The right form is <code>ipv6 route 2001:db8:2::/64 g0/1 fe80::2</code>: exit interface + link-local next hop.'] },
+  { q:['R1 的 G0/0 配了 <code>2001:db8:acad:1::1/64</code>，但 LAN 上的 PC 只有 FE80 地址、没有默认网关。最可能漏了什么？','R1 G0/0 has <code>2001:db8:acad:1::1/64</code>, but PCs on the LAN only have FE80 addresses and no gateway. What\'s most likely missing?'], o:[['全局 ipv6 unicast-routing','Global ipv6 unicast-routing'], ['接口下 ipv6 enable','ipv6 enable on the interface'], ['一条默认路由 ::/0','A default route ::/0'], ['DHCPv6 服务器','A DHCPv6 server']], a:0,
+    w:['没有 <code>ipv6 unicast-routing</code>，路由器不发 RA，SLAAC 的 PC 拿不到前缀也拿不到网关。ipv6 enable 不需要：配了 GUA 就自动有链路本地。','Without <code>ipv6 unicast-routing</code> the router sends no RAs, so SLAAC PCs get neither prefix nor gateway. ipv6 enable isn\'t needed: a GUA automatically brings a link-local.'] },
+  { q:['IPv6 里<b>没有</b>下面哪种地址？','Which address type does IPv6 <b>not</b> have?'], o:[['广播','Broadcast'], ['任播','Anycast'], ['组播','Multicast'], ['链路本地','Link-local']], a:0,
+    w:['IPv6 没有广播。需要"发给所有人"时用 FF02::1（所有节点组播）。','IPv6 has no broadcast. For "everyone", it uses FF02::1 (all-nodes multicast).'] },
+  { q:['<code>2001:db8:acad:4b7:1234::9/64</code> 所在的网络前缀是？','What network prefix does <code>2001:db8:acad:4b7:1234::9/64</code> belong to?'], o:['2001:db8:acad:4b7::/64', '2001:db8:acad::/64', '2001:db8:acad:4b7:1234::/64', '2001:db8::/64'], a:0,
+    w:['/64 = 前 4 组是网络，后 4 组清 0。','/64 = the first 4 groups are the network; zero the last 4.'] },
+  { q:['RA 里 M = 0、O = 1，PC 会怎么做？','An RA has M = 0 and O = 1. What does the PC do?'], o:[['用 SLAAC 造地址，再找无状态 DHCPv6 要 DNS 等其他信息','Build its address with SLAAC, then ask stateless DHCPv6 for DNS and other info'], ['地址和 DNS 都向 DHCPv6 服务器要','Get both address and DNS from a DHCPv6 server'], ['只用 SLAAC，什么都不问 DHCPv6','SLAAC only, ask DHCPv6 nothing'], ['不配 IPv6 地址','Configure no IPv6 address']], a:0,
+    w:['M（Managed）= 地址找 DHCPv6（有状态）；O（Other）= 其他信息找 DHCPv6（无状态）。不管哪种，<b>默认网关都来自 RA</b>。','M (Managed) = address from DHCPv6 (stateful); O (Other) = other info from DHCPv6 (stateless). Either way, <b>the default gateway comes from the RA</b>.'] },
+  { q:['IPv6 默认静态路由的正确写法是？','Which is the correct IPv6 default static route?'], o:['ipv6 route ::/0 2001:db8:12::2', 'ipv6 route ::/128 2001:db8:12::2', 'ipv6 route 0::0 0::0 2001:db8:12::2', 'ip route ::/0 2001:db8:12::2'], a:0,
+    w:['::/0 匹配所有地址。::/128 只匹配"未指定地址"这一个；IPv6 不写掩码，写 /长度；命令是 ipv6 route 不是 ip route。','::/0 matches everything. ::/128 matches only the unspecified address; IPv6 uses /length, not masks; the command is ipv6 route, not ip route.'] },
+];
+let qi = 0, qs = { r:0, n:0 }, qAns = false, qOrd = [];
+function renderQuiz(){
+  const Q = QZ[qi];
+  if (!qOrd.length) qOrd = shuffle(Q.o.map((_, i) => i));
+  $('quiz').innerHTML = `<div class="q">${qi + 1}. ${TX(Q.q)}</div><div class="opts">${qOrd.map(i => `<button class="opt b" data-i="${i}">${esc(TX(Q.o[i]))}</button>`).join('')}</div><div id="qw"></div>`;
+  $('quiz').querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (qAns) return; qAns = true; const ok = +b.dataset.i === Q.a; qs.n++; if (ok) qs.r++;
+    b.classList.add(ok ? 'right' : 'wrong'); if (!ok) $('quiz').querySelector(`[data-i="${Q.a}"]`).classList.add('right');
+    $('qw').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> ${TX(Q.w)}</div>`;
+    renderQBtn();
+  });
+  renderQBtn();
+}
+function renderQBtn(){
+  $('qsc').textContent = qs.n ? `${qs.r} / ${qs.n}` : '';
+  $('qnext').textContent = qi === QZ.length - 1 && qAns ? L(`做完了：${qs.r} / ${QZ.length}。再来一遍`, `Done: ${qs.r} / ${QZ.length}. Start over`) : L('下一题 →', 'Next →');
+  $('qnext').disabled = !qAns;
+}
+$('qnext').onclick = () => { if (qi === QZ.length - 1){ qi = 0; qs = { r:0, n:0 }; } else qi++; qAns = false; qOrd = []; renderQuiz(); };
+
+// ================= tabs & lang =================
+document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs .tab').forEach(x => x.classList.toggle('sel', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
+  if (b.dataset.p === 'p3') draw3();
+  try { history.replaceState(null, '', '#' + b.dataset.p); } catch(e){}
+});
+window.addEventListener('resize', () => draw3());
+newQ1(); newQ2(); newQ3(); fillSelects(); renderTerm();
+initLang(() => {
+  render1(); render2(); renderStatic3(); renderTb3(); draw3(); fillSelects(); renderTerm(); renderCfg(); narr4(); renderFq(); renderQuiz();
+  if (q1) { const k = $('fb1').innerHTML; if (!k) newQ1(); }
+  document.title = L('IPv6 地址实验室 · CCNA 互动实验室', 'IPv6 Addressing Lab · CCNA Interactive Lab');
+});
+const h0 = (location.hash || '').slice(1); if (['p1', 'p2', 'p3', 'p4'].includes(h0)) document.querySelector(`#tabs .tab[data-p="${h0}"]`).click();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
