@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WPA / 802.1X // SLOW-MO · 无线安全慢镜头</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#05060f;--line:#1c2246;--ink:#d7e3ff;--muted:#7a86b8;--cyan:#00f0ff;--mag:#ff2bd6;--yel:#ffe600;--lime:#39ff14;--orange:#ff8a00;--red:#ff3860;--blue:#3d7bff;
+    --mono:"Share Tech Mono",ui-monospace,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;--disp:"Orbitron","Share Tech Mono","PingFang SC","Microsoft YaHei",sans-serif}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--mono);line-height:1.55;min-height:100vh;overflow-x:clip;
+    background-image:radial-gradient(ellipse at 50% -10%,rgba(255,43,214,.12),transparent 55%),radial-gradient(ellipse at 100% 100%,rgba(0,240,255,.1),transparent 50%)}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);z-index:9}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--cyan);text-decoration:none} .topbar a:hover{text-shadow:0 0 8px var(--cyan)}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--cyan);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+  .lang button{border:none;background:transparent;padding:5px 14px;cursor:pointer;font:13px var(--mono);color:var(--cyan)}
+  .lang button.sel{background:var(--cyan);color:#000}
+  h1{font-family:var(--disp);font-weight:900;font-size:clamp(24px,4vw,40px);margin:16px 0 4px;letter-spacing:2px;color:#fff;
+     text-shadow:0 0 6px var(--mag),0 0 18px var(--mag),2px 0 0 var(--cyan),-2px 0 0 var(--mag)}
+  h1 .glitch{display:inline-block;animation:glitch 3.3s infinite steps(1)}
+  @keyframes glitch{0%,91%,100%{transform:none}92%{transform:translateX(3px) skewX(8deg)}94%{transform:translateX(-3px)}96%{transform:translateX(1px) skewX(-6deg)}}
+  .sub{color:var(--muted);margin:0 0 16px;max-width:940px;font-size:14.5px}
+  .sub b{color:var(--mag);font-weight:400}
+  .panel{background:linear-gradient(180deg,rgba(17,21,48,.92),rgba(8,10,26,.92));border:1px solid var(--line);position:relative;padding:12px 14px;
+    clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+  .panel::before{content:"";position:absolute;left:0;top:0;width:60px;height:2px;background:var(--mag);box-shadow:0 0 10px var(--mag)}
+  .ptitle{font-family:var(--disp);font-size:12px;letter-spacing:3px;color:var(--mag);margin-bottom:8px;text-transform:uppercase}
+  .ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{font:600 13px var(--disp);letter-spacing:.5px;padding:8px 12px;border:1px solid var(--line);background:#0a0d22;color:var(--muted);cursor:pointer;
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+  .tab:hover{color:#fff}
+  .tab.sel{color:#000;background:var(--mag);border-color:var(--mag);box-shadow:0 0 18px rgba(255,43,214,.5)}
+  .btn{font:15px var(--mono);padding:7px 13px;border:1px solid var(--cyan);background:transparent;color:var(--cyan);cursor:pointer}
+  .btn:hover{background:rgba(0,240,255,.12);box-shadow:0 0 12px rgba(0,240,255,.4)}
+  .btn.play{background:var(--cyan);color:#000;font-weight:700;min-width:110px}
+  .btn.sel{background:var(--mag);border-color:var(--mag);color:#fff}
+  .stepno{font-family:var(--disp);font-size:14px;color:var(--yel);letter-spacing:2px;text-shadow:0 0 8px rgba(255,230,0,.6)}
+  .scrub{display:flex;gap:3px;flex:1 1 220px;min-width:180px}
+  .scrub i{flex:1;height:10px;background:#1a1f42;cursor:pointer}
+  .scrub i.done{background:var(--cyan);box-shadow:0 0 6px var(--cyan)} .scrub i.cur{background:var(--yel);box-shadow:0 0 10px var(--yel)} .scrub i:hover{background:var(--mag)}
+  .narr{font-size:17px;min-height:64px;padding:12px 16px;margin-bottom:12px;border-left:3px solid var(--mag);background:linear-gradient(90deg,rgba(255,43,214,.09),transparent 70%);color:#fff}
+  .narr b{color:var(--yel);font-weight:400}
+  .narr code,.why code{color:var(--lime)}
+  .narr .cursor{display:inline-block;width:9px;height:18px;background:var(--mag);vertical-align:-3px;margin-left:3px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  canvas{width:100%;display:block;background:#04050d}
+  .grid3{display:grid;grid-template-columns:1.25fr 1fr .95fr;gap:12px;margin-top:12px}
+  @media (max-width:1000px){.grid3{grid-template-columns:minmax(0,1fr)}}
+  .grid3>*{min-width:0}
+  .layer{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;padding:7px 8px;margin-bottom:6px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:13px}
+  .layer .tag{font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:1px;display:flex;align-items:center}
+  .layer .f{display:flex;flex-wrap:wrap;gap:3px 14px;min-width:0}
+  .layer .f span{color:var(--muted);word-break:break-all} .layer .f span b{color:#fff;font-weight:400}
+  .layer .f span.chg b{color:#000;background:var(--yel);padding:0 4px;box-shadow:0 0 10px rgba(255,230,0,.6)}
+  .lt-l2{border-left:3px solid var(--cyan)} .lt-l2 .tag{color:var(--cyan)}
+  .lt-hd{border-left:3px solid var(--blue)} .lt-hd .tag{color:var(--blue)}
+  .lt-ic{border-left:3px solid var(--lime)} .lt-ic .tag{color:var(--lime)}
+  .lt-ud{border-left:3px solid var(--orange)} .lt-ud .tag{color:var(--orange)}
+  .empty{color:var(--muted);font-size:13px}
+  .dev{font-family:var(--disp);font-size:13px;color:#fff;margin-bottom:4px}
+  table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.tb th{color:var(--muted);text-align:left;font-weight:400;border-bottom:1px solid var(--line);padding:3px 4px}
+  table.tb td{padding:3px 4px;border-bottom:1px dashed #151a38;white-space:nowrap}
+  table.tb tr.hit td{color:#000;background:var(--yel)}
+  .tbwrap{overflow-x:auto}
+  .why{font-size:13px;color:#c3cdf0;margin-top:6px}
+  .why b{color:var(--yel);font-weight:400}
+  .bd h4{font-family:var(--disp);font-size:11px;letter-spacing:2px;color:var(--cyan);margin:8px 0 3px;font-weight:700}
+  .bd h4:first-child{margin-top:0}
+  .bd .ad{font-size:12.5px;display:flex;justify-content:space-between;gap:8px;padding:2px 4px;border-bottom:1px dashed #151a38}
+  .bd .ad span:first-child{word-break:break-all}
+  .bd .ad.chg{background:rgba(255,230,0,.16)}
+  .st{font-size:11px;padding:0 5px;white-space:nowrap;align-self:center}
+  .st-TENT{color:#000;background:var(--yel)} .st-PREF,.st-REACH{color:#000;background:var(--lime)} .st-DUP{color:#fff;background:var(--red)} .st-INCMP{color:#000;background:var(--orange)} .st-STALE{color:#000;background:#8fa0d8} .st-GW{color:#000;background:var(--cyan)}
+  .alarm{margin-top:10px;border:1px solid var(--red);padding:8px;font-size:12.5px;background:rgba(255,56,96,.06)}
+  .alarm .h{font-family:var(--disp);font-size:11px;letter-spacing:2px;color:var(--red);margin-bottom:4px}
+  .alarm div{color:#ffc2cf}
+  .ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+  @media (max-width:900px){.ideas{grid-template-columns:minmax(0,1fr)}}
+  .ideas h3{font-family:var(--disp);font-size:14px;letter-spacing:1px;margin:0 0 8px}
+  .ideas p{font-size:14px;margin:6px 0;color:#c3cdf0}
+  .ideas b{color:#fff;font-weight:400;border-bottom:1px solid var(--mag)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--muted);margin-top:6px}
+  .legend i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:5px}
+  .lt-ek{border-left:3px solid var(--yel)} .lt-ek .tag{color:var(--yel)}
+  .lt-sae{border-left:3px solid var(--mag)} .lt-sae .tag{color:var(--mag)}
+  .lt-eap{border-left:3px solid var(--orange)} .lt-eap .tag{color:var(--orange)}
+  .lt-rad{border-left:3px solid var(--blue)} .lt-rad .tag{color:var(--blue)}
+  .lt-enc{border-left:3px solid var(--lime)} .lt-enc .tag{color:var(--lime)}
+  .lt-bad{border-left:3px solid var(--red)} .lt-bad .tag{color:var(--red)}
+  .st-HAVE{color:#000;background:var(--lime)} .st-SEC{color:#000;background:var(--cyan)} .st-CAP{color:#fff;background:var(--red)} .st-OPEN{color:#000;background:var(--lime)} .st-SHUT{color:#000;background:var(--orange)} .st-WARN{color:#000;background:var(--yel)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← CCNA 互动实验室</span><span class="en">← CCNA Interactive Lab</span></a>
+      <a href="wireless-security.html"><span class="zh">回到无线安全实验室</span><span class="en">Back to the Wireless Security Lab</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="glitch">WPA</span> / <span class="glitch">802.1X</span> // SLOW-MO</h1>
+  <p class="sub"><span class="zh">Wi-Fi 的每一个包都在空中，<b>攻击者 Eve 全都收得到</b>。这一页一帧一帧看：四次握手怎么在<b>不传密码</b>的情况下让双方算出同一把钥匙；Eve 拿着录下来的握手怎么<b>离线猜密码</b>；WPA3 的 SAE 为什么让这招失效；802.1X 里 AP 和 WLC 怎么当"传话的保安"；以及伪造 Deauth 和 PMF 的较量。左下拆包（黄色 = 和上一个包比变了），中间看设备在想什么，右下是每个人手里的<b>钥匙串</b>和 Eve 的笔记本。</span><span class="en">Every Wi-Fi packet is in the air, and <b>the attacker Eve receives all of them</b>. Frame by frame: how the 4-way handshake gives both sides the same key <b>without sending the password</b>; how Eve uses a recorded handshake to <b>guess the password offline</b>; why WPA3's SAE defeats that; how the AP and WLC act as the "relaying guard" in 802.1X; and the duel between forged Deauths and PMF. Bottom left takes each frame apart (yellow = changed since the last one), the middle shows what the device is thinking, and bottom right is everyone's <b>key ring</b> plus Eve's notebook.</span></p>
+
+  <div class="panel ctrl">
+    <div class="tabs" id="tabs"></div>
+    <div style="display:flex;gap:6px;align-items:center"><button class="btn" id="prev">⏮</button><button class="btn play" id="play"></button><button class="btn" id="next">⏭</button></div>
+    <div style="display:flex;gap:4px"><button class="btn sp" data-s="0.5">0.5×</button><button class="btn sp sel" data-s="1">1×</button><button class="btn sp" data-s="2">2×</button></div>
+    <span class="stepno" id="stepno"></span>
+    <div class="scrub" id="scrub"></div>
+  </div>
+
+  <div class="narr" id="narr"></div>
+  <div class="panel" style="padding:6px"><canvas id="cv"></canvas>
+    <div class="legend" id="legend"></div></div>
+
+  <div class="grid3">
+    <div class="panel"><div class="ptitle">// Frame Inspector</div><div id="insp"></div></div>
+    <div class="panel"><div class="ptitle">// Device Brain</div><div id="brain"></div></div>
+    <div class="panel"><div class="ptitle">// Key Ring &amp; Eve's Notebook</div><div id="board" class="bd"></div></div>
+  </div>
+
+  <div class="ideas">
+    <div class="panel"><h3 style="color:var(--yel)"><span class="zh">四次握手证明的是"你也有 PMK"</span><span class="en">The handshake proves "you have the PMK too"</span></h3>
+      <p class="zh">双方各出一个随机数（ANonce / SNonce），和 PMK、两个 MAC 一起算出 <b>PTK</b>。M2 带一个用 PTK 算的 <b>MIC</b>：AP 自己也能算，对得上就说明对方有同一个 PMK。<b>PMK 和密码从头到尾都没上过空中</b>。</p>
+      <p class="en">Each side contributes a random number (ANonce / SNonce), which with the PMK and both MACs yields the <b>PTK</b>. M2 carries a <b>MIC</b> computed from the PTK; the AP computes it too, and a match proves the client has the same PMK. <b>Neither the PMK nor the password ever goes on the air</b>.</p></div>
+    <div class="panel"><h3 style="color:var(--red)"><span class="zh">可 MIC 本身就是一道"验算题"</span><span class="en">But the MIC itself is a checkable answer</span></h3>
+      <p class="zh">Eve 录下了 ANonce、SNonce、两个 MAC 和 MIC。她每猜一个密码，就能自己算一遍 MIC 去对答案，<b>完全离线</b>，AP 毫不知情。所以 WPA2-PSK 的安全 = 密码的强度。SAE 握手里没有这种可以拿回家验算的东西。</p>
+      <p class="en">Eve recorded the ANonce, SNonce, both MACs and the MIC. For each password guess she recomputes the MIC and compares, <b>entirely offline</b>, unseen by the AP. So WPA2-PSK security equals passphrase strength. An SAE exchange holds nothing she can take home to check.</p></div>
+    <div class="panel"><h3 style="color:var(--cyan)"><span class="zh">802.1X：保安只传话</span><span class="en">802.1X: the guard only relays</span></h3>
+      <p class="zh">客户端 ↔ AP 是 <b>EAPOL</b>，WLC ↔ RADIUS 是 <b>RADIUS（UDP 1812）</b>，中间的 EAP 内容 WLC 看不懂也不判断。认证前<b>受控端口</b>关着，只放 EAP。RADIUS 说 Accept 时顺便把这个人专属的 PMK 材料交给 WLC，然后照样走一遍四次握手。</p>
+      <p class="en">Client ↔ AP is <b>EAPOL</b>, WLC ↔ RADIUS is <b>RADIUS (UDP 1812)</b>; the WLC neither reads nor judges the EAP inside. Before authentication the <b>controlled port</b> is shut to everything but EAP. RADIUS's Accept hands the WLC this person's own PMK material, then the usual 4-way handshake runs.</p></div>
+  </div>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const COL = { cyan:'#00f0ff', mag:'#ff2bd6', yel:'#ffe600', lime:'#39ff14', orange:'#ff8a00', red:'#ff3860', blue:'#3d7bff' };
+const KCOL = { ASSOC:COL.cyan, EAPOL:COL.yel, DATA:COL.lime, SAE:COL.mag, EAP:COL.orange, RAD:COL.blue, DEAUTH:COL.red, SAQ:COL.cyan };
+const W = 1100, H = 400;
+const ICON = { cl:'▣', ap:'◉', wlc:'▤', rad:'⛨', eve:'☠' };
+
+// ---------- addresses / values ----------
+const CM = 'a4:5e:60:11:22:33', AM = '00:3a:9a:44:55:66', EM = 'de:ad:be:ef:00:01';
+const AN = '3e8a…c41f', SN = 'b7d2…09ae', MIC2 = '9c1f…7e05', MIC3 = '51aa…e2c9', MIC4 = '0d47…b3f8';
+const wl = (type, a1, a2, a3, prot = '0') => ['802.11', 'l2', [['Type', type], ['Addr1 (RA)', a1], ['Addr2 (TA)', a2], ['Addr3 (BSSID)', a3], ['Protected', prot]]];
+const llc = () => ['LLC/SNAP', 'hd', [['EtherType', '0x888E (EAPOL)']]];
+const ek = f => ['EAPOL-Key', 'ek', f];
+const eth = (s, d, ports) => [['IP / UDP', 'hd', [['SRC', s], ['DST', d], ['Ports', ports]]]];
+const K = (dev, k, v, st) => ({ dev, k, v, st });
+const addK = (st, ...ks) => ks.forEach(x => { st.keys = st.keys.filter(y => !(y.dev === x.dev && y.k === x.k)); st.keys.push(x); });
+
+function scenarios(){
+  const S = {};
+  const base = { CL:{ x:150, y:200, t:'cl', l:'Alice', s:CM }, AP:{ x:880, y:200, t:'ap', l:'AP · Staff', s:'BSSID ' + AM }, EVE:{ x:515, y:340, t:'eve', l:'EVE', s:L('只收不发的嗅探器', 'passive sniffer') } };
+  const air = [['CL', 'AP', '', '', 'air']];
+  const m = (n, f) => ({ k:'EAPOL', lab:n, L:[wl('Data (QoS)', ...f.addr, '0'), llc(), ek(f.ek)] });
+
+  // ---------- ① WPA2-PSK 4-way ----------
+  const fM1 = m('M1', { addr:[CM, AM, AM], ek:[['Key Info', 'Pairwise, ACK'], ['Replay Ctr', '1'], ['Nonce', 'ANonce ' + AN], ['MIC', L('（无，还没有 PTK）', '(none: no PTK yet)')], ['Key Data', '—']] });
+  const fM2 = m('M2', { addr:[AM, CM, AM], ek:[['Key Info', 'Pairwise, MIC'], ['Replay Ctr', '1'], ['Nonce', 'SNonce ' + SN], ['MIC', MIC2], ['Key Data', 'RSN IE']] });
+  const fM3 = m('M3', { addr:[CM, AM, AM], ek:[['Key Info', 'Pairwise, ACK, MIC, Install, Secure, Encr'], ['Replay Ctr', '2'], ['Nonce', 'ANonce ' + AN], ['MIC', MIC3], ['Key Data', L('GTK（已用 KEK 加密）', 'GTK (wrapped with KEK)')]] });
+  const fM4 = m('M4', { addr:[AM, CM, AM], ek:[['Key Info', 'Pairwise, MIC, Secure'], ['Replay Ctr', '2'], ['Nonce', '0'], ['MIC', MIC4], ['Key Data', '—']] });
+  S.psk = { label:['① WPA2-PSK 四次握手', '① WPA2-PSK 4-way handshake'], map:{ nodes:base, links:air }, eve:true,
+    init:{ keys:[ K('CL', L('密码', 'Passphrase'), 'Summer2026!', 'SEC'), K('AP', L('密码', 'Passphrase'), 'Summer2026!', 'SEC') ], port:null },
+    steps:[
+      { at:'CL', say:['开始之前：Alice 的手机和 AP 都知道密码 <b>Summer2026!</b> 和 SSID <b>Staff</b>，各自用 PBKDF2 算出同一个 <b>PMK</b>（4096 轮 SHA-1）。<b>谁也没把 PMK 发出去</b>。', 'Before anything: Alice\'s phone and the AP both know the passphrase <b>Summer2026!</b> and SSID <b>Staff</b>, and each runs PBKDF2 to get the same <b>PMK</b> (4096 rounds of SHA-1). <b>Neither sends the PMK anywhere</b>.'],
+        brain:{ dev:'Alice', title:['算 PMK', 'Computing the PMK'], head:['INPUT', 'VALUE'], rows:[['Passphrase', 'Summer2026!'], ['SSID (salt)', 'Staff'], ['PBKDF2-SHA1 × 4096', '→ 256 bit'], ['PMK', 'd71c3357 71901c6b …']], hit:3, why:['这个 PMK 是用真算法算的：去浅色实验室第 ④ 页输入同样的密码和 SSID，会得到同一串。', 'This PMK is real: enter the same passphrase and SSID in tab ④ of the light lab and you\'ll get the same value.'] },
+        fx:st => addK(st, K('CL', 'PMK', 'd71c…8447', 'SEC'), K('AP', 'PMK', 'd71c…8447', 'SEC')) },
+      { from:'CL', to:'AP', air:1, f:{ k:'ASSOC', lab:'Assoc Req', L:[wl('Mgmt · Association Request', AM, CM, AM), ['RSN IE', 'sae', [['AKM', 'PSK'], ['Pairwise', 'CCMP (AES)'], ['Group', 'CCMP'], ['PMF', 'capable']]]] },
+        say:['关联请求里带着 <b>RSN IE</b>："我要用 PSK 认证、CCMP 加密"。这是管理帧，<b>不加密</b>：Eve 看得一清二楚，也知道了这个网络用的是 WPA2-PSK。', 'The association request carries the <b>RSN IE</b>: "PSK authentication, CCMP encryption". It\'s a management frame and <b>unencrypted</b>: Eve sees it all and learns this network uses WPA2-PSK.'],
+        brain:{ dev:'AP', title:['检查 RSN IE', 'Checking the RSN IE'], head:['FIELD', 'WLAN', 'CLIENT'], rows:[['AKM', 'PSK', 'PSK'], ['Cipher', 'CCMP', 'CCMP'], ['PMF', 'Disabled', 'capable']], hit:0, why:['双方能力对得上才继续。', 'Continue only if capabilities match.'] },
+        fx:st => st.note = ['SSID Staff · AKM PSK'] },
+      { from:'AP', to:'CL', air:1, f:{ k:'ASSOC', lab:'Assoc Resp', L:[wl('Mgmt · Association Response', CM, AM, AM), ['Body', 'sae', [['Status', '0 (Success)'], ['AID', '1']]]] },
+        say:['关联成功（AID 1）。但现在<b>还不能传数据</b>：AP 只放行 EAPOL（0x888E），等四次握手做完、装好钥匙才开门。', 'Associated (AID 1). But <b>no data yet</b>: the AP passes only EAPOL (0x888E) until the 4-way handshake installs keys.'],
+        brain:{ dev:'AP', title:['受控端口', 'Controlled port'], head:['TRAFFIC', 'ALLOWED?'], rows:[['EAPOL 0x888E', '✓'], ['IPv4 / ARP / DHCP', '✕']], hit:1, why:['', ''] },
+        fx:st => st.port = 'SHUT' },
+      { from:'AP', to:'CL', air:1, f:fM1,
+        say:['<b>M1</b>：AP 发出自己的随机数 <b>ANonce</b>。这一条没有 MIC：AP 还不知道 PTK。Eve 记下 ANonce 和两个 MAC。', '<b>M1</b>: the AP sends its random <b>ANonce</b>. No MIC: the AP has no PTK yet. Eve notes the ANonce and both MACs.'],
+        brain:{ dev:'Alice', title:['收到 M1', 'M1 received'], head:['HAVE', 'VALUE'], rows:[['PMK', '✓'], ['ANonce', AN], ['SNonce', L('现在生成', 'generate now')]], hit:2, why:['', ''] },
+        fx:st => { st.note.push('AA ' + AM, 'SPA ' + CM, 'ANonce ' + AN); } },
+      { at:'CL', say:['Alice 生成 <b>SNonce</b>，算出 <b>PTK = PRF(PMK, ANonce, SNonce, AP MAC, 客户端 MAC)</b>。PTK 切成三段：<b>KCK</b> 算 MIC，<b>KEK</b> 解 GTK，<b>TK</b> 加密数据。', 'Alice generates the <b>SNonce</b> and derives <b>PTK = PRF(PMK, ANonce, SNonce, AP MAC, client MAC)</b>. The PTK splits three ways: <b>KCK</b> for MICs, <b>KEK</b> to unwrap the GTK, <b>TK</b> to encrypt data.'],
+        brain:{ dev:'Alice', title:['PTK 的组成', 'What the PTK is made of'], head:['PART', 'USE'], rows:[['KCK (128 bit)', L('算 EAPOL-Key 的 MIC', 'MIC on EAPOL-Key frames')], ['KEK (128 bit)', L('加密 / 解密 GTK', 'wrap / unwrap the GTK')], ['TK (128 bit)', L('CCMP 加密数据', 'CCMP data encryption')]], hit:0, why:['因为两个随机数每次都不同，所以<b>每次连接的 PTK 都不同</b>，即使密码一样。', 'Because both nonces are fresh, <b>every connection gets a different PTK</b>, even with the same password.'] },
+        fx:st => addK(st, K('CL', 'PTK', 'KCK | KEK | TK', 'HAVE')) },
+      { from:'CL', to:'AP', air:1, f:fM2,
+        say:['<b>M2</b>：送出 SNonce，并用 KCK 给这一帧算了个 <b>MIC</b>。注意 MIC 那一格：它就是"对答案"用的。Eve 把 SNonce 和 MIC 也记下了。', '<b>M2</b>: sends the SNonce and a <b>MIC</b> over this frame using the KCK. Watch that MIC field: it\'s the "answer key". Eve records the SNonce and MIC too.'],
+        brain:{ dev:'EVE', title:['笔记本', 'Notebook'], head:['ITEM', 'HAVE?'], rows:[['SSID', '✓'], ['AP MAC, client MAC', '✓'], ['ANonce, SNonce', '✓'], ['MIC (M2)', '✓'], [L('密码', 'Passphrase'), '✕']], hit:3, why:['只差密码。猜一个 → 算出 MIC → 和录到的比 → 对上就是它。', 'Only the passphrase is missing. Guess → compute the MIC → compare with the recording → a match is the answer.'] },
+        fx:st => st.note.push('SNonce ' + SN, 'MIC ' + MIC2) },
+      { at:'AP', say:['AP 用自己的 PMK 加上两个随机数算出 PTK，再用 KCK 重算 M2 的 MIC：<b>和收到的一样</b>。这就证明 Alice 有同一个 PMK，也就是知道密码。错密码的话这里 MIC 对不上，握手就停了。', 'The AP derives the PTK from its own PMK and both nonces, then recomputes M2\'s MIC with the KCK: <b>it matches</b>. That proves Alice has the same PMK, i.e. knows the password. With a wrong password the MIC would fail here and the handshake stops.'],
+        brain:{ dev:'AP', title:['验证 MIC', 'Verifying the MIC'], head:['', 'VALUE'], rows:[[L('收到的 MIC', 'Received MIC'), MIC2], [L('自己算的 MIC', 'Computed MIC'), MIC2], [L('结果', 'Result'), L('一致 → 客户端知道密码', 'match → client knows the password')]], hit:2, why:['', ''] },
+        fx:st => addK(st, K('AP', 'PTK', 'KCK | KEK | TK', 'HAVE'), K('AP', 'GTK', L('组播密钥', 'group key'), 'HAVE')) },
+      { from:'AP', to:'CL', air:1, f:fM3,
+        say:['<b>M3</b>：AP 带上 MIC（证明 AP 也有 PMK，不是冒牌货）、Install 标志，以及用 <b>KEK 加密的 GTK</b>：同一个 SSID 下大家共用的组播 / 广播钥匙。', '<b>M3</b>: the AP adds its own MIC (proving it also has the PMK, so it isn\'t an impostor), the Install flag, and the <b>GTK wrapped with the KEK</b>: the multicast / broadcast key shared by everyone on the SSID.'],
+        brain:{ dev:'Alice', title:['收到 M3', 'M3 received'], head:['CHECK', 'RESULT'], rows:[['MIC', '✓ ' + L('AP 是真的', 'the AP is genuine')], [L('用 KEK 解开 GTK', 'Unwrap GTK with KEK'), '✓'], ['Replay Ctr 2 > 1', '✓']], hit:1, why:['', ''] },
+        fx:st => addK(st, K('CL', 'GTK', L('组播密钥', 'group key'), 'HAVE')) },
+      { from:'CL', to:'AP', air:1, f:fM4,
+        say:['<b>M4</b>：Alice 确认"钥匙装好了"。双方安装 TK 和 GTK，受控端口打开，数据可以走了。', '<b>M4</b>: Alice confirms "keys installed". Both install the TK and GTK, the controlled port opens, and data can flow.'],
+        brain:{ dev:'AP', title:['端口状态', 'Port state'], head:['TRAFFIC', 'ALLOWED?'], rows:[['EAPOL', '✓'], ['IPv4 / ARP / DHCP', '✓ (CCMP)']], hit:1, why:['', ''] },
+        fx:st => st.port = 'OPEN' },
+      { from:'CL', to:'AP', air:1, f:{ k:'DATA', lab:'Data (CCMP)', L:[wl('Data (QoS)', AM, CM, AM, '1'), ['CCMP Header', 'enc', [['PN', '1'], ['Key ID', '0']]], ['Payload', 'enc', [['Bytes', 'a7 3f 9e 02 d4 …'], ['MIC', '8 bytes']]]] },
+        say:['第一个真正的数据帧：<b>Protected = 1</b>，后面是 CCMP 头和一堆乱码。Eve 收到了但看不懂。<b>可是她的笔记本已经够了</b>：下一幕她回家猜密码。', 'The first real data frame: <b>Protected = 1</b>, then the CCMP header and gibberish. Eve receives it but can\'t read it. <b>Her notebook is already enough, though</b>: in the next scene she goes home and guesses.'],
+        brain:{ dev:'EVE', title:['她看到的', 'What she sees'], head:['FIELD', 'VALUE'], rows:[['Protected', '1'], ['Payload', 'a7 3f 9e 02 d4 …'], [L('能读吗', 'Readable?'), '✕']], hit:2, why:['PN（包编号）每帧加 1，接收方拒收旧编号的帧：防重放。', 'The PN increases each frame and receivers reject old numbers: replay protection.'] } },
+    ]};
+
+  // ---------- ② offline crack ----------
+  const crackMap = { CL:{ x:150, y:120, t:'cl', l:'Alice', s:L('早就连上了', 'online all along') }, AP:{ x:880, y:120, t:'ap', l:'AP · Staff', s:L('完全不知情', 'none the wiser') }, EVE:{ x:515, y:290, t:'eve', l:'EVE @ home', s:'GPU · offline' } };
+  const guess = (g, mic, ok) => ({ at:'EVE', say: ok ? [`猜 <b>${g}</b>：算出的 MIC = <b>${mic}</b>，和录下的 <b>一模一样</b>。密码破了！`, `Guess <b>${g}</b>: computed MIC = <b>${mic}</b>, <b>identical</b> to the recording. Password cracked!`] : [`猜 <b>${g}</b>：PBKDF2 → PMK → PTK → MIC = ${mic}，和录下的 ${MIC2} 不一样。下一个。`, `Guess <b>${g}</b>: PBKDF2 → PMK → PTK → MIC = ${mic}, not the recorded ${MIC2}. Next.`],
+    brain:{ dev:'EVE', title:['验算一次', 'One check'], head:['STEP', 'VALUE'], rows:[[L('猜测', 'Guess'), g], ['PMK = PBKDF2(guess, "Staff")', '…'], ['PTK = PRF(PMK, ANonce, SNonce, MACs)', '…'], ['MIC(M2)', mic], [L('对比录到的', 'vs recorded'), ok ? '✓ ' + MIC2 : '✕ ' + MIC2]], hit:4, why:ok ? ['用的是规则字典：单词 + 年份 + 符号。"Summer2026!" 看着复杂，其实在攻击者眼里很常见。', 'A rule-based dictionary: word + year + symbol. "Summer2026!" looks complex but is common to an attacker.'] : ['', ''] },
+    fx:st => { st.guesses = (st.guesses || 0) + 1; if (ok){ st.cracked = true; addK(st, K('EVE', L('密码', 'Passphrase'), g, 'CAP')); } } });
+  S.crack = { label:['② Eve 离线猜密码', '② Eve guesses offline'], map:{ nodes:crackMap, links:[['CL', 'AP', '', '', 'air']] }, eve:true,
+    init:{ keys:[ K('CL', 'PTK', 'KCK | KEK | TK', 'HAVE'), K('AP', 'PTK', 'KCK | KEK | TK', 'HAVE') ], note:['SSID Staff', 'AA ' + AM, 'SPA ' + CM, 'ANonce ' + AN, 'SNonce ' + SN, 'MIC ' + MIC2], port:null },
+    steps:[
+      { at:'EVE', say:['Eve 回到家，带着第 ① 幕录下的东西。从现在起<b>她不再发任何一个包</b>，AP 和 Alice 都看不到她。', 'Eve is home with what she recorded in scene ①. From now on <b>she sends not a single packet</b>; neither the AP nor Alice can see her.'],
+        brain:{ dev:'EVE', title:['验算公式', 'The checking recipe'], head:['STEP', ''], rows:[['1. guess', ''], ['2. PMK = PBKDF2-SHA1(guess, SSID, 4096)', ''], ['3. PTK = PRF(PMK, ANonce, SNonce, AA, SPA)', ''], ['4. MIC\' = HMAC(KCK, M2)', ''], ['5. MIC\' == ' + MIC2 + ' ?', '']], hit:4, why:['每个猜测要做 4096 轮 SHA-1，这就是为什么一块显卡"只"能每秒试几十万到上百万个。', 'Each guess costs 4096 SHA-1 rounds, which is why one GPU "only" manages hundreds of thousands to about a million per second.'] } },
+      guess('password1', 'e310…4a7d', false),
+      guess('Staff2026!', '7b0c…19f2', false),
+      guess('Summer2025!', '2f86…c0d1', false),
+      guess('Summer2026!', MIC2, true),
+      { at:'EVE', say:['后果：Eve 现在能连上 Staff 网络；而且有了 PMK 和录下的随机数，她能算出 <b>Alice 那次连接的 PTK</b>，把录下的流量全部解密。整个过程 AP 的日志里<b>一条记录都没有</b>。防御：长的随机密码，或者换 WPA3-SAE（下一幕）。', 'The fallout: Eve can now join Staff, and with the PMK plus the recorded nonces she can derive <b>Alice\'s PTK for that session</b> and decrypt the recorded traffic. The AP\'s logs show <b>nothing at all</b>. Defences: a long random passphrase, or WPA3-SAE (next scene).'],
+        brain:{ dev:'EVE', title:['她现在能做什么', 'What she can do now'], head:['ACTION', ''], rows:[[L('连上 Staff', 'Join Staff'), '✓'], [L('解密录下的 Alice 流量', 'Decrypt Alice\'s recorded traffic'), '✓'], [L('冒充 AP（邪恶双胞胎）', 'Run an evil-twin AP'), '✓'], [L('被发现', 'Get detected'), '✕']], hit:1, why:['', ''] },
+        fx:st => addK(st, K('EVE', 'PTK (Alice)', 'KCK | KEK | TK', 'CAP')) },
+    ]};
+
+  // ---------- ③ SAE ----------
+  const saeF = (dir, seq, lab, f) => ({ k:'SAE', lab, L:[wl('Mgmt · Authentication', ...(dir === 'u' ? [AM, CM, AM] : [CM, AM, AM])), ['SAE', 'sae', [['Auth Algorithm', '3 (SAE)'], ['Seq', String(seq)], ...f]]] });
+  S.sae = { label:['③ WPA3-SAE', '③ WPA3-SAE'], map:{ nodes:base, links:air }, eve:true,
+    init:{ keys:[ K('CL', L('密码', 'Passphrase'), 'Summer2026!', 'SEC'), K('AP', L('密码', 'Passphrase'), 'Summer2026!', 'SEC') ], port:null, note:[] },
+    steps:[
+      { at:'CL', say:['同一个密码，换成 WPA3-Personal。SAE 不直接用密码算 PMK，而是先把密码变成椭圆曲线上的一个点（<b>PWE</b>），再让双方各拿一个<b>只用这一次的随机秘密</b>参与计算。', 'Same password, now WPA3-Personal. SAE doesn\'t hash the password straight into a PMK: it first maps it to a point on an elliptic curve (the <b>PWE</b>), then each side mixes in a <b>random secret used only this once</b>.'],
+        brain:{ dev:'Alice', title:['准备 Commit', 'Preparing the Commit'], head:['VALUE', 'PUBLIC?'], rows:[['PWE = f(password, MACs)', '✕'], [L('随机秘密 rand, mask', 'random secrets rand, mask'), '✕'], ['Scalar = rand + mask', '✓'], ['Element = −mask · PWE', '✓']], hit:1, why:['只有 Scalar 和 Element 会发出去。', 'Only the Scalar and Element are sent.'] } },
+      { from:'CL', to:'AP', air:1, f:saeF('u', 1, 'SAE Commit', [['Group', '19 (ECC P-256)'], ['Scalar', '6c1e…a093'], ['Element', '04 9b2f…']]),
+        say:['<b>Commit</b>：这是 802.11 的 Authentication 帧，算法号 <b>3 = SAE</b>（WPA2 用的是 0 = Open System）。双方的 Commit 是<b>对等</b>的：谁先发都行，这就是 "Simultaneous Authentication of Equals"。', '<b>Commit</b>: an 802.11 Authentication frame with algorithm <b>3 = SAE</b> (WPA2 uses 0 = Open System). The two Commits are <b>symmetric</b>, either side can go first: hence "Simultaneous Authentication of Equals".'],
+        brain:{ dev:'EVE', title:['她录到', 'She records'], head:['ITEM', ''], rows:[['Scalar, Element (Alice)', '✓']], hit:0, why:['', ''] },
+        fx:st => st.note.push('Commit(Alice) 6c1e… / 04 9b2f…') },
+      { from:'AP', to:'CL', air:1, f:saeF('d', 1, 'SAE Commit', [['Group', '19 (ECC P-256)'], ['Scalar', 'd40a…77b1'], ['Element', '04 31c8…']]),
+        say:['AP 也发自己的 Commit。', 'The AP sends its own Commit.'],
+        brain:{ dev:'AP', title:['算共享秘密', 'Computing the shared secret'], head:['INPUT', ''], rows:[[L('自己的 rand', 'own rand'), '✕ ' + L('不公开', 'private')], [L('对方的 Scalar / Element', 'peer Scalar / Element'), '✓'], ['PWE', L('来自密码', 'from password')], ['→ K → PMK', L('这次连接独有', 'unique to this session')]], hit:3, why:['', ''] },
+        fx:st => { st.note.push('Commit(AP) d40a… / 04 31c8…'); addK(st, K('CL', 'PMK', L('本次独有', 'this session only'), 'SEC'), K('AP', 'PMK', L('本次独有', 'this session only'), 'SEC')); } },
+      { from:'CL', to:'AP', air:1, f:saeF('u', 2, 'SAE Confirm', [['Send-Confirm', '1'], ['Confirm', 'HMAC(KCK, …) 8a5d…']]),
+        say:['<b>Confirm</b>：用刚算出的密钥证明"我算出来的和你一样"。只有知道密码的一方才能算对。', '<b>Confirm</b>: proves "I derived the same key as you" using the fresh key. Only someone who knows the password can get it right.'],
+        brain:{ dev:'AP', title:['验证 Confirm', 'Verifying the Confirm'], head:['', ''], rows:[[L('一致', 'match'), '✓']], hit:0, why:['', ''] } },
+      { from:'AP', to:'CL', air:1, f:saeF('d', 2, 'SAE Confirm', [['Send-Confirm', '1'], ['Confirm', 'HMAC(KCK, …) e07b…']]),
+        say:['AP 回 Confirm。双方都有了 PMK，而且这个 PMK <b>只属于这一次连接</b>。', 'The AP confirms. Both now hold a PMK that <b>belongs to this one session only</b>.'],
+        brain:{ dev:'Alice', title:['完成', 'Done'], head:['', ''], rows:[['PMK', '✓']], hit:0, why:['', ''] } },
+      { at:'EVE', say:['Eve 拿着录到的 Commit 和 Confirm 想回家猜：做不到。验证一个猜测需要<b>某一方的随机秘密</b>，而它从来没上过空中。每猜一次，她只能真的去和 AP 做一次 SAE（AP 可以限速、记日志）。而且就算她以后知道了密码，那些随机秘密已经丢了，<b>录下的流量依然解不开</b>：这就是前向保密。', 'Eve takes the recorded Commits and Confirms home to guess: impossible. Checking a guess needs <b>one side\'s random secret</b>, which never went on the air. Each guess means a real SAE exchange with the AP (rate-limited, logged). And even if she learns the password later, those random secrets are gone, so <b>recorded traffic stays unreadable</b>: forward secrecy.'],
+        brain:{ dev:'EVE', title:['笔记本', 'Notebook'], head:['ITEM', 'HAVE?'], rows:[['Commit / Confirm', '✓'], [L('随机秘密 rand', 'random secret rand'), '✕'], [L('能离线验算猜测？', 'Check guesses offline?'), '✕'], [L('以后知道密码能解旧流量？', 'Decrypt old traffic with the password later?'), '✕']], hit:2, why:['', ''] },
+        fx:st => st.blocked = true },
+      { from:'CL', to:'AP', air:1, f:m('M1–M4', { addr:[AM, CM, AM], ek:[['', L('（照常四次握手，用 SAE 的 PMK）', '(the usual 4-way handshake, using the SAE PMK)')], ['PMF', 'Required']] }),
+        say:['之后照常做四次握手，只是 PMK 来自 SAE。Eve 就算录下这次四次握手也没用：PMK 不是由密码直接算出来的。WPA3 还<b>强制 PMF</b>，下一幕的踢人招数也失效了。', 'Then the usual 4-way handshake, with the PMK from SAE. Recording it doesn\'t help Eve: this PMK isn\'t derived from the password alone. WPA3 also <b>mandates PMF</b>, which kills the trick in the last scene.'],
+        brain:{ dev:'AP', title:['WPA2 vs WPA3', 'WPA2 vs WPA3'], head:['', 'WPA2-PSK', 'WPA3-SAE'], rows:[[L('离线猜密码', 'Offline guessing'), '✓', '✕'], [L('前向保密', 'Forward secrecy'), '✕', '✓'], ['PMF', L('可选', 'optional'), L('强制', 'mandatory')]], hit:0, why:['', ''] },
+        fx:st => { addK(st, K('CL', 'PTK', 'KCK | KEK | TK', 'HAVE'), K('AP', 'PTK', 'KCK | KEK | TK', 'HAVE')); st.port = 'OPEN'; } },
+    ]};
+
+  // ---------- ④ 802.1X / PEAP ----------
+  const xMap = { CL:{ x:115, y:250, t:'cl', l:'Alice', s:'Supplicant' }, AP:{ x:425, y:250, t:'ap', l:'AP', s:L('只转发', 'relays only') }, WLC:{ x:705, y:250, t:'wlc', l:'WLC', s:'Authenticator · 10.1.0.5' }, RAD:{ x:980, y:250, t:'rad', l:'ISE (RADIUS)', s:'Auth Server · 10.1.0.20' } };
+  const xLinks = [['CL', 'AP', '', '', 'air'], ['AP', 'WLC', '', 'CAPWAP'], ['WLC', 'RAD', '', 'UDP 1812']];
+  const eapA = (code, id, type, extra = []) => ['EAP', 'eap', [['Code', code], ['Id', String(id)], ['Type', type], ...extra]];
+  const radL = (code, attrs) => [['IP / UDP', 'hd', [['SRC', code.startsWith('Access-Req') ? '10.1.0.5' : '10.1.0.20'], ['DST', code.startsWith('Access-Req') ? '10.1.0.20' : '10.1.0.5'], ['Ports', code.startsWith('Access-Req') ? '→ 1812' : '1812 →']]], ['RADIUS', 'rad', [['Code', code], ...attrs]]];
+  S.dot1x = { label:['④ 802.1X / PEAP', '④ 802.1X / PEAP'], map:{ nodes:xMap, links:xLinks }, eve:false,
+    init:{ keys:[ K('CL', L('AD 账号', 'AD account'), 'alice / ••••••', 'SEC'), K('RAD', L('受信任证书', 'Server cert'), 'CN=ise.corp.local', 'HAVE') ], port:'SHUT' },
+    steps:[
+      { from:'AP', to:'CL', air:1, f:{ k:'EAP', lab:'EAP-Req/Identity', L:[wl('Data (QoS)', CM, AM, AM), llc(), ['EAPOL', 'hd', [['Type', '0 (EAP-Packet)']]], eapA('1 Request', 1, '1 Identity')] },
+        say:['Alice 已经关联（AKM = 802.1X），<b>受控端口关着</b>，只能走 EAP。AP / WLC 先问："你是谁？"（EAP-Request / Identity）。', 'Alice has associated (AKM = 802.1X) and the <b>controlled port is shut</b> to everything but EAP. The AP / WLC asks first: "who are you?" (EAP-Request / Identity).'],
+        brain:{ dev:'WLC', title:['WLAN Staff · Security', 'WLAN Staff · Security'], head:['SETTING', 'VALUE'], rows:[['Layer 2', 'WPA2 Policy · AES'], ['AKM', '802.1X'], ['AAA Server', '10.1.0.20 (ISE)']], hit:1, why:['', ''] } },
+      { from:'CL', to:'AP', air:1, f:{ k:'EAP', lab:'EAP-Resp/Identity', L:[wl('Data (QoS)', AM, CM, AM), llc(), ['EAPOL', 'hd', [['Type', '0 (EAP-Packet)']]], eapA('2 Response', 1, '1 Identity', [['Identity', 'anonymous@corp.local']])] },
+        say:['Alice 回答。注意她用的是<b>外层匿名身份</b> anonymous@corp.local：真名 alice 要等进了 TLS 隧道再说，空中的人看不到。', 'Alice answers with an <b>anonymous outer identity</b>, anonymous@corp.local: her real name, alice, waits until the TLS tunnel exists, out of sight of anyone listening.'],
+        brain:{ dev:'Alice', title:['Supplicant 设置', 'Supplicant settings'], head:['SETTING', 'VALUE'], rows:[['EAP', 'PEAP (MSCHAPv2)'], ['Outer identity', 'anonymous@corp.local'], [L('验证服务器证书', 'Validate server cert'), '✓ Corp-Root-CA'], [L('服务器名', 'Server name'), 'ise.corp.local']], hit:2, why:['最关键的一项：不验证证书的话，冒牌 AP + 冒牌 RADIUS 就能骗到密码。', 'The crucial setting: without certificate validation, a fake AP + fake RADIUS can harvest passwords.'] } },
+      { from:'WLC', to:'RAD', path:['AP', 'WLC', 'RAD'], f:{ k:'RAD', lab:'Access-Request', L:radL('Access-Request', [['User-Name', 'anonymous@corp.local'], ['EAP-Message', 'Response/Identity'], ['Calling-Station-Id', CM], ['NAS-IP-Address', '10.1.0.5']]) },
+        say:['AP 通过 CAPWAP 交给 WLC，WLC 把 EAP 原封不动塞进 <b>RADIUS Access-Request</b>（UDP <b>1812</b>）发给 ISE。WLC <b>不看、也不判断</b>里面的 EAP：它就是 Authenticator，"传话的保安"。', 'The AP passes it to the WLC over CAPWAP, and the WLC stuffs the EAP unchanged into a <b>RADIUS Access-Request</b> (UDP <b>1812</b>) to ISE. The WLC <b>neither reads nor judges</b> the EAP: it\'s the Authenticator, the relaying guard.'],
+        brain:{ dev:'WLC', title:['RADIUS 客户端', 'RADIUS client'], head:['SETTING', 'VALUE'], rows:[['Server', '10.1.0.20'], ['Auth port', '1812'], ['Acct port', '1813'], ['Shared secret', '••••••']], hit:1, why:['WLC 和 ISE 之间靠共享密钥互相认，Access-Accept 里的密钥材料也用它加密。', 'The WLC and ISE trust each other via a shared secret, which also protects the key material in the Access-Accept.'] } },
+      { from:'RAD', to:'CL', path:['RAD', 'WLC', 'AP', 'CL'], f:{ k:'EAP', lab:'PEAP: ServerHello + Cert', L:[...radL('Access-Challenge', [['EAP-Message', 'Request / PEAP']]), eapA('1 Request', 2, '25 PEAP', [['TLS', 'ServerHello, Certificate'], ['Cert', 'CN=ise.corp.local · Corp-Root-CA']])] },
+        say:['ISE 回 <b>Access-Challenge</b>，里面是 PEAP 的第一步：TLS ServerHello 和<b>服务器证书</b>。WLC 拆出 EAP，经 AP 用 EAPOL 送到 Alice。（真实环境里证书会分好几个包传。）', 'ISE replies with an <b>Access-Challenge</b> carrying PEAP\'s first step: the TLS ServerHello and the <b>server certificate</b>. The WLC unwraps the EAP and the AP delivers it to Alice over EAPOL. (In reality the certificate spans several packets.)'],
+        brain:{ dev:'ISE', title:['选 EAP 方法', 'Choosing the EAP method'], head:['POLICY', 'RESULT'], rows:[['Allowed protocols', 'PEAP, EAP-TLS'], ['Offer', 'PEAP']], hit:1, why:['', ''] } },
+      { at:'CL', say:['Alice 检查证书：由 <b>Corp-Root-CA</b> 签发 ✓，名字是 ise.corp.local ✓。这一步挡住了<b>邪恶双胞胎</b>：Eve 的假 RADIUS 拿不出公司 CA 签的证书。然后双方建立 TLS 隧道。', 'Alice checks the certificate: issued by <b>Corp-Root-CA</b> ✓, name ise.corp.local ✓. This step stops the <b>evil twin</b>: Eve\'s fake RADIUS can\'t produce a certificate signed by the company CA. Then the TLS tunnel comes up.'],
+        brain:{ dev:'Alice', title:['验证服务器证书', 'Validating the server certificate'], head:['CHECK', 'RESULT'], rows:[['Issuer = Corp-Root-CA (trusted)', '✓'], ['Name = ise.corp.local', '✓'], [L('没过期', 'Not expired'), '✓'], ['→ TLS tunnel', '✓']], hit:3, why:['PEAP 只要<b>服务器</b>有证书。EAP-TLS 才要求客户端也有。', 'PEAP needs a certificate only on the <b>server</b>. EAP-TLS also requires one on the client.'] },
+        fx:st => addK(st, K('CL', 'TLS', L('隧道已建立', 'tunnel up'), 'HAVE'), K('RAD', 'TLS', L('隧道已建立', 'tunnel up'), 'HAVE')) },
+      { from:'CL', to:'RAD', path:['CL', 'AP', 'WLC', 'RAD'], f:{ k:'EAP', lab:'TLS{ MSCHAPv2 alice }', L:[eapA('2 Response', 5, '25 PEAP', [['TLS', 'Application Data (encrypted)']]), ['Inside the tunnel', 'enc', [['Inner EAP', 'MSCHAPv2'], ['User', 'alice'], ['Proof', L('密码的挑战应答，不是明文', 'challenge response, not the password')]]]] },
+        say:['隧道里才说真名：<b>alice</b> + MSCHAPv2 的挑战应答。AP、WLC 一路转发的只是<b>一团 TLS 密文</b>，它们也看不到。', 'Only inside the tunnel does the real name appear: <b>alice</b> + an MSCHAPv2 challenge response. The AP and WLC relay nothing but <b>a blob of TLS ciphertext</b>; they can\'t see it either.'],
+        brain:{ dev:'WLC', title:['WLC 看到的', 'What the WLC sees'], head:['FIELD', 'VALUE'], rows:[['EAP Type', '25 PEAP'], ['Content', 'TLS Application Data'], [L('用户名', 'Username'), L('看不到', 'invisible')]], hit:2, why:['', ''] } },
+      { at:'RAD', say:['ISE 去 AD 查：alice 账号有效、密码对、在 <b>Staff</b> 组。授权策略：Staff 组 → <b>VLAN 10</b>。如果 alice 离职被禁用，这里就回 Access-Reject：<b>只挡她一个</b>，别人什么都不用改。', 'ISE checks AD: alice is active, the password is right, and she\'s in the <b>Staff</b> group. Authorization policy: Staff → <b>VLAN 10</b>. Were alice disabled after leaving, this would be an Access-Reject: <b>only she is blocked</b>, nobody else changes anything.'],
+        brain:{ dev:'ISE', title:['认证 + 授权', 'Authentication + authorization'], head:['CHECK', 'RESULT'], rows:[['AD: alice', L('有效', 'active')], ['MSCHAPv2', '✓'], ['Group', 'Staff'], ['Authz profile', 'VLAN 10']], hit:3, why:['', ''] } },
+      { from:'RAD', to:'WLC', f:{ k:'RAD', lab:'Access-Accept', L:radL('Access-Accept', [['EAP-Message', 'Success'], ['MS-MPPE-Recv/Send-Key', L('（加密的）PMK 材料', '(encrypted) PMK material')], ['Tunnel-Private-Group-ID', '10']]) },
+        say:['<b>Access-Accept</b>：带着 EAP-Success、Alice 专属的 <b>PMK 材料</b>（用共享密钥加密），还有 VLAN 10。Alice 那边从 TLS 会话自己推出同一个 PMK。', '<b>Access-Accept</b>: EAP-Success, Alice\'s own <b>PMK material</b> (protected with the shared secret) and VLAN 10. Alice derives the same PMK from the TLS session herself.'],
+        brain:{ dev:'WLC', title:['客户端表', 'Client table'], head:['MAC', 'USER', 'VLAN', 'STATE'], rows:[[CM, 'alice', '10', L('等四次握手', 'awaiting 4-way')]], hit:0, why:['', ''] },
+        fx:st => addK(st, K('WLC', 'PMK (alice)', L('RADIUS 下发', 'from RADIUS'), 'SEC'), K('CL', 'PMK', L('自己推出', 'self-derived'), 'SEC')) },
+      { from:'WLC', to:'CL', path:['WLC', 'AP', 'CL'], f:{ k:'EAP', lab:'EAP-Success', L:[wl('Data (QoS)', CM, AM, AM), llc(), ['EAPOL', 'hd', [['Type', '0 (EAP-Packet)']]], eapA('3 Success', 6, '—')] },
+        say:['WLC 把 EAP-Success 转给 Alice。接下来和第 ① 幕一样做<b>四次握手</b>，只是 PMK 来自 RADIUS，而且<b>每个员工都不一样</b>。', 'The WLC forwards EAP-Success to Alice. Next comes the same <b>4-way handshake</b> as scene ①, except the PMK came from RADIUS and <b>differs for every employee</b>.'],
+        brain:{ dev:'Alice', title:['状态', 'State'], head:['', ''], rows:[['802.1X', '✓ Authenticated'], ['Next', '4-way handshake']], hit:0, why:['', ''] } },
+      { from:'CL', to:'AP', air:1, f:m('M1–M4', { addr:[AM, CM, AM], ek:[['', L('（四次握手，PMK 来自 802.1X）', '(4-way handshake, PMK from 802.1X)')]] }),
+        say:['四次握手完成，<b>受控端口打开</b>，Alice 被放进 VLAN 10，开始 DHCP。整个过程 AP 和 WLC 从没判断过"她是谁"：判断全在 ISE。', 'The handshake completes, the <b>controlled port opens</b>, and Alice lands in VLAN 10 and starts DHCP. At no point did the AP or WLC decide who she is: ISE did all of that.'],
+        brain:{ dev:'WLC', title:['show client detail（节选）', 'show client detail (excerpt)'], head:['FIELD', 'VALUE'], rows:[['Policy Manager State', 'RUN'], ['Security Policy', '802.1X · PEAP'], ['VLAN', '10'], ['Username', 'alice']], hit:0, why:['', ''] },
+        fx:st => { st.port = 'OPEN'; addK(st, K('CL', 'PTK', 'KCK | KEK | TK', 'HAVE')); } },
+    ]};
+
+  // ---------- ⑤ Deauth vs PMF ----------
+  const deauth = (prot) => ({ k:'DEAUTH', lab:'Deauth (forged)', L:[wl('Mgmt · Deauthentication', CM, AM + ' ' + L('（伪造）', '(spoofed)'), AM, '0'), ['Body', 'bad', [['Reason', '7 (Class 3 frame from nonassociated STA)'], ['MIC (MME)', prot ? L('没有 → 不可信', 'missing → untrusted') : L('不需要', 'not required')]]]] });
+  S.pmf = { label:['⑤ 伪造 Deauth vs PMF', '⑤ Forged Deauth vs PMF'], map:{ nodes:base, links:air }, eve:true,
+    init:{ keys:[ K('CL', 'PTK', 'KCK | KEK | TK', 'HAVE'), K('AP', 'PTK', 'KCK | KEK | TK', 'HAVE') ], port:'OPEN', note:[] },
+    steps:[
+      { at:'CL', say:['Alice 在 WPA2-PSK 网络上正常上网，<b>PMF = Disabled</b>（WPA2 的默认值）。Eve 这回不只是偷听：她要<b>发包</b>。', 'Alice is browsing on a WPA2-PSK network with <b>PMF = Disabled</b> (WPA2\'s default). This time Eve won\'t just listen: she\'ll <b>transmit</b>.'],
+        brain:{ dev:'AP', title:['WLAN 设置', 'WLAN settings'], head:['SETTING', 'VALUE'], rows:[['Layer 2', 'WPA2 · AES · PSK'], ['PMF', 'Disabled']], hit:1, why:['', ''] } },
+      { from:'EVE', to:'CL', air:1, f:deauth(false),
+        say:['Eve 发一个 <b>Deauthentication</b> 帧，把 Addr2 填成 AP 的 MAC，冒充 AP 说"你被踢了"。管理帧没有保护，谁都能伪造。', 'Eve sends a <b>Deauthentication</b> frame with Addr2 set to the AP\'s MAC, posing as the AP: "you\'re out". Management frames are unprotected, so anyone can forge them.'],
+        brain:{ dev:'Alice', title:['收到 Deauth', 'Deauth received'], head:['CHECK', 'RESULT'], rows:[['From BSSID ' + AM + '?', '✓ (' + L('看起来是', 'looks like it') + ')'], ['PMF?', L('没开 → 无法验证', 'off → can\'t verify')], [L('动作', 'Action'), L('断开', 'disconnect')]], hit:2, why:['', ''] },
+        fx:st => { st.port = 'SHUT'; st.kicked = true; } },
+      { from:'CL', to:'AP', air:1, f:m('M1–M4', { addr:[AM, CM, AM], ek:[['', L('（重新关联 + 新的四次握手）', '(reassociation + a fresh 4-way handshake)')]] }),
+        say:['Alice 掉线了（视频卡了一下），手机马上自动重连，<b>又做了一次四次握手</b>。Eve 正等着这个：她录下了新握手，回家就能像第 ② 幕那样猜密码。踢人常常是破解的<b>第一步</b>。', 'Alice drops (her video stutters) and her phone instantly reconnects, <b>running a fresh 4-way handshake</b>. That\'s what Eve wanted: she records it and can guess the password at home as in scene ②. Kicking is often the <b>first step</b> of cracking.'],
+        brain:{ dev:'EVE', title:['笔记本', 'Notebook'], head:['ITEM', ''], rows:[['ANonce / SNonce / MIC', '✓ ' + L('新录到', 'fresh capture')]], hit:0, why:['', ''] },
+        fx:st => { st.port = 'OPEN'; st.kicked = false; st.note.push(L('新的四次握手', 'a fresh 4-way handshake')); } },
+      { at:'AP', say:['管理员把 WLAN 改成 <b>PMF = Required</b>（WPA3 本来就强制；WPA2 也可以开）。重新连接后，双方额外有了一把保护管理帧的钥匙（<b>IGTK</b>，用来给组播管理帧签名），单播管理帧则用 PTK 加密。', 'The admin sets the WLAN to <b>PMF = Required</b> (mandatory in WPA3, available in WPA2). After reconnecting, both sides also hold a key for management frames (the <b>IGTK</b> signs multicast management frames), while unicast management frames are encrypted with the PTK.'],
+        brain:{ dev:'AP', title:['WLAN 设置', 'WLAN settings'], head:['SETTING', 'VALUE'], rows:[['Layer 2', 'WPA2 · AES · PSK'], ['PMF', 'Required']], hit:1, why:['', ''] },
+        fx:st => addK(st, K('CL', 'IGTK', L('管理帧签名', 'mgmt-frame signing'), 'HAVE'), K('AP', 'IGTK', L('管理帧签名', 'mgmt-frame signing'), 'HAVE')) },
+      { from:'EVE', to:'CL', air:1, f:deauth(true),
+        say:['Eve 再来一次，同样的伪造 Deauth。', 'Eve tries again with the same forged Deauth.'],
+        brain:{ dev:'Alice', title:['收到 Deauth', 'Deauth received'], head:['CHECK', 'RESULT'], rows:[['PMF', L('已协商', 'negotiated')], [L('这个 Deauth 有保护吗', 'Is this Deauth protected?'), '✕'], [L('动作', 'Action'), L('不信，先问 AP（SA Query）', 'don\'t trust it; ask the AP (SA Query)')]], hit:2, why:['PMF 下，一个"没加保护的"Deauth 对已经受保护的连接来说就是可疑的。', 'Under PMF, an unprotected Deauth on a protected association is suspicious.'] } },
+      { from:'CL', to:'AP', air:1, f:{ k:'SAQ', lab:'SA Query Req', L:[wl('Mgmt · Action (SA Query)', AM, CM, AM, '1'), ['SA Query', 'enc', [['Action', 'Request'], ['Transaction ID', '0x4a1c']]]] },
+        say:['Alice 发一个<b>受保护的 SA Query</b> 去问 AP："你真的要踢我吗？"', 'Alice sends a <b>protected SA Query</b> to the AP: "did you really kick me?"'],
+        brain:{ dev:'AP', title:['SA Query', 'SA Query'], head:['', ''], rows:[[L('客户端在我的关联表里？', 'Client in my association table?'), '✓'], [L('我发过 Deauth？', 'Did I send a Deauth?'), '✕']], hit:1, why:['', ''] } },
+      { from:'AP', to:'CL', air:1, f:{ k:'SAQ', lab:'SA Query Resp', L:[wl('Mgmt · Action (SA Query)', CM, AM, AM, '1'), ['SA Query', 'enc', [['Action', 'Response'], ['Transaction ID', '0x4a1c']]]] },
+        say:['AP 用受保护的回应说："你还连着呢。" Alice <b>忽略</b>那个伪造的 Deauth，一秒都没掉线，Eve 也录不到新的握手。这就是 PMF（802.11w）。', 'The AP answers, protected: "you\'re still connected." Alice <b>ignores</b> the forged Deauth, never drops, and Eve gets no fresh handshake. That\'s PMF (802.11w).'],
+        brain:{ dev:'Alice', title:['结论', 'Verdict'], head:['', ''], rows:[[L('伪造的 Deauth', 'Forged Deauth'), L('丢弃', 'discarded')], [L('连接', 'Connection'), L('保持', 'kept')]], hit:0, why:['', ''] },
+        fx:st => st.blocked = true },
+    ]};
+  return S;
+}
+
+// ================= player =================
+let SC = scenarios(), key = 'psk', steps = [], cur = 0, stepT = 0, playing = false, speed = 1, typed = 0, flashes = [];
+const TR = 1.4, HOLD = 1.9, t0 = performance.now();
+const segs = s => s.path ? s.path.length - 1 : 1;
+const stepDur = s => s.from ? TR * (0.55 + 0.45 * segs(s)) : 1.5;
+function buildTabs(){
+  $('tabs').innerHTML = Object.entries(SC).map(([k,v]) => `<button class="tab ${k===key?'sel':''}" data-k="${k}">${TX(v.label)}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => load(b.dataset.k));
+}
+function load(k){
+  key = k; steps = SC[k].steps; buildTabs();
+  $('scrub').innerHTML = steps.map((_,i) => `<i data-i="${i}"></i>`).join('');
+  $('scrub').querySelectorAll('i').forEach(el => el.onclick = () => { playing = false; go(+el.dataset.i); });
+  playing = false; go(0);
+  try { history.replaceState(null, '', '#' + k); } catch(e){}
+}
+function go(i){ cur = Math.max(0, Math.min(steps.length-1, i)); stepT = .0001; typed = 0; flashes = []; renderPanels(); renderScrub(); refreshButtons(); }
+function tick(dt){
+  const s = steps[cur], d = stepDur(s), before = stepT;
+  stepT += dt*speed;
+  if (s.from && before < d && stepT >= d) flashes.push({ id:s.to, t:0 });
+  if (before < d && stepT >= d) renderPanels();
+  if (playing && stepT >= d + HOLD){ if (cur < steps.length-1){ cur++; stepT = .0001; typed = 0; renderPanels(); renderScrub(); } else playing = false; refreshButtons(); }
+  flashes.forEach(f => f.t += dt); flashes = flashes.filter(f => f.t < .7);
+}
+const stepDone = () => stepT >= stepDur(steps[cur]) * (steps[cur].from ? 1 : .2);
+function stateAt(i, done){
+  const st = JSON.parse(JSON.stringify(SC[key].init)); st.note = st.note || [];
+  for (let k = 0; k <= i; k++){ const s = steps[k]; if (s && s.fx && (k < i || done)) s.fx(st); }
+  return st;
+}
+
+// ================= canvas =================
+const cv = $('cv'), ctx = cv.getContext('2d');
+function glow(c,b){ ctx.shadowColor = c; ctx.shadowBlur = b; }
+function txt(s,x,y,size,color,align='center',font='mono',weight='400'){
+  ctx.font = `${weight} ${size}px ${font==='disp'?'"Orbitron","Share Tech Mono"':'"Share Tech Mono",ui-monospace,Menlo'},"PingFang SC","Microsoft YaHei",monospace`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function chamfer(x,y,w,h,c){ ctx.beginPath(); ctx.moveTo(x+c,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+h-c); ctx.lineTo(x+w-c,y+h); ctx.lineTo(x,y+h); ctx.lineTo(x,y+c); ctx.closePath(); }
+const ease = p => p < .5 ? 2*p*p : 1 - Math.pow(-2*p+2,2)/2;
+const pk = (a,b) => [a,b].sort().join('~');
+function pathOf(s){ return s.path || [s.from, s.to]; }
+function packetPos(s){
+  const map = SC[key].map, P = pathOf(s), n = P.length - 1, p = Math.min(1, stepT / stepDur(s)) * n, i = Math.min(n - 1, Math.floor(p)), f = ease(p - i);
+  const A = map.nodes[P[i]], B = map.nodes[P[i + 1]];
+  return { x:A.x + (B.x - A.x) * f, y:A.y + (B.y - A.y) * f - 42, seg:pk(P[i], P[i + 1]) };
+}
+function draw(){
+  const t = (performance.now()-t0)/1000, map = SC[key].map;
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, sc = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0);
+  ctx.fillStyle = '#04050d'; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.strokeStyle = 'rgba(255,43,214,.08)'; const hz = 250;
+  for (let i=-14;i<=14;i++){ ctx.beginPath(); ctx.moveTo(W/2+i*14,hz); ctx.lineTo(W/2+i*120,H); ctx.stroke(); }
+  const off = (t*20)%26; for (let k=0;k<8;k++){ const yy = hz + Math.pow(k*26+off,1.15)*.7; if (yy > H) break; ctx.globalAlpha = Math.min(1,(yy-hz)/100); ctx.beginPath(); ctx.moveTo(0,yy); ctx.lineTo(W,yy); ctx.stroke(); }
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = .12; for (let i=0;i<22;i++){ const x = (i*131 + t*15*(1+i%3)) % W, y = (i*59) % 230; txt(i%2?'1':'0', x, y, 11, i%3?COL.mag:COL.cyan); } ctx.restore();
+  const s = steps[cur], st = stateAt(cur, stepDone()), fc = s.f ? KCOL[s.f.k] : COL.cyan, flying = s.from && stepT < stepDur(s);
+  const curSeg = flying ? packetPos(s).seg : null;
+  map.links.forEach(([a,b,pa,pb,kind]) => {
+    const A = map.nodes[a], B = map.nodes[b], act = pk(a,b) === curSeg, isAir = kind === 'air';
+    ctx.save();
+    if (act){ glow(fc, 16); ctx.strokeStyle = fc; ctx.lineWidth = 5; ctx.setLineDash([3,10]); ctx.lineDashOffset = -t*50; }
+    else if (isAir){ ctx.strokeStyle = 'rgba(0,240,255,.35)'; ctx.lineWidth = 2; ctx.setLineDash([2,9]); }
+    else { glow(COL.cyan, 6); ctx.strokeStyle = 'rgba(0,240,255,.45)'; ctx.lineWidth = 2.5; }
+    ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke(); ctx.restore();
+    if (isAir) txt(L('空中 · 802.11', 'air · 802.11'), (A.x+B.x)/2, A.y + 18, 11.5, 'rgba(0,240,255,.6)');
+    if (pb) txt(pb, (A.x+B.x)/2, A.y + 18, 11.5, COL.yel);
+  });
+  // Eve listening beam
+  if (SC[key].eve && flying && s.air && s.from !== 'EVE' && map.nodes.EVE){
+    const p = packetPos(s), E = map.nodes.EVE; ctx.save(); ctx.strokeStyle = 'rgba(255,56,96,.55)'; ctx.setLineDash([2,6]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p.x, p.y + 14); ctx.lineTo(E.x, E.y - 30); ctx.stroke(); ctx.restore();
+    txt(L('录下', 'recording'), (p.x + E.x) / 2 + 26, (p.y + E.y) / 2, 11, COL.red);
+  }
+  Object.entries(map.nodes).forEach(([id,n]) => {
+    const c = n.t === 'eve' ? COL.red : n.t === 'cl' ? COL.lime : n.t === 'rad' ? COL.mag : COL.cyan, w = 176, h = 58;
+    const here = s.at === id || (s.to === id && stepT >= stepDur(s)) || (s.from === id && stepT < .15);
+    const dim = key === 'crack' && id !== 'EVE';
+    ctx.save(); ctx.globalAlpha = dim ? .35 : 1; glow(c, here ? 30 + Math.sin(t*6)*8 : 12);
+    chamfer(n.x-w/2, n.y-h/2, w, h, 10); ctx.fillStyle = here ? 'rgba(36,6,30,.95)' : 'rgba(10,14,34,.92)'; ctx.fill(); ctx.lineWidth = here ? 3 : 2; ctx.strokeStyle = c; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = dim ? .35 : 1;
+    txt(ICON[n.t], n.x - w/2 + 18, n.y, 18, c);
+    txt(n.l, n.x + 10, n.y - 10, 13, '#fff', 'center', 'disp', '700');
+    txt(n.s, n.x + 10, n.y + 12, 10.5, c); ctx.restore();
+    if (id === 'CL' && st.kicked) txt(L('✕ 掉线', '✕ dropped'), n.x, n.y - 46, 14, COL.red, 'center', 'disp', '700');
+    if (id === 'EVE' && st.blocked) txt(L('✕ 没用', '✕ no use'), n.x, n.y - 46, 14, COL.red, 'center', 'disp', '700');
+    if (id === 'EVE' && st.cracked) txt(L('✓ 破解', '✓ cracked'), n.x, n.y - 46, 14, COL.red, 'center', 'disp', '700');
+  });
+  if (st.port && map.nodes.AP){ const A = map.nodes.AP; txt((st.port === 'OPEN' ? '🔓 ' : '🔒 ') + L(st.port === 'OPEN' ? '端口开' : '端口关（只放 EAPOL）', st.port === 'OPEN' ? 'port open' : 'port shut (EAPOL only)'), A.x, A.y + 48, 11.5, st.port === 'OPEN' ? COL.lime : COL.orange); }
+  if (flying){
+    const p = packetPos(s), f = s.f, label = f.lab;
+    ctx.font = '700 13px "Share Tech Mono",monospace'; const w = ctx.measureText(label).width + 24;
+    ctx.save(); glow(fc, 26); chamfer(p.x-w/2, p.y-13, w, 26, 7); ctx.fillStyle = fc; ctx.fill(); ctx.restore();
+    txt(label, p.x, p.y+1, 13, '#000');
+  }
+  flashes.forEach(fl => { const n = map.nodes[fl.id]; if (!n) return; ctx.save(); ctx.globalAlpha = 1 - fl.t/.7; ctx.strokeStyle = fc; ctx.lineWidth = 2; glow(fc, 14); ctx.beginPath(); ctx.arc(n.x, n.y, 40 + fl.t*80, 0, Math.PI*2); ctx.stroke(); ctx.restore(); });
+}
+
+// ================= panels =================
+const lastPkt = i => { for (let k=i;k>=0;k--) if (steps[k].from) return steps[k].f; return null; };
+function renderInspector(){
+  const s = steps[cur], el = $('insp');
+  if (!s.from){ el.innerHTML = `<div class="empty">${L('这一步没有包在飞。看 Device Brain：设备在算什么。', 'No frame in flight this step. See Device Brain for what\'s being computed.')}</div>`; return; }
+  const f = s.f, p = lastPkt(cur-1);
+  const prevVal = (tag, k) => { if (!p) return undefined; const ly = p.L.find(x => x[0] === tag); if (!ly) return undefined; const fv = ly[2].find(x => x[0] === k); return fv ? fv[1] : undefined; };
+  let h = f.L.map(([tag, cls, fields]) => `<div class="layer lt-${cls}"><div class="tag">${tag}</div><div class="f">${fields.map(([k, v]) => { const pv = prevVal(tag, k); const chg = pv !== undefined && pv !== v; return `<span class="${chg ? 'chg' : ''}">${k ? k + ' ' : ''}<b>${v}</b></span>`; }).join('')}</div></div>`).join('');
+  h += `<div class="empty">${p ? L('黄色 = 和上一个包相比变了。', 'Yellow = changed since the previous frame.') : L('这一幕的第一个包。', 'First frame of this scene.')}${s.air ? ' ' + L('这个帧在空中：<b style="color:#ff3860">Eve 也收到了</b>。', 'This frame is on the air: <b style="color:#ff3860">Eve receives it too</b>.') : ''}</div>`;
+  el.innerHTML = h;
+}
+function renderBrain(){
+  const b = steps[cur].brain, el = $('brain'); if (!b){ el.innerHTML = ''; return; }
+  const head = b.head ? `<tr>${b.head.map(x => `<th>${x}</th>`).join('')}</tr>` : '';
+  el.innerHTML = `<div class="dev">▸ ${b.dev} — ${TX(b.title)}</div><div class="tbwrap"><table class="tb">${head}${b.rows.map((r,i) => `<tr class="${i===b.hit?'hit':''}">${r.map(c => `<td>${TX(c)}</td>`).join('')}</tr>`).join('')}</table></div>${TX(b.why) ? `<div class="why">${TX(b.why)}</div>` : ''}`;
+}
+const STN = { HAVE:L('有', 'held'), SEC:L('秘密', 'secret'), CAP:L('被偷', 'stolen') };
+function renderBoard(){
+  const done = stepDone(), now = stateAt(cur, done), prev = stateAt(cur-1, true);
+  const kk = x => `${x.dev}|${x.k}|${x.v}`, pkeys = new Set(prev.keys.map(kk));
+  const nodes = SC[key].map.nodes; let h = '';
+  Object.keys(nodes).filter(d => d !== 'EVE').forEach(d => {
+    const ks = now.keys.filter(x => x.dev === d); if (!ks.length) return;
+    h += `<h4>${nodes[d].l}</h4>` + ks.map(x => `<div class="ad ${done && cur > 0 && !pkeys.has(kk(x)) ? 'chg' : ''}"><span>${x.k} · ${x.v}</span><span class="st st-${x.st}">${TX({ HAVE:['有', 'held'], SEC:['秘密', 'secret'], CAP:['被偷', 'stolen'] }[x.st])}</span></div>`).join('');
+  });
+  if (now.port) h += `<div class="ad"><span>${L('AP 受控端口', 'AP controlled port')}</span><span class="st st-${now.port}">${now.port === 'OPEN' ? L('开', 'open') : L('关', 'shut')}</span></div>`;
+  if (SC[key].eve){
+    const ek = now.keys.filter(x => x.dev === 'EVE');
+    h += `<div class="alarm"><div class="h">☠ EVE'S NOTEBOOK</div>` + (now.note.length ? now.note.map(n => `<div>${n}</div>`).join('') : `<div>${L('（空）', '(empty)')}</div>`) + ek.map(x => `<div><b style="color:#fff">${x.k}: ${x.v}</b></div>`).join('') + (now.guesses ? `<div>${L('已猜', 'Guesses tried')}: ${now.guesses}</div>` : '') + `</div>`;
+  }
+  $('board').innerHTML = h || `<div class="empty">—</div>`;
+}
+function renderPanels(){ renderInspector(); renderBrain(); renderBoard(); }
+function renderScrub(){
+  $('scrub').querySelectorAll('i').forEach((el,i) => el.className = i < cur ? 'done' : i === cur ? 'cur' : '');
+  $('stepno').textContent = `STEP ${String(cur+1).padStart(2,'0')} / ${String(steps.length).padStart(2,'0')}`;
+}
+function renderNarr(){
+  const full = TX(steps[cur].say), plain = full.replace(/<[^>]+>/g,''), n = Math.min(plain.length, Math.floor(typed));
+  $('narr').innerHTML = n >= plain.length ? full : plain.slice(0,n).replace(/</g,'&lt;') + '<span class="cursor"></span>';
+}
+function refreshButtons(){
+  const end = cur === steps.length-1 && stepT >= stepDur(steps[cur]);
+  $('play').textContent = playing ? L('⏸ 暂停','⏸ PAUSE') : end ? L('↺ 重播','↺ REPLAY') : L('▶ 播放','▶ PLAY');
+  document.title = L('WPA / 802.1X 慢镜头 · CCNA 互动实验室','WPA / 802.1X Slow-Mo · CCNA Interactive Lab');
+}
+function renderLegend(){
+  const it = [['ASSOC', L('关联 / 管理帧', 'Association / management')], ['EAPOL', L('EAPOL-Key 四次握手', 'EAPOL-Key 4-way')], ['SAE', 'SAE Commit / Confirm'], ['EAP', 'EAP (802.1X)'], ['RAD', 'RADIUS 1812'], ['DATA', L('加密数据', 'Encrypted data')], ['DEAUTH', L('伪造 Deauth', 'Forged Deauth')]];
+  $('legend').innerHTML = it.map(([k, t]) => `<span><i style="background:${KCOL[k]}"></i>${t}</span>`).join('') + `<span style="color:#ff3860">┄ ${L('红色虚线 = Eve 在录', 'red dotted line = Eve recording')}</span>`;
+}
+
+// ================= loop & controls =================
+let last = performance.now(), ui = 0;
+function loop(t){
+  const dt = Math.min(.05, (t-last)/1000); last = t;
+  if (playing || stepT < stepDur(steps[cur])) tick(dt);
+  typed += dt*55*speed; draw(); renderNarr();
+  ui += dt; if (ui > .15){ ui = 0; renderBoard(); refreshButtons(); }
+  requestAnimationFrame(loop);
+}
+$('play').onclick = () => { if (cur === steps.length-1 && stepT >= stepDur(steps[cur])){ go(0); playing = true; } else playing = !playing; refreshButtons(); };
+$('next').onclick = () => {
+  const s = steps[cur];
+  if (stepT < stepDur(s)){ stepT = stepDur(s) + .001; typed = 1e9; flashes = []; renderPanels(); }
+  else if (cur < steps.length-1){ cur++; stepT = .0001; typed = 0; renderPanels(); renderScrub(); }
+  refreshButtons();
+};
+$('prev').onclick = () => { playing = false; go(stepT > .6 ? cur : cur-1); };
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('sel', x === b)); });
+document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click(); else if (e.key === ' '){ e.preventDefault(); $('play').click(); } });
+window.addEventListener('resize', draw);
+const h0 = (location.hash || '').slice(1);
+load(SC[h0] ? h0 : 'psk');
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (SC[h] && h !== key) load(h); });
+initLang(() => { SC = scenarios(); steps = SC[key].steps; buildTabs(); typed = 1e9; renderPanels(); renderLegend(); refreshButtons(); });
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

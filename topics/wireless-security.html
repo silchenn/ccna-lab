@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无线安全实验室 · Wireless Security Lab</title>
+<style>
+  :root{--ink:#141414;--muted:#5C5C5C;--line:#E2E2E2;--paper:#F6F6F4;--red:#C8321C;--good:#0B7A3E;--bad:#B42318;--amber:#B45309;
+    --wep:#6B6B6B;--wpa:#B45309;--wpa2:#1D4ED8;--wpa3:#0B7A3E}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0}
+  .wrap{max-width:1120px;margin:0 auto}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .topbar .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex}
+  .lang button{border:0;background:none;cursor:pointer}
+  .tabs{display:flex;flex-wrap:wrap;margin-top:8px}
+  .tab{cursor:pointer;font-size:15px}
+  .pane{display:none} .pane.on{display:block}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  button.b{padding:8px 14px;font-size:14px;cursor:pointer}
+  .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:22px}
+  .two.wide{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  @media (max-width:880px){.two,.two.wide{grid-template-columns:minmax(0,1fr)}}
+  .why{margin-top:8px;padding:10px 12px;background:var(--paper);font-size:15px}
+  .ok{color:var(--good);font-weight:700} .no{color:var(--bad);font-weight:700} .mid{color:var(--amber);font-weight:700}
+  canvas{width:100%;display:block;background:var(--paper)}
+  @media (max-width:760px){#cv1{min-width:720px}}
+  .note{font-size:14px;color:var(--muted)}
+  .blk{margin-top:26px}
+  details{margin-top:30px} summary{cursor:pointer;font-weight:700}
+  pre.cfg{background:#141414;color:#EDEDED;padding:12px;font-size:13px;overflow:auto;margin:8px 0}
+  .q{font-size:16px;font-weight:600;margin:8px 0}
+  .opts{display:grid;gap:6px;margin-top:8px}
+  .opt{text-align:left;padding:9px 12px;font-size:15px;cursor:pointer;line-height:1.45}
+  .opt.right{background:#E3F4EA!important;border-color:var(--good)!important;color:var(--ink)!important}
+  .opt.wrong{background:#FBE4E1!important;border-color:var(--bad)!important;color:var(--ink)!important}
+  .score{font-size:14px;color:var(--muted);font-weight:500}
+  .learn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:30px}
+  @media (max-width:820px){.learn{grid-template-columns:minmax(0,1fr)}}
+  .learn p,.learn li{font-size:15px} .learn ol{padding-left:20px;margin:6px 0}
+  /* --- WLC GUI mock --- */
+  .gui{border:1px solid var(--ink);background:#fff;font-size:14px}
+  .gui .bar{background:#141414;color:#fff;padding:8px 12px;font:600 13px var(--mono);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .gui .gtab{display:flex;gap:0;border-bottom:1px solid var(--line);padding:0 8px;flex-wrap:wrap}
+  .gui .gtab span{padding:7px 10px;font-size:13px;color:var(--muted)} .gui .gtab span.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px 0 var(--red)}
+  .gui .body{padding:8px 12px 12px}
+  .gui .fr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px 12px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+  @media (max-width:520px){.gui .fr{grid-template-columns:minmax(0,1fr)}}
+  .gui .fr>label{color:var(--muted);font-size:13px}
+  .gui select,.gui input[type=text]{font:14px var(--mono);padding:6px 8px;border:1px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);max-width:100%}
+  .gui .cks{display:flex;flex-wrap:wrap;gap:4px 16px}
+  .gui .cks label{display:flex;gap:6px;align-items:center;font:13.5px var(--mono);cursor:pointer}
+  .gui .grp{font:700 12px var(--sans);letter-spacing:.3px;color:var(--ink);margin-top:10px;text-transform:none}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+  .presets button{padding:6px 10px;font-size:13px;cursor:pointer}
+  .std{font:800 clamp(20px,2.6vw,28px)/1.15 "Inter Tight",var(--sans);margin:4px 0}
+  .tagline{font:600 13px var(--mono);color:var(--muted)}
+  .msgs div{padding:6px 10px;margin-top:6px;font-size:14px}
+  .msgs .e{background:#FBE4E1;border-left:4px solid var(--bad)} .msgs .w{background:#FDF1DF;border-left:4px solid var(--amber)}
+  table.sc td{vertical-align:top;font-size:14.5px}
+  table.sc td:first-child{color:var(--muted);white-space:nowrap;padding-right:10px}
+  .dot{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:0}
+  .atk{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+  .atk button{padding:7px 11px;font-size:13.5px;cursor:pointer}
+  /* --- sorting --- */
+  .card6{border:1px solid var(--ink);padding:18px;font:700 clamp(18px,2.4vw,24px)/1.3 var(--sans);background:var(--paper);margin:8px 0;min-height:80px}
+  .gens{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .gens button{padding:8px 16px;font-size:15px;cursor:pointer;border-left:6px solid}
+  table.gen th:not(:first-child),table.gen td:not(:first-child){text-align:left}
+  table.gen td b{font-weight:700}
+  /* --- 802.1X roles --- */
+  .roles{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr) 92px minmax(0,1fr);align-items:stretch;margin-top:14px}
+  @media (max-width:760px){.roles{grid-template-columns:minmax(0,1fr)}.roles .arr{padding:6px 0!important;transform:none}}
+  .rbox{border:1px solid var(--ink);padding:12px;cursor:pointer;background:#fff}
+  .rbox.on{background:var(--ink);color:#fff} .rbox.on small{color:#ddd}
+  .rbox .rt{font:800 17px "Inter Tight",var(--sans);display:block} .rbox small{color:var(--muted);font-size:13px;display:block;margin-top:2px}
+  .arr{display:flex;flex-direction:column;justify-content:center;align-items:center;font:600 12px var(--mono);color:var(--muted);text-align:center;padding:0 4px}
+  .arr i{font-style:normal;font-size:20px;color:var(--ink)}
+  .eap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+  @media (max-width:700px){.eap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .eap button{padding:10px;font:700 15px var(--sans);cursor:pointer}
+  .certs{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0;font-size:15px}
+  .certs span b{display:inline-block;min-width:26px;text-align:center;padding:2px 6px;margin-right:6px;color:#fff}
+  /* --- keys --- */
+  .kh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+  @media (max-width:700px){.kh{grid-template-columns:minmax(0,1fr)}}
+  .kbox{border:1px solid var(--line);padding:10px 12px;font-size:14px;transition:all .25s;background:#fff}
+  .kbox .kt{display:block;font:800 15px "Inter Tight",var(--sans)}
+  .kbox.on{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--red)}
+  .kbox.off{opacity:.4}
+  .kdown{text-align:center;font:600 13px var(--mono);color:var(--muted);margin:6px 0}
+  .kfull{grid-column:1/-1}
+  input.t{font:600 15px var(--mono);padding:8px 10px;border:1px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);width:100%;max-width:340px}
+  .hex{font:600 13px var(--mono);word-break:break-all;background:var(--paper);padding:8px 10px;margin-top:6px}
+  .meter{height:12px;background:#E4E4E1;margin:8px 0;position:relative}
+  .meter i{position:absolute;left:0;top:0;bottom:0;transition:width .3s}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="wireless-security-flow.html"><span class="zh">🔬 看四次握手、SAE、802.1X 的慢镜头</span><span class="en">🔬 Slow motion: 4-way handshake, SAE, 802.1X</span></a><a href="wireless-architecture.html"><span class="zh">无线架构实验室</span><span class="en">Wireless architecture lab</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">无线安全就三件事：你是谁、别人看不懂、路上没被改</span><span class="en">Wireless security is three jobs: who you are, nobody else can read it, nobody changed it</span></h1>
+  <p class="sub">
+    <span class="zh">把 Wi-Fi 想成一栋公司大楼。<b>认证</b>是门禁：PSK 是全公司共用一把钥匙，802.1X 是每人一张工牌、保安打电话问人事部（RADIUS）。<b>加密</b>是信封：空中谁都能收到电波，但看不懂。<b>完整性（MIC）</b>是火漆封条：被人改过就能发现。下面在 WLC 的安全设置页里亲手搭一个方案，再放攻击者进来试试。</span>
+    <span class="en">Think of Wi-Fi as an office building. <b>Authentication</b> is the door: PSK is one key shared by the whole company; 802.1X is a badge per person, with the guard phoning HR (RADIUS). <b>Encryption</b> is the envelope: anyone can pick up the radio waves, but nobody can read them. <b>Integrity (MIC)</b> is the wax seal: tampering shows. Below, build a setup on the WLC's security page yourself, then let the attackers in.</span>
+  </p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 配安全 + 放攻击者</span><span class="en">① Configure + attack</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② WEP / WPA / WPA2 / WPA3</span><span class="en">② WEP / WPA / WPA2 / WPA3</span></button>
+    <button class="tab" data-p="p3"><span class="zh">③ 802.1X 与 EAP</span><span class="en">③ 802.1X & EAP</span></button>
+    <button class="tab" data-p="p4"><span class="zh">④ 钥匙从哪来</span><span class="en">④ Where the keys come from</span></button>
+  </div>
+
+  <!-- ============ ① ============ -->
+  <section class="pane on" id="p1">
+    <div class="presets" id="pre1"></div>
+    <div class="two wide" style="margin-top:6px">
+      <div class="gui" id="gui1"></div>
+      <div class="card" style="border-top:0;padding-top:0">
+        <div class="tagline" id="tag1"></div>
+        <div class="std" id="std1"></div>
+        <div class="msgs" id="msg1"></div>
+        <table class="sc" id="sc1"></table>
+      </div>
+    </div>
+    <div class="narr" id="narr1" style="margin-top:20px"></div>
+    <div class="atk" id="atk1"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv1"></canvas></div>
+  </section>
+
+  <!-- ============ ② ============ -->
+  <section class="pane" id="p2">
+    <div class="card"><table class="gen" id="gen2"></table></div>
+    <div class="two">
+      <div class="card">
+        <h3>🎲 <span class="zh">分拣：这个特征属于哪一代？</span><span class="en">Sort it: which generation has this?</span> <span class="score" id="sc2"></span></h3>
+        <div class="card6" id="q2"></div>
+        <div class="gens" id="gb2"></div>
+        <div id="fb2"></div>
+        <div class="row"><button class="b" id="nx2"><span class="zh">下一个</span><span class="en">Next</span></button></div>
+      </div>
+      <div class="card">
+        <h3><span class="zh">WPA3 多出来的四样东西</span><span class="en">The four things WPA3 adds</span></h3>
+        <div class="zh">
+          <p><b>SAE</b>（"蜻蜓握手"）取代 PSK。密码还是大家共用一个，但抓到握手包也<b>没法离线猜</b>，每猜一次都得真的跟 AP 握一次手。还有<b>前向保密</b>：以后密码泄露了，以前录下来的流量也解不开。</p>
+          <p><b>PMF 强制</b>（802.11w）：Deauth / Disassoc 这类"踢人"管理帧也要签名，伪造的直接被忽略。</p>
+          <p><b>192 位模式</b>（只在 Enterprise）：GCMP-256 等更强的算法组合，政府、金融用。</p>
+          <p><b>OWE / Enhanced Open</b>：咖啡店那种开放网络也能加密，每个客户端单独一把钥匙。但它<b>不认证</b>：你不知道连的是不是真店家。</p>
+        </div>
+        <div class="en">
+          <p><b>SAE</b> ("dragonfly") replaces PSK. Everyone still shares one password, but a captured handshake <b>can't be guessed offline</b>: every guess needs a real exchange with the AP. It also has <b>forward secrecy</b>: if the password leaks later, recorded traffic still can't be decrypted.</p>
+          <p><b>Mandatory PMF</b> (802.11w): "kick" management frames like Deauth / Disassoc are signed too, so forged ones are ignored.</p>
+          <p><b>192-bit mode</b> (Enterprise only): a stronger suite such as GCMP-256, for government and finance.</p>
+          <p><b>OWE / Enhanced Open</b>: open networks like a café's get encryption, with a separate key per client. But there's <b>no authentication</b>: you can't tell whether it's really the café.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ③ ============ -->
+  <section class="pane" id="p3">
+    <div class="narr" id="narr3"></div>
+    <div class="roles" id="roles3"></div>
+    <div class="why" id="role3"></div>
+    <div class="two">
+      <div class="card">
+        <h3><span class="zh">四种 EAP：区别全在证书</span><span class="en">Four EAP types: it's all about certificates</span></h3>
+        <div class="eap" id="eap3"></div>
+        <div id="eapd3"></div>
+      </div>
+      <div class="card">
+        <h3>🎲 <span class="zh">场景题：选哪种 EAP？</span><span class="en">Scenario: which EAP?</span> <span class="score" id="sc3"></span></h3>
+        <p class="q" id="q3"></p>
+        <div class="opts" id="o3"></div>
+        <div id="fb3"></div>
+        <div class="row"><button class="b" id="nx3"><span class="zh">下一题</span><span class="en">Next</span></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ④ ============ -->
+  <section class="pane" id="p4">
+    <div class="row"><button class="b sel" id="kpsk">PSK / SAE (Personal)</button><button class="b" id="k1x">802.1X (Enterprise)</button></div>
+    <div class="narr" id="narr4"></div>
+    <div class="kh" id="kh4"></div>
+    <div class="two">
+      <div class="card">
+        <h3><span class="zh">亲手算一个真的 PMK</span><span class="en">Compute a real PMK yourself</span></h3>
+        <p class="note zh">WPA2-PSK 的 PMK = PBKDF2-SHA1(密码, SSID, 4096 轮, 256 位)。下面是浏览器真算出来的。改一个字母，或者换个 SSID，整串都变。</p>
+        <p class="note en">For WPA2-PSK, PMK = PBKDF2-SHA1(passphrase, SSID, 4096 rounds, 256 bits). Your browser really computes it below. Change one letter, or the SSID, and the whole value changes.</p>
+        <div class="row"><label style="min-width:70px">SSID</label><input class="t" id="ssid4" value="Staff" spellcheck="false" autocomplete="off"></div>
+        <div class="row"><label style="min-width:70px" class="zh">密码</label><label style="min-width:70px" class="en">Passphrase</label><input class="t" id="pass4" value="Summer2026!" spellcheck="false" autocomplete="off"></div>
+        <div class="hex" id="pmk4"></div>
+        <p class="note" id="pmkn4"></p>
+      </div>
+      <div class="card">
+        <h3><span class="zh">攻击者抓到握手之后：要猜多久？</span><span class="en">After capturing the handshake: how long to guess?</span></h3>
+        <div class="row"><button class="b sel" id="g2">WPA2-PSK</button><button class="b" id="g3">WPA3-SAE</button></div>
+        <div class="meter"><i id="mt4"></i></div>
+        <div id="guess4"></div>
+        <p class="note zh">粗略估算：按每秒 100 万次猜测（一块游戏显卡的数量级），只为说明长短之差，不是精确数字。</p>
+        <p class="note en">Rough estimate at a million guesses per second (the order of one gaming GPU). It shows the scale of the difference, not an exact figure.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="card blk">
+    <h3>🎲 <span class="zh">总测验（一次一题，10 题）</span><span class="en">Final quiz (one at a time, 10 questions)</span> <span class="score" id="qsc"></span></h3>
+    <div id="quiz"></div>
+    <div class="row"><button class="b sel" id="qnext"></button></div>
+  </div>
+
+  <div class="learn">
+    <div class="card">
+      <h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <div class="zh"><p><b>代际看加密</b>：WPA = TKIP，WPA2 = CCMP（AES），WPA3 = GCMP（AES）+ SAE + PMF 强制。<b>场景看认证</b>：Personal = 一个共享密码（PSK / SAE），Enterprise = 每人一个账号（802.1X + RADIUS）。</p></div>
+      <div class="en"><p><b>Generations by cipher</b>: WPA = TKIP, WPA2 = CCMP (AES), WPA3 = GCMP (AES) + SAE + mandatory PMF. <b>Use case by authentication</b>: Personal = one shared password (PSK / SAE), Enterprise = an account per person (802.1X + RADIUS).</p></div>
+    </div>
+    <div class="card">
+      <h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3>
+      <div class="zh"><p><b>AP / WLC 是 Authenticator</b>，不是认证服务器：它只转话，真正判断的是 RADIUS。</p><p><b>PEAP 只要服务器证书</b>，EAP-TLS 两边都要，EAP-FAST 用 PAC 不要证书。</p><p><b>隐藏 SSID、MAC 过滤不算安全</b>：SSID 从 Probe 里就能抓到，MAC 能伪造。</p></div>
+      <div class="en"><p><b>The AP / WLC is the Authenticator</b>, not the authentication server: it only relays; RADIUS decides.</p><p><b>PEAP needs only a server certificate</b>; EAP-TLS needs both; EAP-FAST uses a PAC, no certificates.</p><p><b>Hidden SSIDs and MAC filters aren't security</b>: the SSID shows up in probes, and MACs can be spoofed.</p></div>
+    </div>
+    <div class="card">
+      <h3>🧪 <span class="zh">动手做 5 个小实验</span><span class="en">Try these 5 experiments</span></h3>
+      <ol class="zh">
+        <li>① 里点"WPA2-Personal"，放"离线猜密码"，再把密码改成 <code>password1</code> 再放一次。</li>
+        <li>① 里勾 WPA3 Policy，但 Auth Key Mgmt 只留 PSK，看 WLC 怎么拒绝。</li>
+        <li>① 里点"WPA3 过渡模式"，为什么离线猜密码那一行还是琥珀色？</li>
+        <li>④ 里把 SSID 从 Staff 改成 staff（只差大小写），PMK 变了吗？</li>
+        <li>④ 里切到 WPA3-SAE，同一个弱密码还能离线猜吗？</li>
+      </ol>
+      <ol class="en">
+        <li>In ①, pick "WPA2-Personal", run "offline guessing", then change the passphrase to <code>password1</code> and run it again.</li>
+        <li>In ①, tick WPA3 Policy but leave only PSK under Auth Key Mgmt, and watch the WLC refuse.</li>
+        <li>In ①, pick "WPA3 transition": why is the offline-guessing row still amber?</li>
+        <li>In ④, change the SSID from Staff to staff (case only): does the PMK change?</li>
+        <li>In ④, switch to WPA3-SAE: can the same weak passphrase still be guessed offline?</li>
+      </ol>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 1.11、2.9、5.9、5.10）</span><span class="en">📘 Teacher notes: CCNA exam points (objectives 1.11, 2.9, 5.9, 5.10)</span></summary>
+    <div class="zh">
+      <table>
+        <tr><th>考纲</th><th>要记住的</th></tr>
+        <tr><td>5.9 描述无线安全协议</td><td>WEP（RC4、24 位 IV，已破解）→ WPA 2003（TKIP，RC4 + 每包换密钥 + Michael MIC，能跑在老硬件上）→ WPA2 2004 / 802.11i（CCMP = AES-CTR + CBC-MAC）→ WPA3 2018（GCMP = AES-GCM；Personal 用 SAE；PMF 强制；Enterprise 可选 192 位）。三个要素：认证、加密（机密性）、完整性（MIC）。</td></tr>
+        <tr><td>认证方式</td><td>Open；WEP 共享密钥；PSK（8–63 个 ASCII 字符）；SAE；802.1X / EAP：LEAP（Cisco 私有、已破解）、EAP-FAST（Cisco，用 PAC，不要证书）、PEAP（只要服务器证书，TLS 隧道里跑 MSCHAPv2）、EAP-TLS（两边都要证书，最安全）。802.1X 三角色：Supplicant（客户端）、Authenticator（AP / WLC）、Authentication Server（RADIUS，UDP 1812 认证 / 1813 计费）。客户端到 AP 走 EAPOL。</td></tr>
+        <tr><td>1.11 加密</td><td>四次握手：PMK（PSK = PBKDF2(密码, SSID)；802.1X = RADIUS 下发）+ ANonce + SNonce + 双方 MAC → PTK（每个客户端独有，管单播）；AP 用 KEK 加密后发 GTK（大家共用，管组播 / 广播）。PMK 从不在空中传。</td></tr>
+        <tr><td>2.9 / 5.10 GUI 配 WPA2-PSK（AireOS）</td><td>WLANs → Create New → Profile、SSID、ID → General：Status Enabled、Interface → Security → Layer 2：Layer 2 Security = WPA+WPA2，勾 WPA2 Policy + AES，取消 WPA / TKIP → Auth Key Mgmt 勾 PSK，PSK Format ASCII，输入 8–63 个字符 → Apply → Save Configuration。Enterprise 版：Auth Key Mgmt 勾 802.1X，再到 AAA Servers 标签选 RADIUS（先在 Security → AAA → RADIUS 加好）。</td></tr>
+        <tr><td>常考陷阱</td><td>隐藏 SSID、MAC 过滤不是安全措施。无线加密只到 AP，Local 模式下 CAPWAP 数据通道（UDP 5247）默认不加密。离职员工：PSK 全员换密码，802.1X 只禁他一个账号。Open + Web 认证 = 有认证但空口不加密；OWE = 加密但不认证。WPA2-PSK 抓到四次握手就能离线跑字典；SAE 不行。</td></tr>
+        <tr><td>动画的简化</td><td>安全设置页按 AireOS 8.10 的思路简化，Catalyst 9800 菜单名字不同。真实的 WPA3 192 位模式还要选专门的 AKM（Suite-B 192），这里用"802.1X + GCMP-256"代表。猜密码时间按每秒 100 万次估算，只说明数量级。弱密码判断用的是一个很小的内置字典 + 简单规则，真实攻击者的字典大得多。</td></tr>
+      </table>
+    </div>
+    <div class="en">
+      <table>
+        <tr><th>Objective</th><th>What to remember</th></tr>
+        <tr><td>5.9 Describe wireless security protocols</td><td>WEP (RC4, 24-bit IV, broken) → WPA 2003 (TKIP: RC4 + per-packet keys + Michael MIC, ran on old hardware) → WPA2 2004 / 802.11i (CCMP = AES-CTR + CBC-MAC) → WPA3 2018 (GCMP = AES-GCM; SAE for Personal; mandatory PMF; optional 192-bit Enterprise). Three ingredients: authentication, encryption (confidentiality), integrity (MIC).</td></tr>
+        <tr><td>Authentication</td><td>Open; WEP shared key; PSK (8–63 ASCII characters); SAE; 802.1X / EAP: LEAP (Cisco proprietary, broken), EAP-FAST (Cisco, uses a PAC, no certificates), PEAP (server certificate only, MSCHAPv2 inside a TLS tunnel), EAP-TLS (certificates on both sides, strongest). 802.1X roles: Supplicant (client), Authenticator (AP / WLC), Authentication Server (RADIUS, UDP 1812 auth / 1813 accounting). Client to AP uses EAPOL.</td></tr>
+        <tr><td>1.11 Encryption</td><td>4-way handshake: PMK (PSK = PBKDF2(passphrase, SSID); 802.1X = delivered by RADIUS) + ANonce + SNonce + both MACs → PTK (unique per client, for unicast); the AP sends the GTK encrypted with the KEK (shared, for multicast / broadcast). The PMK never crosses the air.</td></tr>
+        <tr><td>2.9 / 5.10 WPA2-PSK in the GUI (AireOS)</td><td>WLANs → Create New → profile, SSID, ID → General: Status Enabled, Interface → Security → Layer 2: Layer 2 Security = WPA+WPA2, tick WPA2 Policy + AES, untick WPA / TKIP → Auth Key Mgmt: tick PSK, PSK Format ASCII, enter 8–63 characters → Apply → Save Configuration. Enterprise: tick 802.1X under Auth Key Mgmt, then pick the RADIUS server on the AAA Servers tab (add it first under Security → AAA → RADIUS).</td></tr>
+        <tr><td>Classic traps</td><td>Hidden SSIDs and MAC filters aren't security. Wireless encryption ends at the AP; in local mode the CAPWAP data channel (UDP 5247) is unencrypted by default. A leaver: PSK means everyone changes the password, 802.1X disables one account. Open + web auth = authentication but no air encryption; OWE = encryption but no authentication. A captured WPA2-PSK handshake allows an offline dictionary attack; SAE doesn't.</td></tr>
+        <tr><td>Simplifications here</td><td>The security page follows AireOS 8.10 loosely; Catalyst 9800 menus differ. Real WPA3 192-bit mode also needs a dedicated AKM (Suite-B 192); here "802.1X + GCMP-256" stands in for it. Guessing time assumes a million guesses per second, to show scale only. The weak-password check uses a tiny built-in list and simple rules; real attackers' dictionaries are far larger.</td></tr>
+      </table>
+    </div>
+  </details>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLR = { ok:'#0B7A3E', mid:'#B45309', bad:'#B42318', na:'#9A9A9A' };
+
+// ---------- weak passphrase ----------
+const COMMON = ['password','password1','password123','12345678','123456789','1234567890','qwerty123','qwertyuiop','iloveyou','sunshine','princess','football','baseball','welcome1','welcome123','admin123','letmein1','monkey123','dragon123','abc12345','11111111','00000000','88888888','passw0rd','p@ssw0rd','changeme','trustno1','internet','wireless','wifi1234','guest123','starbucks','company1','office123','summer2026','winter2026','hello123','superman','batman123','computer'];
+function crackInfo(p){
+  const lower = p.toLowerCase();
+  if (COMMON.includes(lower)) return { lvl:'bad', sec:0.5, how:['它就在常用密码字典的前几百个里，几乎一秒内猜中。','It sits in the first few hundred entries of any common-password list: found almost instantly.'] };
+  if (/^[a-z]+\d{0,4}[!@#$.?]?$/i.test(p) && p.length <= 14) return { lvl:'bad', sec:600, how:['"单词 + 数字 + 符号"是攻击者规则字典专门照顾的样子：词典 × 年份 × 常见符号，几分钟到几小时。','"Word + digits + symbol" is exactly what rule-based dictionaries target: words × years × common symbols, minutes to hours.'] };
+  let cs = 0; if (/[a-z]/.test(p)) cs += 26; if (/[A-Z]/.test(p)) cs += 26; if (/\d/.test(p)) cs += 10; if (/[^a-zA-Z0-9]/.test(p)) cs += 33;
+  const sec = Math.pow(cs || 1, p.length) / 1e6 / 2;
+  return { lvl: sec < 86400 * 30 ? 'bad' : sec < 86400 * 365 * 100 ? 'mid' : 'ok', sec, how:[`不在字典里，只能硬猜：${cs} 种字符 × ${p.length} 位。`, `Not in a dictionary, so brute force: ${cs} characters × ${p.length} positions.`] };
+}
+function human(sec){
+  if (sec < 1) return L('不到 1 秒', 'under a second');
+  const u = [[31536000 * 1e9, '十亿年', 'billion years'], [31536000 * 1e6, '百万年', 'million years'], [31536000, '年', 'years'], [86400, '天', 'days'], [3600, '小时', 'hours'], [60, '分钟', 'minutes'], [1, '秒', 'seconds']];
+  for (const [s, z, e] of u) if (sec >= s){ const v = sec / s; const n = v >= 1000 ? '1000+' : v >= 10 ? Math.round(v) : v.toFixed(1); return L(`约 ${n} ${z}`, `about ${n} ${e}`); }
+}
+
+// ================= ① GUI + evaluation =================
+const DEF = { l2:'wpa', pWPA:false, pWPA2:true, pWPA3:false, aes:true, tkip:false, g128:false, g256:false, a1x:false, apsk:true, asae:false, key:'Summer2026!', pmf:'dis', web:false, rad:false };
+let G = { ...DEF };
+const PRESETS = [
+  ['guest', ['访客 Open + 网页登录', 'Guest Open + web login'], { l2:'none', web:true, pmf:'dis', apsk:false, a1x:false, asae:false }],
+  ['wpa2p', ['WPA2-Personal', 'WPA2-Personal'], { ...DEF }],
+  ['wpa2e', ['WPA2-Enterprise', 'WPA2-Enterprise'], { ...DEF, apsk:false, a1x:true, rad:true }],
+  ['wpa3p', ['WPA3-Personal', 'WPA3-Personal'], { ...DEF, l2:'wpa3', pWPA2:false, pWPA3:true, apsk:false, asae:true, pmf:'req' }],
+  ['trans', ['WPA3 过渡模式', 'WPA3 transition'], { ...DEF, l2:'wpa3', pWPA2:true, pWPA3:true, apsk:true, asae:true, pmf:'opt' }],
+  ['wpa3e', ['WPA3-Enterprise 192', 'WPA3-Enterprise 192'], { ...DEF, l2:'wpa3', pWPA2:false, pWPA3:true, aes:false, g256:true, apsk:false, a1x:true, pmf:'req', rad:true }],
+  ['owe', ['OWE 加密开放网络', 'OWE Enhanced Open'], { ...DEF, l2:'owe', apsk:false, pmf:'req' }],
+  ['wpa1', ['老 WPA（TKIP）', 'Old WPA (TKIP)'], { ...DEF, pWPA:true, pWPA2:false, aes:false, tkip:true }],
+  ['wep', ['WEP（别用）', 'WEP (don\'t)'], { ...DEF, l2:'wep', apsk:false, key:'1A2B3C4D5E' }],
+];
+function evaluate(g){
+  const E = [], W = []; const err = (z, e) => E.push(L(z, e)), warn = (z, e) => W.push(L(z, e));
+  const keyed = g.apsk || g.asae;
+  const r = { name:'', tag:'', auth:'none', conf:'none', integ:'none', offline:'na', deauth:'bad', revoke:'na' };
+  if (g.l2 === 'none'){
+    r.name = g.web ? L('Open + 网页认证', 'Open + web authentication') : 'Open'; r.tag = g.web ? '[Web-Auth]' : 'None';
+    r.auth = g.web ? 'portal' : 'none';
+    if (g.pmf !== 'dis') err('PMF 要有 WPA2 / WPA3 的密钥才能签名管理帧，Open 不能开。', 'PMF needs WPA2 / WPA3 keys to sign management frames; it can\'t be on for Open.');
+  } else if (g.l2 === 'owe'){
+    r.name = 'OWE (Enhanced Open)'; r.tag = '[OWE]'; r.auth = g.web ? 'portal' : 'none'; r.conf = 'strong'; r.integ = 'strong'; r.deauth = g.pmf === 'req' ? 'ok' : 'bad';
+    if (g.pmf !== 'req') err('OWE 规定 PMF 必须是 Required。', 'OWE requires PMF = Required.');
+  } else if (g.l2 === 'wep'){
+    r.name = 'Static WEP'; r.tag = '[WEP]'; r.auth = 'shared'; r.conf = 'broken'; r.integ = 'broken'; r.offline = 'bad'; r.revoke = 'bad';
+    W.push(L('WEP 用 RC4 + 24 位 IV，抓够包几分钟就能还原密钥。只为了认识它，别真用。', 'WEP uses RC4 with a 24-bit IV; collect enough packets and the key falls out in minutes. Know it, never use it.'));
+    if (g.pmf !== 'dis') err('PMF 不支持 WEP。', 'PMF doesn\'t work with WEP.');
+  } else {
+    const w3 = g.l2 === 'wpa3';
+    const pols = w3 ? [g.pWPA2 && 'WPA2', g.pWPA3 && 'WPA3'].filter(Boolean) : [g.pWPA && 'WPA', g.pWPA2 && 'WPA2'].filter(Boolean);
+    if (!pols.length) err('至少勾一个 Policy。', 'Tick at least one policy.');
+    const ciph = w3 ? [g.aes && 'CCMP128', g.g128 && 'GCMP128', g.g256 && 'GCMP256'].filter(Boolean) : [g.aes && 'AES', g.tkip && 'TKIP'].filter(Boolean);
+    if (!ciph.length) err('至少选一种加密（Encryption Cipher）。', 'Pick at least one encryption cipher.');
+    if (!g.a1x && !g.apsk && !g.asae) err('Auth Key Management 至少勾一个：802.1X、PSK 或 SAE。', 'Tick at least one Auth Key Management: 802.1X, PSK or SAE.');
+    if (g.asae && !(w3 && g.pWPA3)) err('SAE 只属于 WPA3：先把 Layer 2 Security 换成 WPA2+WPA3 并勾 WPA3 Policy。', 'SAE belongs to WPA3 only: switch Layer 2 Security to WPA2+WPA3 and tick WPA3 Policy.');
+    if (w3 && g.pWPA3 && !g.pWPA2 && g.apsk && !g.asae && !g.a1x) err('纯 WPA3 不能用 PSK：Personal 要改成 SAE。', 'Pure WPA3 can\'t use PSK: Personal must use SAE.');
+    if (w3 && g.pWPA3 && !g.pWPA2 && g.pmf !== 'req') err('纯 WPA3 要求 PMF = Required。', 'Pure WPA3 requires PMF = Required.');
+    if (w3 && !g.pWPA3 && (g.g128 || g.g256)) err('GCMP 是 WPA3 的加密，只勾了 WPA2 Policy 时不能选。', 'GCMP is WPA3\'s cipher; it can\'t be used with only WPA2 Policy ticked.');
+    if (!w3 && g.pmf !== 'dis' && !g.aes) err('PMF 需要 AES（CCMP），只有 TKIP 时不能开。', 'PMF needs AES (CCMP); it can\'t be enabled with TKIP only.');
+    const isTrans = w3 && g.pWPA2 && g.pWPA3;
+    const ent = g.a1x, per = g.apsk || g.asae;
+    const kind = ent && per ? 'Personal + Enterprise' : ent ? 'Enterprise' : 'Personal';
+    if (isTrans) r.name = L('WPA3 过渡模式（WPA2 + WPA3）', 'WPA3 transition mode (WPA2 + WPA3)') + ' · ' + kind;
+    else if (pols.length === 2) r.name = 'WPA/WPA2 ' + L('混合', 'mixed') + ' · ' + kind;
+    else r.name = (pols[0] || '?') + '-' + kind + (g.pWPA3 && g.g256 && ent ? ' (192-bit)' : '');
+    r.tag = pols.map(p => `[${p}]`).join('') + `[Auth(${[g.a1x && '802.1X', g.apsk && 'PSK', g.asae && 'SAE'].filter(Boolean).join('+')})]`;
+    if (g.tkip){ r.conf = 'weak'; r.integ = 'weak'; warn('TKIP 已经淘汰（还是 RC4）。用了 TKIP，802.11n / ac / ax 的高速率会被限制在 54 Mbps。', 'TKIP is deprecated (it\'s still RC4). With TKIP, 802.11n / ac / ax high rates are capped at 54 Mbps.'); if (g.aes) warn('AES 和 TKIP 同时开：组播 / 广播帧只能用大家都懂的那个，也就是最弱的 TKIP。', 'AES and TKIP together: multicast / broadcast must use the one everyone understands, i.e. the weaker TKIP.'); }
+    else { r.conf = 'strong'; r.integ = 'strong'; }
+    if (g.pWPA && !w3) warn('WPA（第一代）是 2003 年的过渡方案，新网络不要勾。', 'WPA (first generation) was a 2003 stopgap; don\'t tick it on a new network.');
+    r.auth = ent && per ? 'mixed' : ent ? 'peruser' : 'shared';
+    r.offline = g.apsk ? 'psk' : g.asae ? 'ok' : 'ok';
+    if (isTrans && g.apsk) warn('过渡模式：支持 WPA3 的设备走 SAE，老设备还走 WPA2-PSK。只要有人用 PSK 连，抓到他的握手就能离线猜同一个密码。', 'Transition mode: WPA3 devices use SAE, older ones still use WPA2-PSK. As long as anyone joins with PSK, capturing their handshake allows offline guessing of the same password.');
+    r.deauth = g.pmf === 'req' ? 'ok' : g.pmf === 'opt' ? 'mid' : 'bad';
+    r.revoke = ent && !per ? 'ok' : 'bad';
+  }
+  if ((g.apsk || g.asae) && ['wpa', 'wpa3'].includes(g.l2) && (g.key.length < 8 || g.key.length > 63)) err(`密码有 ${g.key.length} 个字符：PSK / SAE 必须是 8–63 个 ASCII 字符。`, `The passphrase has ${g.key.length} characters: PSK / SAE needs 8–63 ASCII characters.`);
+  if (g.a1x && ['wpa', 'wpa3'].includes(g.l2) && !g.rad) err('选了 802.1X，但 AAA Servers 里没选 RADIUS 服务器，WLC 不知道该问谁。', '802.1X is selected but no RADIUS server is chosen under AAA Servers, so the WLC has nobody to ask.');
+  if (g.l2 === 'wep' && !/^([0-9a-f]{10}|[0-9a-f]{26})$/i.test(g.key)) err('WEP 密钥要 10 或 26 个十六进制数（40 / 104 位）。', 'A WEP key is 10 or 26 hex digits (40 / 104 bits).');
+  if (g.web && g.l2 !== 'none' && g.l2 !== 'owe') W.push(L('Layer 2 加密 + Layer 3 网页认证可以叠加，常见于"先连 Wi-Fi 再同意条款"。', 'Layer 2 encryption plus Layer 3 web auth can be stacked, e.g. "join, then accept the terms".'));
+  if (r.offline === 'psk') r.offline = crackInfo(g.key).lvl === 'bad' ? 'bad' : 'mid';
+  return { r, E, W };
+}
+const LBL = {
+  auth:{ none:['任何人都能连', 'Anyone can join', 'bad'], portal:['任何人能连上，网页登录后才放行；空口不加密', 'Anyone can associate; a web login gates access; no air encryption', 'mid'], shared:['知道共享密码的人（全公司一个）', 'Whoever knows the shared password (one for everyone)', 'mid'], peruser:['每人自己的账号 / 证书，RADIUS 判断', 'Each person\'s own account / certificate, checked by RADIUS', 'ok'], mixed:['密码或账号都行（两种 AKM 都开了）', 'Password or account (both AKMs enabled)', 'mid'] },
+  conf:{ none:['不加密：空中明文', 'None: plain text in the air', 'bad'], broken:['RC4（WEP），几分钟可破', 'RC4 (WEP), breakable in minutes', 'bad'], weak:['TKIP（还是 RC4），已淘汰', 'TKIP (still RC4), deprecated', 'mid'], strong:['AES（CCMP / GCMP）', 'AES (CCMP / GCMP)', 'ok'] },
+  integ:{ none:['没有：可以被篡改', 'None: frames can be altered', 'bad'], broken:['CRC-32：能被伪造', 'CRC-32: can be forged', 'bad'], weak:['Michael MIC：弱', 'Michael MIC: weak', 'mid'], strong:['CBC-MAC / GCM：强', 'CBC-MAC / GCM: strong', 'ok'] },
+  offline:{ na:['没有共享密码可猜', 'No shared password to guess', 'na'], ok:['猜不了（SAE / 802.1X）', 'Not possible (SAE / 802.1X)', 'ok'], mid:['能试，但这个密码要猜很久', 'Possible, but this password takes long', 'mid'], bad:['抓到四次握手就能离线猜，这个密码很快被猜中', 'Capture the 4-way handshake and guess offline; this password falls fast', 'bad'] },
+  deauth:{ bad:['没 PMF：伪造一个 Deauth 就能把人踢下线', 'No PMF: one forged Deauth kicks people off', 'bad'], mid:['PMF Optional：支持的客户端受保护，老的不行', 'PMF Optional: capable clients protected, old ones not', 'mid'], ok:['PMF Required：伪造的被忽略', 'PMF Required: forgeries are ignored', 'ok'] },
+  revoke:{ na:['本来就谁都能连', 'Anyone could join anyway', 'na'], bad:['他还知道密码：只能全员换密码', 'He still knows the password: everyone must change it', 'bad'], ok:['在 RADIUS / AD 里禁掉他一个账号就行', 'Disable his one account in RADIUS / AD', 'ok'] },
+};
+const ROWS = [['auth', ['谁能连上', 'Who can join']], ['conf', ['空口加密', 'Air encryption']], ['integ', ['完整性', 'Integrity']], ['offline', ['抓包后离线猜密码', 'Offline guessing after capture']], ['deauth', ['伪造 Deauth 踢人', 'Forged Deauth']], ['revoke', ['一个人离职', 'Someone leaves']]];
+function guiHTML(){
+  const g = G, ck = (k, t, show = true) => show ? `<label><input type="checkbox" data-k="${k}" ${g[k] ? 'checked' : ''}> ${t}</label>` : '';
+  const sel = (k, opts) => `<select data-k="${k}">${opts.map(([v, t]) => `<option value="${v}" ${g[k] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const w = g.l2 === 'wpa', w3 = g.l2 === 'wpa3', rsn = w || w3;
+  const keyRow = (rsn && (g.apsk || g.asae)) || g.l2 === 'wep';
+  return `<div class="bar"><span>WLANs &gt; Edit 'Staff'</span><span>&lt; Back &nbsp; Apply</span></div>
+  <div class="gtab"><span>General</span><span class="on">Security</span><span>QoS</span><span>Advanced</span></div>
+  <div class="gtab"><span class="on">Layer 2</span><span>Layer 3</span><span>AAA Servers</span></div>
+  <div class="body">
+    <div class="fr"><label>Layer 2 Security</label>${sel('l2', [['none', 'None'], ['wpa', 'WPA+WPA2'], ['wpa3', 'WPA2+WPA3'], ['owe', 'OWE'], ['wep', 'Static WEP']])}</div>
+    ${rsn ? `<div class="grp">${w ? 'WPA+WPA2 Parameters' : 'WPA2+WPA3 Parameters'}</div>
+    <div class="fr"><label>Policy</label><div class="cks">${w ? ck('pWPA', 'WPA Policy') + ck('pWPA2', 'WPA2 Policy') : ck('pWPA2', 'WPA2 Policy') + ck('pWPA3', 'WPA3 Policy')}</div></div>
+    <div class="fr"><label>Encryption Cipher</label><div class="cks">${w ? ck('aes', 'AES') + ck('tkip', 'TKIP') : ck('aes', 'CCMP128 (AES)') + ck('g128', 'GCMP128') + ck('g256', 'GCMP256')}</div></div>
+    <div class="grp">Authentication Key Management</div>
+    <div class="fr"><label>AKM</label><div class="cks">${ck('a1x', '802.1X') + ck('apsk', 'PSK') + ck('asae', 'SAE')}</div></div>` : ''}
+    ${keyRow ? `<div class="fr"><label>${g.l2 === 'wep' ? 'Encryption Key (hex)' : 'PSK Format: ASCII'}</label><input type="text" data-k="key" value="${esc(g.key)}" spellcheck="false" autocomplete="off"></div>` : ''}
+    <div class="fr"><label>PMF (802.11w)</label>${sel('pmf', [['dis', 'Disabled'], ['opt', 'Optional'], ['req', 'Required']])}</div>
+    <div class="grp">Layer 3 / AAA Servers</div>
+    <div class="fr"><label>Layer 3</label><div class="cks">${ck('web', 'Web Policy: Authentication')}</div></div>
+    <div class="fr"><label>AAA Servers</label><div class="cks">${ck('rad', 'RADIUS 10.1.0.20 (ISE)')}</div></div>
+  </div>`;
+}
+let EV = null;
+function render1(keepFocus){
+  if (!keepFocus){ $('gui1').innerHTML = guiHTML(); bindGui(); }
+  EV = evaluate(G);
+  const { r, E, W } = EV;
+  $('tag1').textContent = E.length ? '' : L('WLAN 列表里会显示 ', 'The WLAN list shows ') + r.tag;
+  $('std1').textContent = E.length ? L('WLC 拒绝保存', 'The WLC refuses to apply') : r.name;
+  $('std1').style.color = E.length ? 'var(--bad)' : '';
+  $('msg1').innerHTML = E.map(x => `<div class="e">✕ ${x}</div>`).join('') + W.map(x => `<div class="w">⚠ ${x}</div>`).join('');
+  $('sc1').innerHTML = E.length ? '' : ROWS.map(([k, t]) => { const v = LBL[k][r[k]]; return `<tr><td>${esc(TX(t))}</td><td><span class="dot" style="background:${COLR[v[2]]}"></span>${esc(TX(v))}</td></tr>`; }).join('');
+  renderAtk();
+}
+function bindGui(){
+  $('gui1').querySelectorAll('[data-k]').forEach(el => {
+    const k = el.dataset.k;
+    if (el.type === 'checkbox') el.onchange = () => { G[k] = el.checked; anim = null; render1(); narr1(); };
+    else if (el.tagName === 'SELECT') el.onchange = () => { G[k] = el.value; if (k === 'l2'){ if (el.value === 'wpa3' && !G.pWPA3 && !G.pWPA2) G.pWPA3 = true; G.g128 = G.g256 = false; if (el.value === 'wpa') G.asae = false; } anim = null; render1(); narr1(); };
+    else el.oninput = () => { G[k] = el.value; anim = null; render1(true); narr1(); };
+  });
+}
+function renderPresets(){
+  $('pre1').innerHTML = PRESETS.map(([k, t]) => `<button class="b" data-k="${k}">${esc(TX(t))}</button>`).join('');
+  $('pre1').querySelectorAll('button').forEach(b => b.onclick = () => { G = { ...DEF, ...PRESETS.find(p => p[0] === b.dataset.k)[2] }; anim = null; render1(); narr1(); });
+}
+// ---------- attacks ----------
+const ATK = [
+  ['eaves', ['📡 偷听空中流量', '📡 Eavesdrop on the air']],
+  ['offline', ['🧮 抓握手，离线猜密码', '🧮 Capture handshake, guess offline']],
+  ['deauth', ['🥾 伪造 Deauth 踢人', '🥾 Forge a Deauth']],
+  ['ex', ['🧳 离职员工 Bob 回来连', '🧳 Bob, who left, connects']],
+  ['twin', ['👯 冒充 AP（邪恶双胞胎）', '👯 Impersonate the AP (evil twin)']],
+];
+function attackResult(k){
+  const r = EV.r, g = G;
+  const R = (v, z, e) => ({ v, t:L(z, e) });
+  if (k === 'eaves'){
+    if (r.conf === 'none') return R('bad', '空中全是明文，Eve 开着抓包软件就能看到所有内容。网页认证只管"能不能上网"，不管加密。', 'Everything is plain text in the air; Eve just runs a sniffer. Web auth controls access, not encryption.');
+    if (r.conf === 'broken') return R('bad', 'WEP：抓够包，几分钟就能算出密钥，然后全部解密。', 'WEP: collect enough packets, compute the key in minutes, decrypt everything.');
+    if (r.conf === 'weak') return R('mid', 'TKIP 还是 RC4，已知有攻击能注入或解出部分数据，所以被淘汰。', 'TKIP is still RC4, with known attacks that inject or recover some data; that\'s why it\'s deprecated.');
+    if (g.l2 === 'owe') return R('ok', 'OWE 给每个客户端单独加密，Eve 看不懂。但没有认证：她自己开个同名热点，你分辨不出来。', 'OWE encrypts each client separately, so Eve can\'t read it. But with no authentication, she could run her own hotspot of the same name.');
+    if (g.apsk && !g.asae) return R('ok', '外人看到的是 AES 密文。注意：WPA2-PSK 下，知道密码的内部人如果抓到你的四次握手，就能算出你的密钥解密你的流量。', 'Outsiders see AES ciphertext. Caveat: with WPA2-PSK an insider who knows the password and captures your 4-way handshake can derive your keys and decrypt your traffic.');
+    return R('ok', 'AES 密文，而且每个客户端的 PTK 都不同。' + (g.asae ? L(' SAE 还有前向保密：知道密码也解不开别人的流量。', '') : ''), 'AES ciphertext, with a different PTK per client.' + (g.asae ? ' SAE adds forward secrecy: even knowing the password won\'t decrypt others\' traffic.' : ''));
+  }
+  if (k === 'offline'){
+    if (r.conf === 'broken') return R('bad', 'WEP 不用猜密码，直接从抓到的包算出密钥。', 'WEP needs no guessing: the key is computed straight from captured packets.');
+    if (r.auth === 'none' || r.auth === 'portal') return R('na', '没有 Wi-Fi 密码可猜，本来就是开放的。', 'There\'s no Wi-Fi password to guess; it\'s open anyway.');
+    if (g.apsk){ const c = crackInfo(g.key); return R(c.lvl, (c.lvl === 'bad' ? '猜中了！' : c.lvl === 'mid' ? '能试，但要很久。' : '理论上能试，但这个密码长得猜不完。') + TX(c.how) + ' 估计时间：' + human(c.sec) + '。AP 完全不知道有人在猜。', (c.lvl === 'bad' ? 'Cracked! ' : c.lvl === 'mid' ? 'Possible, but slow. ' : 'Possible in theory, but this passphrase is too long to finish. ') + TX(c.how) + ' Estimated time: ' + human(c.sec) + '. The AP never knows.'); }
+    if (g.asae) return R('ok', 'SAE 的握手包里没有能拿来离线验证猜测的东西。每猜一次都要真的和 AP 握一次手，AP 能限速、记日志。', 'An SAE exchange contains nothing to test guesses against offline. Each guess needs a live exchange with the AP, which can rate-limit and log it.');
+    return R('ok', '802.1X 没有全网共用的密码，每个人的 PMK 由 RADIUS 单独下发。', '802.1X has no network-wide password; RADIUS delivers each person\'s PMK separately.');
+  }
+  if (k === 'deauth'){
+    if (r.deauth === 'ok') return R('ok', 'PMF Required：Deauth 帧也要有正确的签名，Eve 伪造的那个被客户端直接忽略。', 'PMF Required: Deauth frames must carry a valid signature, so Eve\'s forgery is ignored.');
+    if (r.deauth === 'mid') return R('mid', 'PMF Optional：支持 PMF 的手机不理她；不支持的老设备照样被踢下线。', 'PMF Optional: PMF-capable phones ignore her; older devices still get kicked.');
+    return R('bad', '管理帧没保护，Eve 冒充 AP 的 MAC 发一个 Deauth，Alice 就掉线了。顺便：Alice 重连时又是一次四次握手，Eve 正好抓下来离线猜。', 'Management frames are unprotected: Eve spoofs the AP\'s MAC, sends one Deauth, and Alice drops. Bonus: Alice\'s reconnect is a fresh 4-way handshake for Eve to capture.');
+  }
+  if (k === 'ex'){
+    if (r.auth === 'none' || r.auth === 'portal') return R('bad', '谁都能连，Bob 也不例外。', 'Anyone can join, Bob included.');
+    if (r.revoke === 'ok') return R('ok', 'IT 在 AD / RADIUS 里禁用了 Bob 的账号，RADIUS 回 Access-Reject。其他人什么都不用改。', 'IT disabled Bob\'s account in AD / RADIUS, so RADIUS sends Access-Reject. Nobody else changes anything.');
+    return R('bad', 'Bob 还记得共享密码，照样连上。要挡住他只能换密码，然后全公司每台设备都重新输入。', 'Bob still remembers the shared password and joins. The only fix is a new password, re-entered on every device in the company.');
+  }
+  if (k === 'twin'){
+    if (r.auth === 'none' || r.auth === 'portal' || g.l2 === 'owe') return R('bad', 'Eve 开一个同名热点，信号更强，手机就连过去了。开放网络无法证明 AP 是真的。', 'Eve broadcasts the same SSID with a stronger signal and phones join her. An open network can\'t prove the AP is real.');
+    if (r.auth === 'peruser') return R('ok', '802.1X 里客户端要验证 RADIUS 的服务器证书（PEAP / EAP-TLS）。Eve 拿不出公司 CA 签的证书，手机拒绝。前提：客户端真的开了"验证服务器证书"。', 'With 802.1X the client validates the RADIUS server certificate (PEAP / EAP-TLS). Eve has no certificate from the company CA, so the phone refuses. Provided certificate validation is actually turned on.');
+    return R('mid', '不知道密码的外人做不了：四次握手对不上。但任何知道共享密码的人（比如离职的 Bob）都能开一个"真的一样"的 AP。', 'An outsider without the password can\'t: the 4-way handshake fails. But anyone who knows the shared password (say, Bob) can run an AP that looks completely real.');
+  }
+}
+let anim = null;
+function renderAtk(){
+  const dis = EV && EV.E.length;
+  $('atk1').innerHTML = ATK.map(([k, t]) => `<button class="b ${anim && anim.k === k ? 'sel' : ''}" data-k="${k}" ${dis ? 'disabled' : ''}>${esc(TX(t))}</button>`).join('');
+  $('atk1').querySelectorAll('button').forEach(b => b.onclick = () => { anim = { k:b.dataset.k, t:0, res:attackResult(b.dataset.k) }; renderAtk(); narr1(); });
+}
+function narr1(){
+  const el = $('narr1');
+  if (EV.E.length){ el.className = 'narr warn'; el.innerHTML = L('配置有错，WLC 不让 Apply。先按上面的红色提示改好。', 'The config has errors and the WLC won\'t apply it. Fix the red items above first.'); return; }
+  if (!anim){ el.className = 'narr info'; el.innerHTML = L('选一个预设或自己勾设置，然后点下面的攻击按钮，看 Eve 能不能得手。', 'Pick a preset or tick settings yourself, then click an attack below to see if Eve succeeds.'); return; }
+  if (anim.t < 1.3){ el.className = 'narr amber'; el.innerHTML = L('攻击进行中……', 'Attack in progress…'); return; }
+  const v = anim.res.v; el.className = 'narr ' + (v === 'ok' ? 'ok' : v === 'bad' ? 'warn' : v === 'na' ? 'info' : 'amber');
+  el.innerHTML = (v === 'ok' ? '🛡 ' + L('挡住了。', 'Blocked. ') : v === 'bad' ? '✕ ' + L('得手了。', 'She got in. ') : v === 'na' ? '— ' : '⚠ ' + L('部分得手。', 'Partly works. ')) + anim.res.t;
+}
+// ---------- canvas ----------
+const cv1 = $('cv1'), c1 = cv1.getContext('2d');
+const N = { PH:{ x:120, y:110, l:['手机 Alice', 'Alice\'s phone'] }, AP:{ x:420, y:110, l:['AP', 'AP'] }, WLC:{ x:700, y:110, l:['WLC', 'WLC'] }, RAD:{ x:960, y:110, l:['RADIUS (ISE)', 'RADIUS (ISE)'] }, EVE:{ x:420, y:262, l:['攻击者 Eve', 'Attacker Eve'] }, BOB:{ x:120, y:262, l:['离职的 Bob', 'Bob (left)'] }, TWIN:{ x:250, y:200, l:['假 AP', 'Fake AP'] } };
+function box(n, fill, stroke, txt, sub){
+  const w = 140, h = 44; c1.fillStyle = fill; c1.fillRect(n.x - w / 2, n.y - h / 2, w, h); c1.strokeStyle = stroke; c1.lineWidth = 2; c1.strokeRect(n.x - w / 2, n.y - h / 2, w, h);
+  c1.fillStyle = fill === '#141414' ? '#fff' : '#141414'; c1.font = '700 14px "Inter Tight", "Noto Sans SC", sans-serif'; c1.textAlign = 'center'; c1.fillText(txt, n.x, n.y);
+  if (sub){ c1.fillStyle = '#5C5C5C'; c1.font = '500 11.5px "JetBrains Mono", monospace'; c1.fillText(sub, n.x, n.y + 36); }
+}
+function draw1(){
+  const W = 1100, H = 330, cw = cv1.clientWidth || 800, dpr = window.devicePixelRatio || 1, sc = cw / W, need = Math.round(cw * dpr);
+  if (cv1.width !== need){ cv1.width = need; cv1.height = Math.round(H * sc * dpr); cv1.style.height = H * sc + 'px'; }
+  c1.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0); c1.fillStyle = '#F6F6F4'; c1.fillRect(0, 0, W, H); c1.textBaseline = 'middle';
+  if (!EV) return;
+  const g = G, r = EV.r, ok = !EV.E.length, t = performance.now() / 1000;
+  // air zone
+  c1.save(); c1.setLineDash([5, 6]); c1.strokeStyle = '#B5B5B5'; c1.beginPath(); c1.ellipse(300, 170, 270, 150, 0, 0, Math.PI * 2); c1.stroke(); c1.restore();
+  c1.fillStyle = '#9A9A9A'; c1.font = '600 12px Inter, "Noto Sans SC", sans-serif'; c1.textAlign = 'left'; c1.fillText(L('空中（谁都能收到电波）', 'The air (anyone can receive it)'), 44, 34);
+  // wired
+  c1.strokeStyle = '#141414'; c1.lineWidth = 2; c1.beginPath(); c1.moveTo(N.AP.x, N.AP.y); c1.lineTo(N.WLC.x, N.WLC.y); c1.stroke();
+  c1.fillStyle = '#5C5C5C'; c1.font = '500 12px "JetBrains Mono", monospace'; c1.textAlign = 'center'; c1.fillText('CAPWAP 5246 / 5247', 560, 92);
+  if (g.a1x && ok){ c1.beginPath(); c1.moveTo(N.WLC.x, N.WLC.y); c1.lineTo(N.RAD.x, N.RAD.y); c1.stroke(); c1.fillText('RADIUS UDP 1812', 830, 92); }
+  // radio link phone-AP
+  const encOn = ok && r.conf !== 'none';
+  c1.save(); c1.strokeStyle = encOn ? (r.conf === 'strong' ? '#0B7A3E' : '#B42318') : '#B42318'; c1.lineWidth = 3; c1.setLineDash([2, 8]); c1.lineDashOffset = -t * 30; c1.beginPath(); c1.moveTo(N.PH.x + 70, N.PH.y); c1.lineTo(N.AP.x - 70, N.AP.y); c1.stroke(); c1.restore();
+  c1.fillStyle = encOn ? (r.conf === 'strong' ? '#0B7A3E' : '#B42318') : '#B42318'; c1.font = '700 12.5px "JetBrains Mono", monospace';
+  c1.fillText(!ok ? '—' : r.conf === 'none' ? L('明文', 'plain text') : r.conf === 'broken' ? 'WEP RC4' : r.conf === 'weak' ? 'TKIP' : (g.g256 ? 'GCMP-256' : g.g128 ? 'GCMP' : 'CCMP (AES)'), 270, 94);
+  box(N.PH, '#fff', '#141414', TX(N.PH.l)); box(N.AP, '#141414', '#141414', 'AP', 'Staff'); box(N.WLC, '#141414', '#141414', 'WLC', 'Authenticator');
+  box(N.RAD, g.a1x && ok ? '#fff' : '#EDEDEA', g.a1x && ok ? '#141414' : '#C9C9C9', TX(N.RAD.l), 'Authentication Server');
+  box(N.EVE, '#FBE4E1', '#B42318', TX(N.EVE.l));
+  if (anim && anim.k === 'ex') box(N.BOB, '#FDF1DF', '#B45309', TX(N.BOB.l));
+  if (anim){
+    anim.t += 1 / 60; const p = Math.min(1, anim.t / 1.1);
+    const tg = { eaves:{ x:270, y:110 }, offline:{ x:270, y:110 }, deauth:N.PH, ex:N.AP, twin:N.TWIN }[anim.k];
+    const src = anim.k === 'ex' ? N.BOB : N.EVE;
+    if (anim.k === 'twin') box(N.TWIN, '#FBE4E1', '#B42318', TX(N.TWIN.l), 'SSID: Staff');
+    c1.save(); c1.strokeStyle = '#B42318'; c1.setLineDash([6, 6]); c1.lineWidth = 2; c1.beginPath(); c1.moveTo(src.x, src.y - 22); c1.lineTo(src.x + (tg.x - src.x) * p, src.y - 22 + (tg.y - src.y + 22) * p); c1.stroke(); c1.restore();
+    if (anim.k === 'twin' && anim.t > 1.1){ c1.save(); c1.strokeStyle = '#B42318'; c1.setLineDash([3, 5]); c1.beginPath(); c1.moveTo(N.PH.x, N.PH.y + 22); c1.lineTo(N.TWIN.x - 40, N.TWIN.y - 22); c1.stroke(); c1.restore(); c1.fillStyle = '#B42318'; c1.font = '600 12px Inter, "Noto Sans SC", sans-serif'; c1.fillText(L('信号更强，要不要连？', 'Stronger signal: join?'), 150, 170); }
+    if (anim.k === 'offline' && anim.t > 1.1 && anim.t < 2.4){ c1.fillStyle = '#B42318'; c1.font = '700 13px "JetBrains Mono", monospace'; c1.fillText(L('猜：', 'guess: ') + pick(['password', 'Summer2025', 'qwerty123', 'Staff2026', 'letmein1', '12345678']), N.EVE.x + 170, N.EVE.y); }
+    if (anim.t > 1.3){
+      const v = anim.res.v, col = COLR[v], lab = { ok:L('挡住', 'BLOCKED'), bad:L('得手', 'BREACHED'), mid:L('部分', 'PARTLY'), na:L('不适用', 'N/A') }[v];
+      c1.fillStyle = col; c1.fillRect(tg.x - 52, tg.y - 70, 104, 30); c1.fillStyle = '#fff'; c1.font = '800 15px "Inter Tight", "Noto Sans SC", sans-serif'; c1.fillText(lab, tg.x, tg.y - 55);
+      if (!anim.done){ anim.done = true; narr1(); }
+    }
+  }
+}
+
+// ================= ② generations =================
+const GENS = { WEP:['#6B6B6B'], WPA:['#B45309'], WPA2:['#1D4ED8'], WPA3:['#0B7A3E'] };
+const GEN_ROWS = [
+  [['', ''], 'WEP', 'WPA', 'WPA2', 'WPA3'],
+  [['年份', 'Year'], '1997', '2003', '2004 (802.11i)', '2018'],
+  [['加密', 'Cipher'], 'RC4', 'TKIP (RC4)', '<b>CCMP (AES)</b>', '<b>GCMP (AES)</b> · CCMP'],
+  [['完整性', 'Integrity'], 'CRC-32', 'Michael MIC', 'CBC-MAC', 'GMAC'],
+  [['Personal', 'Personal'], ['共享静态密钥', 'Static shared key'], 'PSK', 'PSK', '<b>SAE</b>'],
+  [['Enterprise', 'Enterprise'], '—', '802.1X', '802.1X', ['802.1X，可选 192 位', '802.1X, optional 192-bit']],
+  [['PMF', 'PMF'], '—', '—', ['可选', 'Optional'], ['<b>强制</b>', '<b>Mandatory</b>']],
+  [['现状', 'Status'], ['已破解', 'Broken'], ['已淘汰', 'Deprecated'], ['仍是主流', 'Still mainstream'], ['新网络首选', 'First choice for new networks']],
+];
+const SORT = [
+  [['RC4 + 24 位 IV，几分钟被破解', 'RC4 with a 24-bit IV, cracked in minutes'], 'WEP'], [['CRC-32 当完整性校验', 'CRC-32 as the integrity check'], 'WEP'],
+  [['TKIP：每个包换一把密钥', 'TKIP: a new key for every packet'], 'WPA'], [['Michael MIC', 'Michael MIC'], 'WPA'], [['只升级固件就能跑在老 WEP 硬件上的过渡方案', 'A stopgap that ran on old WEP hardware via a firmware update'], 'WPA'], [['2003 年', 'Year 2003'], 'WPA'],
+  [['CCMP（AES-CTR + CBC-MAC）是它的标志', 'CCMP (AES-CTR + CBC-MAC) is its signature'], 'WPA2'], [['完整实现了 802.11i 标准', 'The full implementation of 802.11i'], 'WPA2'], [['PMF 可选、默认不开', 'PMF optional, off by default'], 'WPA2'], [['2004 年', 'Year 2004'], 'WPA2'], [['抓到四次握手就能离线跑字典（Personal）', 'A captured 4-way handshake allows an offline dictionary attack (Personal)'], 'WPA2'],
+  [['SAE（蜻蜓握手）', 'SAE (dragonfly)'], 'WPA3'], [['GCMP-256', 'GCMP-256'], 'WPA3'], [['PMF 强制', 'Mandatory PMF'], 'WPA3'], [['Enterprise 192 位模式', 'Enterprise 192-bit mode'], 'WPA3'], [['密码以后泄露，以前录的流量也解不开（前向保密）', 'A later password leak can\'t decrypt recorded traffic (forward secrecy)'], 'WPA3'], [['2018 年', 'Year 2018'], 'WPA3'],
+];
+let q2 = null, s2 = { r:0, n:0 }, d2 = false;
+function render2(){
+  $('gen2').innerHTML = GEN_ROWS.map((r, i) => `<tr>${r.map((c, j) => { const v = Array.isArray(c) ? TX(c) : c; return i === 0 ? `<th style="${j ? `color:${GENS[c][0]}` : ''}">${v}</th>` : j === 0 ? `<td style="color:var(--muted)">${v}</td>` : `<td>${v}</td>`; }).join('')}</tr>`).join('');
+  if (q2) $('q2').textContent = TX(q2[0]);
+  renderGb2();
+}
+function newQ2(){ q2 = pick(SORT); d2 = false; $('q2').textContent = TX(q2[0]); $('fb2').innerHTML = ''; renderGb2(); }
+function renderGb2(){
+  $('gb2').innerHTML = Object.keys(GENS).map(k => `<button class="b" data-k="${k}" style="border-left-color:${GENS[k][0]}">${k}</button>`).join('');
+  $('gb2').querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (d2) return; d2 = true; const ok = b.dataset.k === q2[1]; s2.n++; if (ok) s2.r++;
+    b.classList.add('opt', ok ? 'right' : 'wrong'); if (!ok) $('gb2').querySelector(`[data-k="${q2[1]}"]`).classList.add('opt', 'right');
+    $('fb2').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> ${L('答案是', 'It\'s')} <b>${q2[1]}</b>.</div>`; $('sc2').textContent = `${s2.r} / ${s2.n}`;
+  });
+}
+$('nx2').onclick = newQ2;
+
+// ================= ③ 802.1X =================
+const ROLES = {
+  sup:{ t:['Supplicant 请求者', 'Supplicant'], s:['客户端：手机、笔记本', 'The client: phone, laptop'], d:['想进门的人。装着 802.1X 客户端软件（Windows / iOS / Android 都自带），手里拿着用户名密码或者证书。它只和 AP 说话，用的是 <b>EAPOL</b>（EAP over LAN）。', 'The one wanting in. It runs an 802.1X client (built into Windows / iOS / Android) and holds a username/password or certificate. It talks only to the AP, using <b>EAPOL</b> (EAP over LAN).'] },
+  auth:{ t:['Authenticator 认证者', 'Authenticator'], s:['AP / WLC', 'AP / WLC'], d:['门口的保安。<b>它不判断你是谁</b>，只是把 EAP 消息从 EAPOL 拆出来，装进 RADIUS 包转给服务器，再把结果转回来。认证通过前，它只放行 EAP，其他流量一律不放（"受控端口"关着）。考试最爱问：WLC 是 Authenticator，不是认证服务器。', 'The guard at the door. <b>It doesn\'t decide who you are</b>: it unwraps EAP from EAPOL, repacks it into RADIUS for the server, and relays the verdict back. Until then it passes only EAP and blocks everything else (the "controlled port" is closed). Favourite exam point: the WLC is the Authenticator, not the authentication server.'] },
+  as:{ t:['Authentication Server 认证服务器', 'Authentication Server'], s:['RADIUS，如 Cisco ISE', 'RADIUS, e.g. Cisco ISE'], d:['人事部。查 AD / 证书，说 Access-Accept 或 Access-Reject。接受时还把这位用户专属的密钥材料（变成 PMK）发给 WLC，也可以顺便告诉 WLC 把他放进哪个 VLAN。UDP <b>1812</b> 认证、<b>1813</b> 计费。', 'HR. It checks AD / certificates and answers Access-Accept or Access-Reject. On accept it also sends this user\'s own key material (which becomes the PMK) to the WLC, and can tell the WLC which VLAN to place them in. UDP <b>1812</b> authentication, <b>1813</b> accounting.'] },
+};
+let role3 = 'auth';
+const EAPS = {
+  LEAP:{ sc:false, cc:false, tun:['无', 'none'], inner:['用户名 + 密码（MS-CHAP 变体）', 'username + password (an MS-CHAP variant)'], st:'bad', d:['Cisco 早期私有方案。不用证书，但密码交换能被离线破解，已经淘汰。考试只要认得它"弱、别用"。', 'Cisco\'s early proprietary method. No certificates, but the exchange can be cracked offline; it\'s obsolete. For the exam: recognise it as weak and unused.'] },
+  'EAP-FAST':{ sc:false, cc:false, tun:['有（用 PAC 建隧道）', 'yes (built from a PAC)'], inner:['用户名 + 密码', 'username + password'], st:'mid', d:['Cisco 为取代 LEAP 设计。不要证书，改用 <b>PAC</b>（Protected Access Credential），可以由服务器自动下发给客户端，再用它建 TLS 隧道。', 'Designed by Cisco to replace LEAP. No certificates; it uses a <b>PAC</b> (Protected Access Credential), which the server can provision automatically, to build the TLS tunnel.'] },
+  PEAP:{ sc:true, cc:false, tun:['有（TLS）', 'yes (TLS)'], inner:['MSCHAPv2：AD 用户名 + 密码', 'MSCHAPv2: AD username + password'], st:'ok', d:['最常见的企业方案。<b>只要服务器有证书</b>：客户端先验证服务器证书、建 TLS 隧道，再在隧道里送 AD 用户名密码。客户端不用装证书，部署简单。', 'The most common enterprise choice. <b>Only the server needs a certificate</b>: the client validates it, builds a TLS tunnel, then sends the AD username/password inside. No client certificates, easy to deploy.'] },
+  'EAP-TLS':{ sc:true, cc:true, tun:['TLS 本身就是认证', 'TLS itself is the authentication'], inner:['没有密码，用客户端证书', 'no password: the client certificate'], st:'ok', d:['<b>两边都要证书</b>，互相验证，没有密码可偷，最安全。代价是要给每台设备发证书（需要 PKI / MDM）。', '<b>Certificates on both sides</b>, mutually verified, no password to steal: the strongest. The cost is issuing a certificate to every device (needs PKI / MDM).'] },
+};
+let eap3 = 'PEAP';
+const SCN = [
+  [['公司已经有 PKI 和 MDM，安全审计要求"不能有任何密码在无线上认证"。', 'The company has PKI and MDM, and auditors demand "no passwords used for wireless authentication".'], 'EAP-TLS'],
+  [['员工想直接用 AD 用户名密码登录 Wi-Fi，IT 不想给几千台笔记本发证书。', 'Staff should log in with their AD username/password; IT won\'t issue certificates to thousands of laptops.'], 'PEAP'],
+  [['纯 Cisco 环境，完全不想管理证书，希望凭据能自动下发给客户端。', 'An all-Cisco shop wants no certificates at all and credentials provisioned automatically.'], 'EAP-FAST'],
+  [['安全审计在一台老 WLC 上发现了一种 Cisco 私有、不用证书、已经能被破解的 EAP。', 'An audit finds a Cisco-proprietary, certificate-less, crackable EAP method on an old WLC.'], 'LEAP'],
+  [['银行要求客户端和服务器互相出示证书。', 'A bank requires the client and server to present certificates to each other.'], 'EAP-TLS'],
+  [['只有 RADIUS 服务器装了证书，手机先验证它，再在 TLS 隧道里输密码。', 'Only the RADIUS server has a certificate; phones validate it, then send a password inside a TLS tunnel.'], 'PEAP'],
+  [['用 PAC 而不是证书来建隧道。', 'A tunnel built from a PAC rather than a certificate.'], 'EAP-FAST'],
+];
+let q3 = null, s3 = { r:0, n:0 }, d3 = false;
+function render3(){
+  $('narr3').className = 'narr'; $('narr3').innerHTML = L('802.1X 是一套"转话"规矩：客户端 ↔ AP 用 EAPOL，WLC ↔ RADIUS 用 RADIUS 协议，里面装的都是 EAP。点下面三个角色看各自干什么。', '802.1X is a relay arrangement: client ↔ AP uses EAPOL, WLC ↔ RADIUS uses the RADIUS protocol, and EAP rides inside both. Click each role below.');
+  const R = k => `<div class="rbox ${role3 === k ? 'on' : ''}" data-k="${k}"><span class="rt">${esc(TX(ROLES[k].t))}</span><small>${esc(TX(ROLES[k].s))}</small></div>`;
+  $('roles3').innerHTML = R('sup') + `<div class="arr"><i>⇄</i>EAPOL<br>${L('空中', 'over the air')}</div>` + R('auth') + `<div class="arr"><i>⇄</i>RADIUS<br>UDP 1812 / 1813</div>` + R('as');
+  $('roles3').querySelectorAll('.rbox').forEach(el => el.onclick = () => { role3 = el.dataset.k; render3(); });
+  $('role3').innerHTML = TX(ROLES[role3].d);
+  $('eap3').innerHTML = Object.keys(EAPS).map(k => `<button class="b ${k === eap3 ? 'sel' : ''}" data-k="${k}">${k}</button>`).join('');
+  $('eap3').querySelectorAll('button').forEach(b => b.onclick = () => { eap3 = b.dataset.k; render3(); });
+  const e = EAPS[eap3], yes = c => `<b style="background:${c ? '#141414' : '#C9C9C9'}">${c ? '✓' : '✕'}</b>`;
+  $('eapd3').innerHTML = `<div class="certs"><span>${yes(e.sc)}${L('服务器证书', 'Server certificate')}</span><span>${yes(e.cc)}${L('客户端证书', 'Client certificate')}</span></div>
+    <table><tr><td style="color:var(--muted)">${L('隧道', 'Tunnel')}</td><td>${esc(TX(e.tun))}</td></tr><tr><td style="color:var(--muted)">${L('凭据', 'Credential')}</td><td>${esc(TX(e.inner))}</td></tr><tr><td style="color:var(--muted)">${L('评价', 'Verdict')}</td><td><span class="dot" style="background:${COLR[e.st]}"></span>${e.st === 'bad' ? L('淘汰', 'Obsolete') : e.st === 'mid' ? L('可用，Cisco 环境', 'Usable, Cisco shops') : L('推荐', 'Recommended')}</td></tr></table>
+    <div class="why">${TX(e.d)}</div>`;
+  if (q3){ $('q3').textContent = TX(q3[0]); renderO3(); }
+}
+function newQ3(){ q3 = pick(SCN); d3 = false; $('q3').textContent = TX(q3[0]); $('fb3').innerHTML = ''; renderO3(); }
+function renderO3(){
+  $('o3').innerHTML = Object.keys(EAPS).map(k => `<button class="opt b" data-k="${k}">${k}</button>`).join('');
+  $('o3').querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (d3) return; d3 = true; const ok = b.dataset.k === q3[1]; s3.n++; if (ok) s3.r++;
+    b.classList.add(ok ? 'right' : 'wrong'); if (!ok) $('o3').querySelector(`[data-k="${q3[1]}"]`).classList.add('right');
+    $('fb3').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> <b>${q3[1]}</b>: ${TX(EAPS[q3[1]].d)}</div>`; $('sc3').textContent = `${s3.r} / ${s3.n}`;
+  });
+}
+$('nx3').onclick = newQ3;
+
+// ================= ④ keys =================
+let kmode = 'psk', gmode = 'wpa2';
+function render4(){
+  const p = kmode === 'psk';
+  $('kpsk').classList.toggle('sel', p); $('k1x').classList.toggle('sel', !p);
+  $('narr4').className = 'narr'; $('narr4').innerHTML = p ? L('Personal：PMK 是用<b>密码 + SSID</b> 算出来的。客户端和 AP 各算各的，结果一样，PMK 从不在空中传。', 'Personal: the PMK is computed from <b>passphrase + SSID</b>. Client and AP compute it separately and get the same value; the PMK never crosses the air.') : L('Enterprise：802.1X 认证成功后，<b>RADIUS 把这位用户专属的密钥材料发给 WLC</b>，客户端自己也算出同一个值。每个人的 PMK 都不一样。', 'Enterprise: after 802.1X succeeds, <b>RADIUS sends this user\'s own key material to the WLC</b>, and the client derives the same value itself. Every person\'s PMK differs.');
+  const B = (cls, t, d) => `<div class="kbox ${cls}"><span class="kt">${t}</span>${d}</div>`;
+  $('kh4').innerHTML =
+    B(p ? 'on' : 'off', L('密码 + SSID', 'Passphrase + SSID'), L('PBKDF2-SHA1，4096 轮 → 256 位', 'PBKDF2-SHA1, 4096 rounds → 256 bits')) +
+    B(p ? 'off' : 'on', L('802.1X / EAP 成功', '802.1X / EAP succeeds'), L('RADIUS Access-Accept 带来 MSK → 取前 256 位', 'RADIUS Access-Accept carries the MSK → first 256 bits')) +
+    `<div class="kdown kfull">↓</div>` +
+    B('on kfull', 'PMK (Pairwise Master Key)', L('认证的成果。双方都有，<b>不在空中传</b>。', 'The result of authentication. Both sides hold it; it <b>never crosses the air</b>.')) +
+    `<div class="kdown kfull">↓ ${L('四次握手：PMK + ANonce + SNonce + AP MAC + 客户端 MAC', '4-way handshake: PMK + ANonce + SNonce + AP MAC + client MAC')}</div>` +
+    B('on', 'PTK (Pairwise Transient Key)', L('每个客户端、每次连接都不同。拆成 KCK（算 MIC）、KEK（加密 GTK）、TK（加密数据）。管<b>单播</b>。', 'Different for each client and each connection. Split into KCK (MIC), KEK (wraps the GTK) and TK (encrypts data). For <b>unicast</b>.')) +
+    B('on', 'GTK (Group Temporal Key)', L('AP 生成，四次握手第 3 条用 KEK 加密发给你。同一 SSID 下大家共用，管<b>组播 / 广播</b>。', 'Generated by the AP and sent in message 3, wrapped with the KEK. Shared by everyone on the SSID, for <b>multicast / broadcast</b>.'));
+  renderGuess();
+}
+$('kpsk').onclick = () => { kmode = 'psk'; render4(); }; $('k1x').onclick = () => { kmode = '1x'; render4(); };
+let pmkJob = 0;
+async function computePMK(){
+  const job = ++pmkJob, pass = $('pass4').value, ssid = $('ssid4').value;
+  if (pass.length < 8 || pass.length > 63){ $('pmk4').textContent = L('密码要 8–63 个字符', 'Passphrase must be 8–63 characters'); $('pmkn4').textContent = ''; renderGuess(); return; }
+  if (!window.crypto || !crypto.subtle){ $('pmk4').textContent = L('这个浏览器环境不提供 WebCrypto，算不了。', 'WebCrypto isn\'t available here, so it can\'t be computed.'); return; }
+  try {
+    const enc = new TextEncoder(), t0 = performance.now();
+    const k = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', salt:enc.encode(ssid), iterations:4096, hash:'SHA-1' }, k, 256);
+    if (job !== pmkJob) return;
+    const hex = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+    $('pmk4').textContent = 'PMK = ' + hex.match(/.{1,8}/g).join(' ');
+    $('pmkn4').textContent = L(`用时 ${(performance.now() - t0).toFixed(0)} ms。攻击者每猜一个密码，都要把这 4096 轮重算一遍，再算 PTK 和 MIC 去比对。SSID 是"盐"：所以常见 SSID（如 linksys）有现成的预算表，改个独特的 SSID 有帮助。`, `Took ${(performance.now() - t0).toFixed(0)} ms. For every guess an attacker redoes these 4096 rounds, then the PTK and MIC to compare. The SSID is the salt, which is why common SSIDs (like linksys) have precomputed tables and a unique SSID helps.`);
+  } catch(e){ $('pmk4').textContent = L('计算失败：', 'Failed: ') + e.message; }
+  renderGuess();
+}
+function renderGuess(){
+  const pass = $('pass4').value; $('g2').classList.toggle('sel', gmode === 'wpa2'); $('g3').classList.toggle('sel', gmode === 'wpa3');
+  if (gmode === 'wpa3'){ $('mt4').style.width = '100%'; $('mt4').style.background = COLR.ok; $('guess4').innerHTML = `<p class="ok">${L('离线猜不了。', 'Offline guessing isn\'t possible.')}</p><p>${L('SAE 握手里交换的值，单独拿出来没法验证"这个猜测对不对"。想猜就得一次次真去和 AP 做 SAE，AP 会限速、记日志。弱密码在 WPA3 下仍然不好，但不再是"抓一次包，回家慢慢猜"。', 'The values exchanged in SAE can\'t be used on their own to check whether a guess is right. Each guess means a real SAE exchange with the AP, which rate-limits and logs. A weak password is still a bad idea under WPA3, but it\'s no longer "capture once, crack at home".')}</p>`; return; }
+  if (kmode === '1x'){ $('mt4').style.width = '100%'; $('mt4').style.background = COLR.ok; $('guess4').innerHTML = `<p>${L('Enterprise 没有全网共用的密码可猜：PMK 是每次认证由 RADIUS 单独给的。（攻击者转而会去钓用户的 AD 密码，所以客户端一定要验证服务器证书。）', 'Enterprise has no shared network password to guess: RADIUS supplies a fresh PMK each time. (Attackers go phishing for AD passwords instead, which is why clients must validate the server certificate.)')}</p>`; return; }
+  if (pass.length < 8){ $('guess4').innerHTML = ''; return; }
+  const c = crackInfo(pass), w = c.lvl === 'bad' ? 8 : c.lvl === 'mid' ? 55 : 100;
+  $('mt4').style.width = w + '%'; $('mt4').style.background = COLR[c.lvl];
+  $('guess4').innerHTML = `<p class="${c.lvl === 'bad' ? 'no' : c.lvl === 'mid' ? 'mid' : 'ok'}">${L('估计：', 'Estimate: ')}${human(c.sec)}</p><p>${TX(c.how)}</p><p class="note">${L('全程离线进行，AP 完全不知道。所以 WPA2-PSK 的安全性 = 密码的强度。', 'All offline, the AP never knows. So WPA2-PSK security equals passphrase strength.')}</p>`;
+}
+$('g2').onclick = () => { gmode = 'wpa2'; renderGuess(); }; $('g3').onclick = () => { gmode = 'wpa3'; renderGuess(); };
+let pmkT = null; ['pass4', 'ssid4'].forEach(id => $(id).oninput = () => { clearTimeout(pmkT); pmkT = setTimeout(computePMK, 250); renderGuess(); });
+
+// ================= final quiz =================
+const QZ = [
+  { q:['WPA2 的标志性加密是？', 'What is WPA2\'s signature encryption?'], o:['CCMP (AES)', 'TKIP (RC4)', 'GCMP-256', 'RC4 + 24-bit IV'], a:0, w:['WPA = TKIP，WPA2 = CCMP（AES），WPA3 = GCMP（AES），WEP = RC4。', 'WPA = TKIP, WPA2 = CCMP (AES), WPA3 = GCMP (AES), WEP = RC4.'] },
+  { q:['WPA3-Personal 用什么取代 PSK？', 'What replaces PSK in WPA3-Personal?'], o:['SAE', 'EAP-TLS', 'OWE', 'TKIP'], a:0, w:['SAE（Simultaneous Authentication of Equals）。OWE 是开放网络的加密，不是 Personal。', 'SAE (Simultaneous Authentication of Equals). OWE encrypts open networks; it isn\'t Personal.'] },
+  { q:['802.1X 里 WLC 扮演哪个角色？', 'Which 802.1X role does the WLC play?'], o:['Authenticator', 'Supplicant', 'Authentication Server', ['证书颁发机构', 'Certificate authority']], a:0, w:['WLC / AP 是 Authenticator，只转话；RADIUS 才是 Authentication Server；客户端是 Supplicant。', 'The WLC / AP is the Authenticator, which only relays; RADIUS is the Authentication Server; the client is the Supplicant.'] },
+  { q:['哪种 EAP 要求客户端和服务器<b>都</b>有证书？', 'Which EAP type requires certificates on <b>both</b> client and server?'], o:['EAP-TLS', 'PEAP', 'EAP-FAST', 'LEAP'], a:0, w:['PEAP 只要服务器证书；EAP-FAST 用 PAC；LEAP 不用证书且已被破解。', 'PEAP needs only a server certificate; EAP-FAST uses a PAC; LEAP uses none and is broken.'] },
+  { q:['公司用 WPA2-PSK，一个员工离职了。要让他连不上，最少要做什么？', 'A company uses WPA2-PSK and an employee leaves. What\'s the minimum to keep him off?'], o:[['换 PSK，所有设备重新输入', 'Change the PSK and re-enter it on every device'], ['在 RADIUS 里禁用他的账号', 'Disable his account in RADIUS'], ['什么都不用做', 'Nothing'], ['重启 AP', 'Reboot the AP']], a:0, w:['PSK 是共享的，他知道就能连。禁用单个账号是 802.1X 才有的好处。', 'The PSK is shared; if he knows it he can join. Disabling one account is an 802.1X benefit.'] },
+  { q:['攻击者录下了 WPA2-PSK 的四次握手。他接下来能做什么？', 'An attacker records a WPA2-PSK 4-way handshake. What can he do next?'], o:[['离线跑字典猜密码', 'Run an offline dictionary attack on the passphrase'], ['直接从第 1 条消息里读出 PMK', 'Read the PMK straight out of message 1'], ['不用猜就能解密所有流量', 'Decrypt all traffic without guessing'], ['什么都做不了', 'Nothing']], a:0, w:['PMK 从不在空中传，但握手里有 Nonce 和 MIC：猜一个密码 → 算 PMK → 算 PTK → 算 MIC，对上了就猜中。WPA3-SAE 挡住了这招。', 'The PMK never crosses the air, but the handshake holds the nonces and MIC: guess → PMK → PTK → MIC; a match means success. WPA3-SAE stops this.'] },
+  { q:['PMF（802.11w）主要防什么？', 'What does PMF (802.11w) mainly defend against?'], o:[['伪造的 Deauth / Disassoc 踢人', 'Forged Deauth / Disassoc frames kicking clients'], ['离线字典攻击', 'Offline dictionary attacks'], ['冒牌 DHCP 服务器', 'Rogue DHCP servers'], ['隐藏 SSID 被发现', 'Hidden SSIDs being discovered']], a:0, w:['PMF 给管理帧加签名。WPA2 里可选，WPA3 里强制。', 'PMF signs management frames: optional in WPA2, mandatory in WPA3.'] },
+  { q:['在 AireOS GUI 上配 WPA2-PSK，Layer 2 页该怎么选？', 'Configuring WPA2-PSK in the AireOS GUI, what goes on the Layer 2 tab?'], o:[['WPA+WPA2，勾 WPA2 Policy + AES，AKM 勾 PSK', 'WPA+WPA2, tick WPA2 Policy + AES, AKM PSK'], ['WPA+WPA2，勾 WPA Policy + TKIP，AKM 勾 802.1X', 'WPA+WPA2, tick WPA Policy + TKIP, AKM 802.1X'], ['None，再开 Layer 3 Web Policy', 'None, then Layer 3 Web Policy'], ['WPA2+WPA3，勾 WPA3 Policy + GCMP，AKM 勾 SAE', 'WPA2+WPA3, tick WPA3 Policy + GCMP, AKM SAE']], a:0, w:['还要在 PSK 框里输入 8–63 个 ASCII 字符，然后 Apply、Save Configuration。', 'Then enter 8–63 ASCII characters in the PSK field, Apply, and Save Configuration.'] },
+  { q:['下面哪个<b>不算</b>真正的无线安全措施？', 'Which is <b>not</b> real wireless security?'], o:[['隐藏 SSID', 'Hiding the SSID'], ['802.1X', '802.1X'], ['WPA3', 'WPA3'], ['PMF', 'PMF']], a:0, w:['隐藏的 SSID 会出现在客户端的 Probe Request 里，一抓就有。MAC 过滤同理，MAC 能伪造。', 'A hidden SSID appears in clients\' Probe Requests, so one capture reveals it. MAC filtering is similar: MACs can be spoofed.'] },
+  { q:['WLC 和 RADIUS 之间认证用哪个端口？', 'Which port do the WLC and RADIUS use for authentication?'], o:['UDP 1812', 'TCP 49', 'UDP 5246', 'UDP 161'], a:0, w:['RADIUS：UDP 1812 认证、1813 计费。TCP 49 是 TACACS+，5246 是 CAPWAP 控制，161 是 SNMP。', 'RADIUS: UDP 1812 auth, 1813 accounting. TCP 49 is TACACS+, 5246 is CAPWAP control, 161 is SNMP.'] },
+];
+let qi = 0, qs = { r:0, n:0 }, qAns = false, qOrd = [];
+function renderQuiz(){
+  const Q = QZ[qi]; if (!qOrd.length) qOrd = shuffle(Q.o.map((_, i) => i));
+  $('quiz').innerHTML = `<div class="q">${qi + 1}. ${TX(Q.q)}</div><div class="opts">${qOrd.map(i => `<button class="opt b" data-i="${i}">${esc(TX(Q.o[i]))}</button>`).join('')}</div><div id="qw"></div>`;
+  $('quiz').querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (qAns) return; qAns = true; const ok = +b.dataset.i === Q.a; qs.n++; if (ok) qs.r++;
+    b.classList.add(ok ? 'right' : 'wrong'); if (!ok) $('quiz').querySelector(`[data-i="${Q.a}"]`).classList.add('right');
+    $('qw').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> ${TX(Q.w)}</div>`; renderQBtn();
+  });
+  renderQBtn();
+}
+function renderQBtn(){
+  $('qsc').textContent = qs.n ? `${qs.r} / ${qs.n}` : '';
+  $('qnext').textContent = qi === QZ.length - 1 && qAns ? L(`做完了：${qs.r} / ${QZ.length}。再来一遍`, `Done: ${qs.r} / ${QZ.length}. Start over`) : L('下一题 →', 'Next →');
+  $('qnext').disabled = !qAns;
+}
+$('qnext').onclick = () => { if (qi === QZ.length - 1){ qi = 0; qs = { r:0, n:0 }; } else qi++; qAns = false; qOrd = []; renderQuiz(); };
+
+// ================= tabs, loop, lang =================
+document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs .tab').forEach(x => x.classList.toggle('sel', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
+  try { history.replaceState(null, '', '#' + b.dataset.p); } catch(e){}
+});
+function loop(){ if ($('p1').classList.contains('on')) draw1(); requestAnimationFrame(loop); }
+newQ2(); newQ3();
+initLang(() => {
+  renderPresets(); render1(); narr1(); render2(); render3(); render4(); renderQuiz();
+  document.title = L('无线安全实验室 · CCNA 互动实验室', 'Wireless Security Lab · CCNA Interactive Lab');
+});
+computePMK();
+const h0 = (location.hash || '').slice(1); if (['p1', 'p2', 'p3', 'p4'].includes(h0)) document.querySelector(`#tabs .tab[data-p="${h0}"]`).click();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
