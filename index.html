@@ -134,11 +134,11 @@ const MODULES = [
   ]},
   { n:4, w:10, zh:'IP 服务', en:'IP Services', topics:[
     { zh:'QoS 交通指挥官', en:'QoS Traffic Cop', dzh:'堵车时让视频通话先走', den:'Let the video call go first in a traffic jam', href:'topics/qos.html' },
-    { zh:'NAT / PAT', en:'NAT / PAT', dzh:'很多私网地址共用一个公网地址', den:'Many private addresses sharing one public address' },
-    { zh:'DHCP DORA', en:'DHCP DORA', dzh:'新电脑怎么自动拿到 IP', den:'How a new computer gets an IP automatically' },
+    { zh:'NAT / PAT', en:'NAT / PAT', dzh:'很多私网地址共用一个公网地址', den:'Many private addresses sharing one public address' , href:'topics/nat.html' },
+    { zh:'DHCP DORA', en:'DHCP DORA', dzh:'新电脑怎么自动拿到 IP', den:'How a new computer gets an IP automatically' , href:'topics/dhcp.html' },
     { zh:'FTP vs TFTP', en:'FTP vs TFTP', dzh:'登录 + 两条连接 vs 一块一块传：传文件大比拼', den:'Login + two connections vs. one block at a time: a file transfer race', href:'topics/ftp-tftp.html' },
     { zh:'FTP / TFTP 数据包慢镜头', en:'FTP / TFTP packet flow', dzh:'控制连接、数据连接、主动 vs 被动，每个包的头部逐层拆开', den:'Control and data connections, active vs. passive, every header unpacked', href:'topics/ftp-tftp-flow.html' },
-    { zh:'DNS 解析', en:'DNS resolution', dzh:'网址怎么变成 IP 地址', den:'How a name becomes an IP address' },
+    { zh:'DNS 解析', en:'DNS resolution', dzh:'网址怎么变成 IP 地址', den:'How a name becomes an IP address' , href:'topics/dns.html' },
   ]},
   { n:5, w:15, zh:'安全基础', en:'Security Fundamentals', topics:[
     { zh:'无线安全实验室', en:'Wireless Security Lab', dzh:'在 WLC 安全设置页亲手配 WPA2 / WPA3 / 802.1X / OWE，再放攻击者（偷听、离线猜密码、伪造 Deauth、离职员工、邪恶双胞胎）；WEP→WPA3 分拣、EAP 四种对比 + 场景题、浏览器真算 PMK、10 题测验', den:'Configure WPA2 / WPA3 / 802.1X / OWE on the WLC security page, then unleash attackers (eavesdrop, offline guessing, forged Deauth, a leaver, evil twin); WEP→WPA3 sorting, four EAP types + scenarios, a real PMK computed in the browser, 10-question quiz', href:'topics/wireless-security.html' },
@@ -149,12 +149,12 @@ const MODULES = [
     { zh:'ACL 匹配顺序', en:'ACL matching order', dzh:'从上往下，匹配即停，最后隐式拒绝', den:'Top-down, first match wins, implicit deny at the end' , href:'topics/acl.html' },
   ]},
   { n:6, w:10, zh:'自动化与可编程性', en:'Automation & Programmability', topics:[
-    { zh:'传统网络 vs SDN', en:'Traditional vs SDN', dzh:'控制平面集中到控制器', den:'Moving the control plane to a controller' },
-    { zh:'REST API 与 JSON', en:'REST APIs & JSON', dzh:'程序怎么和网络设备对话', den:'How programs talk to network devices' },
+    { zh:'传统网络 vs SDN', en:'Traditional vs SDN', dzh:'控制平面集中到控制器', den:'Moving the control plane to a controller' , href:'topics/sdn.html' },
+    { zh:'REST API 与 JSON', en:'REST APIs & JSON', dzh:'程序怎么和网络设备对话', den:'How programs talk to network devices' , href:'topics/rest-api.html' },
   ]},
 ];
 // What to do first today (teach → practice → confirm): the newest lab whose quiz is still owed.
-const TODAY = { href:'topics/wireless-security.html', zh:'无线安全实验室', en:'Wireless Security Lab', pzh:'新上线，配合今天的无线安全笔记。先在 ① 里把 9 个预设各放一遍攻击者，再看慢镜头 ①②（四次握手 → 离线破解），最后做底部 10 题测验。', pen:'New, to go with today\'s wireless security notes. Run the attackers against all 9 presets in tab ①, watch slow-mo scenes ①② (4-way handshake → offline cracking), then take the 10-question quiz.' };
+const TODAY = { href:'topics/port-security.html', zh:'二层安全三件套：Port Security → DHCP Snooping → DAI', en:'Layer 2 security trio: Port Security → DHCP Snooping → DAI', pzh:'15 个新实验页今天全部上线。最该先做的是你欠着的二层安全综合测验：按这三页的顺序做，每页先玩实验再做底部 10 题，三页都 ≥8/10 就可以一起标记掌握。', pen:'All 15 new lab pages are live today. Your top priority is the overdue Layer 2 security quiz: do these three pages in order, play with each lab, then its 10-question quiz; 8/10 or better on all three marks them mastered.' };
 const RETIRE = new Date('2027-02-02T00:00:00');
 
 let LANG = 'zh';

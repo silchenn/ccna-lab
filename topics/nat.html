@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAT / PAT</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>.gens{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="cli.html#nat"><span class="zh">在命令行里练 NAT</span><span class="en">Practise NAT in the CLI</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">PAT 让一屋子私网电脑共用一个公网地址，靠的是给每个连接换一个源端口号</span><span class="en">PAT lets a roomful of private PCs share one public address by giving each connection its own source port</span></h1>
+  <p class="sub"><span class="zh">192.168.x.x 这种私网地址在互联网上不能用。路由器在出口把源地址<b>换成公网地址</b>，回来的包再<b>换回去</b>，中间记一张<b>转换表</b>。<b>静态 NAT</b> 一对一、固定（外面能主动连进来）；<b>动态 NAT</b> 从地址池里借，用完就没了；<b>PAT</b>（overload）大家共用一个地址，靠端口号区分。外面的人主动连进来，表里没有记录，就进不来：这是 PAT 顺带的"安全感"。</span><span class="en">Private addresses like 192.168.x.x can\'t be used on the Internet. At the edge the router <b>swaps the source for a public address</b>, swaps replies <b>back</b>, and keeps a <b>translation table</b>. <b>Static NAT</b> is fixed one-to-one (outsiders can connect in); <b>dynamic NAT</b> borrows from a pool until it runs out; <b>PAT</b> (overload) shares one address, distinguished by port. An outsider connecting in finds no table entry and is refused: PAT\'s incidental "security".</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① NAT 转换表实验</span><span class="en">① Translation table lab</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 四个名词分拣</span><span class="en">② Sort the four terms</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label><span class="zh">NAT 类型</span><span class="en">NAT type</span></label><select id="type"><option value="pat">PAT (overload)</option><option value="dyn">Dynamic pool (2)</option><option value="st">Static (PC1 ↔ .10)</option></select></div>
+      <div class="ctl"><label class="ck"><input type="checkbox" id="ins" checked> G0/0: ip nat inside</label><label class="ck"><input type="checkbox" id="outs" checked> G0/1: ip nat outside</label></div>
+      <div class="ctl"><label>access-list 1</label><select id="acl"><option value="ok">permit 192.168.1.0 0.0.0.255</option><option value="bad">permit 192.168.10.1</option></select></div>
+    </div>
+    <div class="row"><button class="b" data-pc="1">PC1 → 8.8.8.8:443</button><button class="b" data-pc="2">PC2 → 8.8.8.8:443</button><button class="b" data-pc="3">PC3 → 93.184.216.34:80</button><button class="b" id="in">🌐 <span class="zh">外部主动连 FTP 服务器</span><span class="en">Outsider connects to the FTP server</span></button><button class="b" id="clr">clear ip nat translation *</button></div>
+    <div class="narr" id="narr1"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv" class="wide"></canvas></div>
+    <div class="two">
+      <div class="card"><h3>R1# show ip nat translations</h3><pre class="term" id="term"></pre></div>
+      <div class="card"><h3><span class="zh">配置</span><span class="en">Configuration</span></h3><pre class="cfg" id="cfg"></pre></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="two" style="margin-top:6px">
+      <div class="card"><h3><span class="zh">场景</span><span class="en">Scenario</span></h3><p id="scn"></p>
+        <table><tr><th></th><th>Inside</th><th>Outside</th></tr><tr><td>Local</td><td><span class="zh">内网设备在内网看到的自己</span><span class="en">Inside host as seen inside</span></td><td><span class="zh">外部主机在内网看到的样子</span><span class="en">Outside host as seen inside</span></td></tr><tr><td>Global</td><td><span class="zh">内网设备在外网看到的样子</span><span class="en">Inside host as seen outside</span></td><td><span class="zh">外部主机真实的地址</span><span class="en">Outside host\'s real address</span></td></tr></table></div>
+      <div class="card"><h3>🎲 <span class="zh">这个地址叫什么？</span><span class="en">What is this address called?</span> <span class="score" id="sc2"></span></h3><div class="q" id="q2" style="font-size:22px"></div><div class="gens" id="gb2"></div><div id="fb2"></div><div class="row"><button class="b" id="nx2"><span class="zh">下一个</span><span class="en">Next</span></button></div></div>
+    </div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3><p class="zh"><b>Local = 在里面看，Global = 在外面看</b>；Inside / Outside 说的是这台主机在哪一边。</p><p class="en"><b>Local = seen from inside, Global = seen from outside</b>; Inside / Outside says which side the host lives on.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">你之前的薄弱点</span><span class="en">Your earlier weak spots</span></h3><p class="zh">带端口的静态 NAT 要写协议：<code>ip nat inside source static <b>tcp</b> 192.168.1.50 21 interface g0/1 21</code>。ACL 要写<b>网络</b>地址；编号 ACL 要整个 <code>no access-list 1</code> 再重建。inside / outside 配反了就不转换。</p><p class="en">A static NAT with ports needs the protocol: <code>ip nat inside source static <b>tcp</b> 192.168.1.50 21 interface g0/1 21</code>. The ACL needs the <b>network</b> address; a numbered ACL must be removed whole (<code>no access-list 1</code>) and rebuilt. Swapped inside / outside means no translation.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3><ol class="zh"><li>PAT：三台都连一次，看端口号。</li><li>动态池：三台都连，第三台怎样？</li><li>点"外部主动连"，三种类型各试一次。</li><li>把 ACL 改错，或把 inside / outside 取消一个。</li></ol><ol class="en"><li>PAT: connect all three and look at the ports.</li><li>Dynamic pool: connect all three; what about the third?</li><li>Try "outsider connects" with each type.</li><li>Break the ACL, or untick inside / outside.</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 4.1）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 4.1)</span></summary>
+<pre class="cfg">R1(config)# interface g0/0
+R1(config-if)# ip nat inside
+R1(config)# interface g0/1
+R1(config-if)# ip nat outside
+R1(config)# access-list 1 permit 192.168.1.0 0.0.0.255
+R1(config)# ip nat inside source list 1 interface g0/1 overload                  ! PAT
+R1(config)# ip nat pool PUB 203.0.113.10 203.0.113.11 netmask 255.255.255.248
+R1(config)# ip nat inside source list 1 pool PUB                                 ! dynamic
+R1(config)# ip nat inside source static 192.168.1.10 203.0.113.10                ! static
+R1(config)# ip nat inside source static tcp 192.168.1.50 21 interface g0/1 21    ! port forward
+R1# show ip nat translations
+R1# show ip nat statistics
+R1# clear ip nat translation *</pre>
+    <table><tr><td>4.1</td><td><span class="zh">用静态和地址池配置和验证内部源 NAT。</span><span class="en">Configure and verify inside source NAT using static and pools.</span></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">PAT 尽量保留原端口，冲突时才换（这里为了看得清楚，从 1024 起顺序分配）。动态 NAT 条目默认 24 小时超时，这里不演示超时。</span><span class="en">PAT keeps the original port when it can and changes it only on clashes (here ports are assigned from 1024 for clarity). Dynamic entries time out after 24 h by default; not shown.</span></td></tr></table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick, draw } = Lab;
+const PC = { 1:{ ip:'192.168.1.10', sp:51000, dst:'8.8.8.8', dp:443 }, 2:{ ip:'192.168.1.11', sp:51000, dst:'8.8.8.8', dp:443 }, 3:{ ip:'192.168.1.12', sp:49152, dst:'93.184.216.34', dp:80 } };
+let T = [], nextPort = 1024, last = null;
+const C = () => ({ type:$('type').value, ins:$('ins').checked, outs:$('outs').checked, acl:$('acl').value });
+function staticEntry(){ return C().type === 'st' ? [{ pro:'---', ig:'203.0.113.10', il:'192.168.1.10', ol:'---', og:'---', st:true }] : []; }
+function connect(n){
+  const c = C(), p = PC[n];
+  if (!c.ins || !c.outs){ last = { n, r:'noif' }; render(); return; }
+  if (c.type !== 'st' && c.acl === 'bad'){ last = { n, r:'acl' }; render(); return; }
+  let ig, igp;
+  if (c.type === 'pat'){ ig = '203.0.113.2'; igp = nextPort++; }
+  else if (c.type === 'dyn'){ const used = [...new Set(T.filter(t => !t.st).map(t => t.ig))]; const mine = T.find(t => t.il === p.ip && !t.st); if (mine) ig = mine.ig; else { const free = ['203.0.113.10', '203.0.113.11'].find(a => !used.includes(a)); if (!free){ last = { n, r:'pool' }; render(); return; } ig = free; } igp = p.sp; }
+  else { if (n !== 1){ last = { n, r:'nost' }; render(); return; } ig = '203.0.113.10'; igp = p.sp; }
+  T.push({ pro:'tcp', ig:`${ig}:${igp}`, il:`${p.ip}:${p.sp}`, ol:`${p.dst}:${p.dp}`, og:`${p.dst}:${p.dp}` });
+  last = { n, r:'ok', ig, igp }; render();
+}
+function inbound(){
+  const c = C();
+  last = { n:0, r:c.type === 'st' && c.ins && c.outs ? 'inok' : 'inno' }; render();
+}
+const cv = $('cv');
+function draw1(){
+  const c = Lab.fit(cv, 1100, 270), k = C();
+  [1, 2, 3].forEach(i => { const y = 40 + (i - 1) * 80; draw.line(c, 150, y, 470, 135); draw.box(c, 110, y, 170, 46, last && last.n === i ? (last.r === 'ok' ? '#E3F4EA' : '#FBE4E1') : '#fff'); draw.text(c, 'PC' + i, 110, y - 8, 13.5, '#141414', 'center', 800); draw.text(c, PC[i].ip, 110, y + 11, 11, '#5C5C5C', 'center', 500, true); });
+  draw.line(c, 470, 135, 860, 135, '#141414', 3);
+  draw.box(c, 470, 135, 150, 64, '#141414'); draw.text(c, 'R1', 470, 122, 16, '#fff', 'center', 800); draw.text(c, k.type === 'pat' ? 'PAT · 203.0.113.2' : k.type === 'dyn' ? 'pool .10–.11' : 'static .10', 470, 146, 11, '#BDBDBD', 'center', 600, true);
+  draw.text(c, 'G0/0 ' + (k.ins ? 'inside' : '—'), 380, 168, 11.5, k.ins ? '#0B7A3E' : '#B42318', 'center', 700, true); draw.text(c, 'G0/1 ' + (k.outs ? 'outside' : '—'), 580, 168, 11.5, k.outs ? '#0B7A3E' : '#B42318', 'center', 700, true);
+  draw.box(c, 940, 135, 180, 70, '#EDEDEA', '#9A9A9A'); draw.text(c, L('互联网', 'Internet'), 940, 125, 14, '#141414', 'center', 800); draw.text(c, '8.8.8.8 · 93.184.216.34', 940, 147, 11, '#5C5C5C', 'center', 500, true);
+  draw.text(c, L('私网 192.168.1.0/24', 'Private 192.168.1.0/24'), 300, 255, 12, '#5C5C5C', 'center', 600); draw.text(c, L('公网', 'Public'), 760, 255, 12, '#5C5C5C', 'center', 600);
+  if (last && last.r === 'ok'){ const p = PC[last.n]; draw.text(c, `src ${p.ip}:${p.sp}`, 300, 105, 12, '#1D4ED8', 'center', 700, true); draw.text(c, `src ${last.ig}:${last.igp}`, 680, 115, 12, '#0B7A3E', 'center', 700, true); }
+}
+function render(){
+  draw1();
+  const k = C(), rows = [...staticEntry(), ...T];
+  $('term').textContent = `Pro  Inside global         Inside local          Outside local         Outside global\n${rows.map(r => `${r.pro.padEnd(5)}${r.ig.padEnd(22)}${r.il.padEnd(22)}${r.ol.padEnd(22)}${r.og}`).join('\n')}`;
+  $('cfg').textContent = `interface GigabitEthernet0/0\n${k.ins ? ' ip nat inside\n' : ''}interface GigabitEthernet0/1\n${k.outs ? ' ip nat outside\n' : ''}access-list 1 ${k.acl === 'ok' ? 'permit 192.168.1.0 0.0.0.255' : 'permit 192.168.10.1'}\n${k.type === 'pat' ? 'ip nat inside source list 1 interface GigabitEthernet0/1 overload' : k.type === 'dyn' ? 'ip nat pool PUB 203.0.113.10 203.0.113.11 netmask 255.255.255.248\nip nat inside source list 1 pool PUB' : 'ip nat inside source static 192.168.1.10 203.0.113.10'}`;
+  const el = $('narr1');
+  if (!last){ el.className = 'narr info'; el.innerHTML = L('点上面的按钮让 PC 上网，看转换表怎么长。', 'Click the buttons to send PCs online and watch the table grow.'); return; }
+  const pp = PC[last.n] || PC[1];
+  const M = {
+    ok:[`PC${last.n} 出去了：源地址从 ${pp.ip}:${pp.sp} 换成 <b>${last.ig}:${last.igp}</b>。${k.type === 'pat' ? '大家共用同一个公网 IP，靠不同的端口号区分，回包按端口查表还原。' : ''}`, `PC${last.n} goes out: source ${pp.ip}:${pp.sp} becomes <b>${last.ig}:${last.igp}</b>.${k.type === 'pat' ? ' Everyone shares one public IP, told apart by port; replies are matched by port and restored.' : ''}`, 'ok'],
+    pool:['地址池只有 2 个公网地址，都被借走了：PC' + last.n + ' <b>上不了网</b>（show ip nat statistics 里 misses 会增加）。这就是 PAT（overload）存在的理由。', 'The pool has only 2 public addresses and both are in use: PC' + last.n + ' <b>can\'t get out</b> (misses rise in show ip nat statistics). That\'s why PAT (overload) exists.', 'warn'],
+    nost:['静态 NAT 只给 PC1 配了一对一映射，其他电脑的包不转换，私网源地址出不去。', 'Static NAT maps only PC1; other PCs aren\'t translated and their private sources can\'t go out.', 'warn'],
+    acl:['ACL 1 写的是 192.168.10.1，根本不匹配 192.168.1.x：包<b>不转换</b>，带着私网源地址出去，回不来。修：<code>no access-list 1</code>，再写 <code>permit 192.168.1.0 0.0.0.255</code>（网络地址 + 通配符）。', 'ACL 1 says 192.168.10.1, which never matches 192.168.1.x: packets go out <b>untranslated</b> with a private source and never come back. Fix: <code>no access-list 1</code>, then <code>permit 192.168.1.0 0.0.0.255</code> (network address + wildcard).', 'warn'],
+    noif:['inside / outside 没配全：路由器不知道该在哪个方向转换，什么都不做。', 'inside / outside isn\'t fully set: the router doesn\'t know which way to translate, so it does nothing.', 'warn'],
+    inok:['静态映射一直在表里，外部连 203.0.113.10 → 直接转给 192.168.1.10。所以服务器要用静态 NAT（或端口转发）。', 'The static mapping is always in the table, so an outsider reaching 203.0.113.10 is forwarded to 192.168.1.10. That\'s why servers use static NAT (or port forwarding).', 'ok'],
+    inno:['外部主动连进来，表里<b>没有对应条目</b> → 丢弃。PAT / 动态 NAT 只有内部先发起才有条目。要对外提供服务，用 <code>ip nat inside source static tcp 192.168.1.50 21 interface g0/1 21</code>（别忘了 tcp）。', 'An outsider connects in and finds <b>no table entry</b> → dropped. PAT / dynamic NAT create entries only when inside hosts initiate. To publish a service use <code>ip nat inside source static tcp 192.168.1.50 21 interface g0/1 21</code> (don\'t forget tcp).', 'amber'],
+  }[last.r];
+  el.className = 'narr ' + M[2]; el.innerHTML = L(M[0], M[1]);
+}
+document.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => connect(+b.dataset.pc));
+$('in').onclick = inbound; $('clr').onclick = () => { T = []; nextPort = 1024; last = null; render(); };
+['type', 'ins', 'outs', 'acl'].forEach(id => $(id).onchange = () => { T = []; nextPort = 1024; last = null; render(); });
+window.addEventListener('resize', draw1);
+
+// ---------- ② ----------
+const Q2 = [['192.168.1.10', 'IL'], ['203.0.113.2', 'IG'], ['8.8.8.8', 'OG'], ['8.8.8.8', 'OL']];
+const NAMES = { IL:'Inside local', IG:'Inside global', OL:'Outside local', OG:'Outside global' };
+let q2, d2, s2 = { r:0, n:0 };
+function render2(){
+  $('scn').innerHTML = L('PC1（192.168.1.10）通过 R1 的 PAT（公网 203.0.113.2）访问 8.8.8.8。没有对外部地址做转换，所以 outside local = outside global。', 'PC1 (192.168.1.10) reaches 8.8.8.8 through R1\'s PAT (public 203.0.113.2). Outside addresses aren\'t translated, so outside local = outside global.');
+  if (!q2) return; $('q2').textContent = q2[0] + (q2[0] === '8.8.8.8' ? (q2[1] === 'OL' ? L('（PC1 发出的包里写的目的地址）', ' (the destination in PC1\'s packet)') : L('（服务器真实地址，在互联网上看）', ' (the server\'s real address, seen on the Internet)')) : q2[0] === '203.0.113.2' ? L('（PC1 在互联网上的样子）', ' (PC1 as the Internet sees it)') : L('（PC1 自己的地址）', ' (PC1\'s own address)'));
+  $('gb2').innerHTML = Object.entries(NAMES).map(([k, v]) => `<button class="b" data-k="${k}">${v}</button>`).join('');
+  $('gb2').querySelectorAll('button').forEach(b => b.onclick = () => { if (d2) return; d2 = true; const ok = b.dataset.k === q2[1]; s2.n++; if (ok) s2.r++; b.classList.add('opt', ok ? 'right' : 'wrong'); if (!ok) $('gb2').querySelector(`[data-k="${q2[1]}"]`).classList.add('opt', 'right'); $('sc2').textContent = `${s2.r} / ${s2.n}`; });
+}
+function newQ2(){ q2 = pick(Q2); d2 = false; render2(); }
+$('nx2').onclick = newQ2;
+
+Lab.quiz([
+  { q:['PAT 用什么区分共用同一个公网 IP 的多台主机？', 'How does PAT tell apart hosts sharing one public IP?'], o:[['源端口号', 'Source port numbers'], ['MAC 地址', 'MAC addresses'], ['VLAN', 'VLANs'], ['TTL', 'TTL']], a:0, w:['', ''] },
+  { q:['PAT 的关键字是？', 'The keyword that enables PAT?'], o:['overload', 'pat', 'extendable', 'port'], a:0, w:['', ''] },
+  { q:['内网主机在外网看起来的地址叫？', 'An inside host\'s address as seen from outside is the?'], o:['Inside global', 'Inside local', 'Outside local', 'Outside global'], a:0, w:['', ''] },
+  { q:['外部用户要主动访问内网 FTP 服务器 192.168.1.50:21，用哪条？', 'Outsiders must reach the inside FTP server 192.168.1.50:21. Which command?'], o:['ip nat inside source static tcp 192.168.1.50 21 interface g0/1 21', 'ip nat inside source list 1 interface g0/1 overload', 'ip nat outside source static 192.168.1.50 21', 'ip nat inside source static 192.168.1.50 21 interface g0/1 21'], a:0, w:['带端口必须写 tcp / udp（你 10-27 漏过这个）。', 'With ports, tcp / udp is required (you missed this on 10-27).'] },
+  { q:['NAT 不工作，<code>show ip nat translations</code> 是空的。最先查？', 'NAT isn\'t working and <code>show ip nat translations</code> is empty. Check first?'], o:[['inside / outside 接口和 ACL 有没有匹配到流量', 'inside / outside interfaces and whether the ACL matches the traffic'], ['DNS', 'DNS'], ['STP', 'STP'], ['CDP', 'CDP']], a:0, w:['', ''] },
+  { q:['动态 NAT 地址池用完了，新的内部主机？', 'The dynamic pool is exhausted. New inside hosts?'], o:[['无法被转换，出不去', 'Can\'t be translated and can\'t get out'], ['自动改用 PAT', 'Fall back to PAT'], ['借别人的地址', 'Borrow another\'s address'], ['用接口地址', 'Use the interface address']], a:0, w:['除非配了 overload。', 'Unless overload is configured.'] },
+  { q:['NAT ACL 里没匹配的包会？', 'Packets not matched by the NAT ACL are?'], o:[['不转换，照常路由', 'Not translated, routed normally'], ['被丢弃', 'Dropped'], ['转换成接口地址', 'Translated to the interface address'], ['发回源', 'Returned']], a:0, w:['NAT ACL 只决定"翻不翻"，不是过滤（你 10-29 答对过）。', 'The NAT ACL only decides whether to translate; it isn\'t a filter (you got this on 10-29).'] },
+  { q:['清除所有动态转换条目的命令？', 'The command to clear all dynamic translations?'], o:['clear ip nat translation *', 'no ip nat', 'clear nat all', 'reload'], a:0, w:['', ''] },
+  { q:['以下哪个是 RFC 1918 私网地址？', 'Which is an RFC 1918 private address?'], o:['172.31.255.1', '172.32.0.1', '100.64.0.1', '192.169.0.1'], a:0, w:['', ''] },
+  { q:['看命中次数和 misses 用？', 'To see hits and misses, use?'], o:['show ip nat statistics', 'show ip nat translations', 'show running-config', 'debug ip packet'], a:0, w:['', ''] },
+]);
+Lab.onLang(() => { render(); render2(); });
+newQ2();
+Lab.init({ title:['NAT / PAT · CCNA 互动实验室', 'NAT / PAT · CCNA Interactive Lab'], onTab:() => draw1() });
+})();
+</script>
+</body>
+</html>

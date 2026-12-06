@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNS 解析 · DNS Resolution</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>.gens{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="tcp-udp.html">TCP vs UDP</a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">DNS 把名字换成 IP：本地解析器替你一级级问根、顶级域、权威服务器，问到了就缓存一阵</span><span class="en">DNS turns names into IPs: your resolver asks the root, the TLD and the authoritative server in turn, then caches the answer for a while</span></h1>
+  <p class="sub"><span class="zh">电脑只认 IP，人只记得名字。电脑问它配置的 DNS 服务器（<b>解析器</b>）："www.ccna-lab.com 是多少？"这是<b>递归查询</b>：解析器负责问到底。解析器从<b>根服务器</b>问起（"去问 .com"），再问 <b>.com 服务器</b>（"去问 ccna-lab.com 的权威服务器"），最后从<b>权威服务器</b>拿到答案，按 <b>TTL</b> 缓存。下一个人再问，直接从缓存回答。查询一般走 <b>UDP 53</b>。</span><span class="en">Computers use IPs; people remember names. The PC asks its configured DNS server (the <b>resolver</b>): "what is www.ccna-lab.com?" That\'s a <b>recursive query</b>: the resolver must find the answer. It starts at a <b>root server</b> ("ask .com"), then the <b>.com server</b> ("ask ccna-lab.com\'s authoritative server"), and finally gets the answer from the <b>authoritative server</b>, caching it for its <b>TTL</b>. The next person asking is answered from cache. Queries normally use <b>UDP 53</b>.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 一次解析</span><span class="en">① One resolution</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 记录类型 + IOS</span><span class="en">② Record types + IOS</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label><span class="zh">查询的名字</span><span class="en">Name queried</span></label><select id="name"><option>www.ccna-lab.com</option><option>mail.ccna-lab.com</option><option>www.example.org</option></select></div>
+      <div class="row" style="margin:0"><button class="b go" id="ask">▶ <span class="zh">PC 查询</span><span class="en">PC queries</span></button><button class="b" id="t">⏩ +600 s</button><button class="b" id="flush"><span class="zh">清空解析器缓存</span><span class="en">Flush resolver cache</span></button></div>
+    </div>
+    <div class="narr" id="narr1"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv" class="wide"></canvas></div>
+    <div class="two">
+      <div class="card"><h3>PC&gt; nslookup</h3><pre class="term" id="ns"></pre></div>
+      <div class="card"><h3><span class="zh">解析器缓存</span><span class="en">Resolver cache</span></h3><pre class="term" id="cache"></pre></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="two" style="margin-top:6px">
+      <div class="card"><h3><span class="zh">常见记录</span><span class="en">Common records</span></h3><table id="rr"></table></div>
+      <div class="card"><h3>🎲 <span class="zh">需要哪种记录？</span><span class="en">Which record type?</span> <span class="score" id="sc2"></span></h3><p class="q" id="q2"></p><div class="gens" id="gb2"></div><div id="fb2"></div><div class="row"><button class="b" id="nx2"><span class="zh">下一题</span><span class="en">Next</span></button></div></div>
+    </div>
+    <div class="card blk"><h3><span class="zh">路由器上的 DNS</span><span class="en">DNS on a router</span></h3>
+<pre class="cfg">R1(config)# ip domain-lookup                 ! <span class="zh">默认开着：敲错命令会被当成主机名去解析（"Translating..."）</span><span class="en">on by default: a mistyped command is resolved as a hostname ("Translating...")</span>
+R1(config)# no ip domain-lookup              ! <span class="zh">实验室里常关掉</span><span class="en">often disabled in labs</span>
+R1(config)# ip name-server 8.8.8.8 1.1.1.1   ! <span class="zh">路由器自己用的 DNS 服务器</span><span class="en">DNS servers the router itself uses</span>
+R1(config)# ip domain-name ccna-lab.com      ! <span class="zh">SSH 生成 RSA 密钥也需要它</span><span class="en">also needed to generate RSA keys for SSH</span>
+R1(config)# ip host SW1 192.168.99.11        ! <span class="zh">本地静态主机表</span><span class="en">a local static host entry</span>
+R1(config)# ip dns server                    ! <span class="zh">让路由器当 DNS 服务器</span><span class="en">make the router a DNS server</span>
+R1# show hosts</pre></div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3><p class="zh"><b>PC → 解析器是递归，解析器 → 根 / TLD / 权威是迭代</b>；答案按 TTL 缓存。</p><p class="en"><b>PC → resolver is recursive; resolver → root / TLD / authoritative is iterative</b>; answers are cached for the TTL.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3><p class="zh"><b>A 是 IPv4，AAAA 是 IPv6</b>；PTR 是反向（IP → 名字）。</p><p class="zh"><b>DNS 用 UDP 53</b>，区域传送和大回答用 TCP 53。</p><p class="zh"><b>"Translating... % Unknown command"</b>：路由器把敲错的命令当主机名去查 DNS，用 <code>no ip domain-lookup</code> 关掉。</p><p class="en"><b>A is IPv4, AAAA is IPv6</b>; PTR is reverse (IP → name).</p><p class="en"><b>DNS uses UDP 53</b>; zone transfers and large answers use TCP 53.</p><p class="en"><b>"Translating... % Unknown command"</b>: the router tries to resolve a mistyped command as a hostname; turn it off with <code>no ip domain-lookup</code>.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3><ol class="zh"><li>查 www.ccna-lab.com 两次，第二次走了几步？</li><li>⏩ 600 秒后再查。</li><li>查 mail.ccna-lab.com：根和 .com 还需要问吗？</li></ol><ol class="en"><li>Query www.ccna-lab.com twice: how many steps the second time?</li><li>⏩ 600 s and query again.</li><li>Query mail.ccna-lab.com: are root and .com still needed?</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 4.3）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 4.3)</span></summary>
+    <table><tr><td>4.3</td><td><span class="zh">解释 DHCP 和 DNS 在网络中的作用。只要求理解作用和基本流程，不要求配置 DNS 服务器。</span><span class="en">Explain the role of DHCP and DNS within the network. Understanding the role and basic flow is enough; no DNS server configuration.</span></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">TTL 用 300 秒（www）、3600 秒（mail）、NS 委派 172800 秒；真实解析器还会缓存根和 .com 的 NS 记录，所以第二个同域名查询直接问权威服务器（这里也是这么做的）。</span><span class="en">TTLs are 300 s (www), 3600 s (mail) and 172800 s for NS delegations; real resolvers cache the root and .com NS records too, so a second name in the same domain goes straight to the authoritative server (as modelled here).</span></td></tr></table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick, draw } = Lab;
+const ZONE = { 'www.ccna-lab.com':{ ip:'203.0.113.80', ttl:300, dom:'ccna-lab.com', tld:'com' }, 'mail.ccna-lab.com':{ ip:'203.0.113.25', ttl:3600, dom:'ccna-lab.com', tld:'com' }, 'www.example.org':{ ip:'93.184.216.34', ttl:300, dom:'example.org', tld:'org' } };
+let now = 0, cache = {}, steps = [], k = 0, timer = null;
+const valid = key => cache[key] && cache[key].exp > now;
+function ask(){
+  const n = $('name').value, z = ZONE[n]; steps = [['PC', 'RES', `A? ${n}`, ['PC 问解析器（递归查询）：给我最终答案。', 'The PC asks the resolver (recursive query): give me the final answer.']]];
+  if (valid('A ' + n)) steps.push(['RES', 'PC', `${n} A ${z.ip}`, [`缓存里有，还剩 ${cache['A ' + n].exp - now} 秒 TTL：直接回答，一个外部查询都不用发。`, `It\'s cached with ${cache['A ' + n].exp - now} s of TTL left: answered at once, no outside queries.`]]);
+  else {
+    if (!valid('NS ' + z.dom)){
+      if (!valid('NS ' + z.tld)){ steps.push(['RES', 'ROOT', `A? ${n}`, ['解析器不知道，从根服务器问起（迭代查询）。', 'The resolver doesn\'t know, so it starts at a root server (iterative query).']]); steps.push(['ROOT', 'RES', `referral: .${z.tld} NS`, [`根说："我不知道，但 .${z.tld} 归这些服务器管，去问它们。"`, `Root: "I don\'t know, but these servers handle .${z.tld}; ask them."`]]); cache['NS ' + z.tld] = { v:`a.gtld-servers.net`, exp:now + 172800 }; }
+      steps.push(['RES', 'TLD', `A? ${n}`, [`问 .${z.tld} 服务器。`, `Ask the .${z.tld} server.`]]); steps.push(['TLD', 'RES', `referral: ${z.dom} NS`, [`.${z.tld} 说："${z.dom} 的权威服务器是 ns1.${z.dom}，去问它。"`, `.${z.tld}: "${z.dom}\'s authoritative server is ns1.${z.dom}; ask it."`]]); cache['NS ' + z.dom] = { v:'ns1.' + z.dom, exp:now + 172800 };
+    }
+    steps.push(['RES', 'AUTH', `A? ${n}`, [`问 ${z.dom} 的权威服务器。`, `Ask ${z.dom}\'s authoritative server.`]]); steps.push(['AUTH', 'RES', `${n} A ${z.ip} TTL ${z.ttl}`, [`权威服务器给出答案和 TTL ${z.ttl} 秒。`, `The authoritative server answers with TTL ${z.ttl} s.`]]);
+    cache['A ' + n] = { v:z.ip, exp:now + z.ttl };
+    steps.push(['RES', 'PC', `${n} A ${z.ip}`, ['解析器缓存下来，再回给 PC（"Non-authoritative answer"：不是权威服务器亲口说的）。', 'The resolver caches it and replies to the PC ("Non-authoritative answer": not straight from the authoritative server).']]);
+  }
+  k = 0; clearInterval(timer); timer = setInterval(() => { k++; render(); if (k >= steps.length) clearInterval(timer); }, 700); render();
+}
+const cv = $('cv'), POS = { PC:[90, 150], RES:[330, 150], ROOT:[700, 50], TLD:[700, 150], AUTH:[700, 250] };
+function draw1(){
+  const c = Lab.fit(cv, 1100, 300), n = $('name').value, z = ZONE[n];
+  const lab = { PC:['PC', '192.168.1.10'], RES:[L('解析器', 'Resolver'), '8.8.8.8'], ROOT:[L('根服务器', 'Root server'), 'a.root-servers.net'], TLD:[`.${z.tld} ` + L('服务器', 'server'), 'gtld-servers.net'], AUTH:[L('权威服务器', 'Authoritative'), 'ns1.' + z.dom] };
+  Object.entries(POS).forEach(([key, [x, y]]) => { const act = steps[k - 1] && (steps[k - 1][0] === key || steps[k - 1][1] === key); draw.box(c, x, y, 170, 52, key === 'RES' ? '#141414' : act ? '#FDF1DF' : '#fff'); draw.text(c, lab[key][0], x, y - 9, 13.5, key === 'RES' ? '#fff' : '#141414', 'center', 800); draw.text(c, lab[key][1], x, y + 11, 10.5, key === 'RES' ? '#BDBDBD' : '#5C5C5C', 'center', 500, true); });
+  steps.slice(0, k).forEach(([a, b, t], i) => { const [x1, y1] = POS[a], [x2, y2] = POS[b], cur = i === k - 1, off = (a === 'RES' && b !== 'PC') || a === 'PC' ? -8 : 8; const col = cur ? '#C8321C' : '#B5B5B5'; draw.line(c, x1 + (x2 > x1 ? 85 : -85), y1 + off, x2 + (x2 > x1 ? -85 : 85), y2 + off, col, cur ? 3 : 1.5); if (cur) draw.text(c, t, (x1 + x2) / 2 + 10, (y1 + y2) / 2 + off - 14, 12, '#C8321C', 'center', 700, true); });
+  draw.text(c, `t = ${now} s · ${L('外部查询', 'outside queries')}: ${steps.filter(s => s[0] === 'RES' && s[1] !== 'PC').length}`, 900, 290, 12, '#5C5C5C', 'center', 600);
+}
+function render(){
+  draw1(); const n = $('name').value, z = ZONE[n], s = steps[k - 1];
+  $('narr1').className = 'narr' + (s ? '' : ' info'); $('narr1').innerHTML = s ? `<b>${k}/${steps.length}</b> · ${TX(s[3])}` : L('选一个名字，点"PC 查询"。', 'Pick a name and click "PC queries".');
+  $('ns').textContent = k >= steps.length && steps.length ? `C:\\> nslookup ${n}\nServer:  dns.google\nAddress:  8.8.8.8\n\nNon-authoritative answer:\nName:    ${n}\nAddress:  ${z.ip}` : `C:\\> nslookup ${n}`;
+  $('cache').textContent = Object.entries(cache).map(([key, v]) => `${key.padEnd(24)} ${v.v.padEnd(20)} ${v.exp > now ? 'TTL ' + (v.exp - now) + ' s' : L('已过期', 'expired')}`).join('\n') || L('（空）', '(empty)');
+}
+$('ask').onclick = ask; $('t').onclick = () => { now += 600; render(); }; $('flush').onclick = () => { cache = {}; render(); }; $('name').onchange = () => { steps = []; k = 0; render(); };
+window.addEventListener('resize', draw1);
+
+// ---------- ② ----------
+const RR = [['A', ['名字 → IPv4', 'Name → IPv4']], ['AAAA', ['名字 → IPv6', 'Name → IPv6']], ['CNAME', ['别名 → 正式名字', 'Alias → canonical name']], ['MX', ['这个域的邮件服务器', 'The domain\'s mail server']], ['PTR', ['IP → 名字（反向）', 'IP → name (reverse)']], ['NS', ['这个域由哪些服务器负责', 'Which servers are authoritative for the domain']]];
+const QS = [[['www.ccna-lab.com 对应 203.0.113.80', 'www.ccna-lab.com is 203.0.113.80'], 'A'], [['www.ccna-lab.com 的 IPv6 地址 2001:db8::80', 'www.ccna-lab.com\'s IPv6 address 2001:db8::80'], 'AAAA'], [['发给 @ccna-lab.com 的邮件该投到哪', 'Where mail for @ccna-lab.com is delivered'], 'MX'], [['shop.ccna-lab.com 其实就是 www.ccna-lab.com', 'shop.ccna-lab.com is really www.ccna-lab.com'], 'CNAME'], [['日志里只有 203.0.113.80，想知道它叫什么名字', 'The log shows only 203.0.113.80; you want its name'], 'PTR'], [['.com 服务器告诉你 ccna-lab.com 该问谁', 'The .com server says whom to ask about ccna-lab.com'], 'NS']];
+let q2, d2, s2 = { r:0, n:0 };
+function render2(){
+  $('rr').innerHTML = RR.map(r => `<tr><td class="mono"><b>${r[0]}</b></td><td>${esc(TX(r[1]))}</td></tr>`).join('');
+  if (!q2) return; $('q2').textContent = TX(q2[0]);
+  $('gb2').innerHTML = RR.map(r => `<button class="b" data-k="${r[0]}">${r[0]}</button>`).join('');
+  $('gb2').querySelectorAll('button').forEach(b => b.onclick = () => { if (d2) return; d2 = true; const ok = b.dataset.k === q2[1]; s2.n++; if (ok) s2.r++; b.classList.add('opt', ok ? 'right' : 'wrong'); if (!ok) $('gb2').querySelector(`[data-k="${q2[1]}"]`).classList.add('opt', 'right'); $('sc2').textContent = `${s2.r} / ${s2.n}`; });
+}
+function newQ2(){ q2 = pick(QS); d2 = false; render2(); }
+$('nx2').onclick = newQ2;
+
+Lab.quiz([
+  { q:['DNS 普通查询用哪个协议端口？', 'Ordinary DNS queries use which protocol and port?'], o:['UDP 53', 'TCP 80', 'UDP 67', 'TCP 23'], a:0, w:['', ''] },
+  { q:['PC 发给它配置的 DNS 服务器的查询是？', 'The query a PC sends to its configured DNS server is?'], o:[['递归查询', 'Recursive'], ['迭代查询', 'Iterative'], ['区域传送', 'A zone transfer'], ['反向查询', 'Reverse']], a:0, w:['解析器再去根 / TLD / 权威服务器问，是迭代查询。', 'The resolver then queries root / TLD / authoritative iteratively.'] },
+  { q:['把名字解析成 IPv6 地址的记录？', 'The record that resolves a name to an IPv6 address?'], o:['AAAA', 'A', 'A6', 'PTR'], a:0, w:['', ''] },
+  { q:['缓存的 DNS 答案能用多久由什么决定？', 'What decides how long a cached DNS answer is used?'], o:['TTL', ['租期', 'The lease'], ['老化时间 300 s', 'Aging time 300 s'], ['Hold time', 'Hold time']], a:0, w:['', ''] },
+  { q:['路由器上敲错命令后卡住显示 "Translating..."，为什么？', 'A router hangs on "Translating..." after a mistyped command. Why?'], o:[['ip domain-lookup 开着，它把这个词当主机名去查 DNS', 'ip domain-lookup is on, so it tries to resolve the word as a hostname'], ['NTP 没同步', 'NTP isn\'t synced'], ['CPU 太高', 'CPU is too high'], ['没配 enable secret', 'No enable secret']], a:0, w:['', ''] },
+  { q:['让路由器使用 8.8.8.8 解析名字的命令？', 'The command for the router to resolve names via 8.8.8.8?'], o:['ip name-server 8.8.8.8', 'ip dns server 8.8.8.8', 'ip helper-address 8.8.8.8', 'dns 8.8.8.8'], a:0, w:['', ''] },
+  { q:['从 IP 查名字（反向解析）用哪种记录？', 'Which record maps an IP back to a name?'], o:['PTR', 'CNAME', 'MX', 'NS'], a:0, w:['', ''] },
+  { q:['nslookup 显示 "Non-authoritative answer" 是什么意思？', 'nslookup shows "Non-authoritative answer". Meaning?'], o:[['答案来自解析器（可能是缓存），不是权威服务器本身', 'The answer came from the resolver (maybe cache), not the authoritative server itself'], ['答案是错的', 'The answer is wrong'], ['DNS 被劫持', 'DNS is hijacked'], ['没有答案', 'There\'s no answer']], a:0, w:['', ''] },
+  { q:['解析器第一次查一个名字时，最先问谁（缓存为空）？', 'With an empty cache, whom does the resolver ask first?'], o:[['根服务器', 'A root server'], ['权威服务器', 'The authoritative server'], ['DHCP 服务器', 'The DHCP server'], ['默认网关', 'The default gateway']], a:0, w:['', ''] },
+  { q:['生成 SSH 的 RSA 密钥前需要配置什么？', 'What must be configured before generating SSH RSA keys?'], o:[['hostname 和 ip domain-name', 'hostname and ip domain-name'], ['ip name-server', 'ip name-server'], ['ip dns server', 'ip dns server'], ['ip host', 'ip host']], a:0, w:['', ''] },
+]);
+Lab.onLang(() => { render(); render2(); });
+newQ2();
+Lab.init({ title:['DNS 解析 · CCNA 互动实验室', 'DNS Resolution · CCNA Interactive Lab'], onTab:() => draw1() });
+})();
+</script>
+</body>
+</html>

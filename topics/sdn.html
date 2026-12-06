@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>传统网络 vs SDN · Controller-Based Networking</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>.gens{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.meter{height:14px;background:#E4E4E1;margin:6px 0 2px}.meter i{display:block;height:100%;background:var(--ink);transition:width .4s}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="rest-api.html">REST API &amp; JSON</a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">SDN 把每台设备里的"大脑"（控制平面）搬到一台控制器上，人只需要告诉控制器想要什么</span><span class="en">SDN moves each device\'s "brain" (the control plane) into one controller; people just tell the controller what they want</span></h1>
+  <p class="sub"><span class="zh">每台网络设备都干三件事：<b>数据平面</b>按表转发每个包（手和脚）；<b>控制平面</b>跑 OSPF、STP、ARP，算出那张表（大脑）；<b>管理平面</b>是人登录进去配置、监控的通道（SSH、SNMP）。传统网络里每台设备都有自己的大脑，改个东西要一台台登录。<b>控制器式网络</b>把大脑集中起来：上面用 <b>北向 API</b>（通常是 REST）跟应用和人对话，下面用 <b>南向 API</b>（OpenFlow、NETCONF、RESTCONF……）指挥设备。</span><span class="en">Every network device does three jobs: the <b>data plane</b> forwards each packet by table (hands and feet); the <b>control plane</b> runs OSPF, STP and ARP to build that table (the brain); the <b>management plane</b> is how people log in to configure and monitor (SSH, SNMP). Traditionally each device has its own brain, and changes mean logging into boxes one by one. <b>Controller-based networking</b> centralises the brain: a <b>northbound API</b> (usually REST) faces apps and people, and a <b>southbound API</b> (OpenFlow, NETCONF, RESTCONF…) directs the devices.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 加一个 VLAN：两种做法</span><span class="en">① Adding a VLAN, two ways</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 三个平面分拣</span><span class="en">② Sort the three planes</span></button>
+    <button class="tab" data-p="p3"><span class="zh">③ Overlay / Underlay / DNA Center</span><span class="en">③ Overlay / underlay / DNA Center</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label><span class="zh">管理方式</span><span class="en">Management style</span></label><div class="row" style="margin:0"><button class="b sel" id="trad"><span class="zh">传统：逐台 SSH</span><span class="en">Traditional: SSH box by box</span></button><button class="b" id="ctrl"><span class="zh">控制器（DNA Center）</span><span class="en">Controller (DNA Center)</span></button></div></div>
+      <div class="ctl"><label><span class="zh">交换机数量</span><span class="en">Switches</span></label><select id="n"><option>8</option><option selected>40</option><option>200</option></select></div>
+      <div class="row" style="margin:0"><button class="b go" id="go">▶ <span class="zh">给所有交换机加 VLAN 30</span><span class="en">Add VLAN 30 everywhere</span></button></div>
+    </div>
+    <div class="narr" id="narr1"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv" class="wide"></canvas></div>
+    <div class="two">
+      <div class="card"><h3 id="ch"></h3><pre class="cfg" id="code"></pre></div>
+      <div class="card"><h3><span class="zh">花了多久 / 出了几个错</span><span class="en">Time taken / errors made</span></h3><div id="stat"></div><p class="note zh">按"每台 3 分钟、每 25 台敲错一台"粗略估算，只为说明规模的差别。</p><p class="note en">Rough figures (3 minutes per switch, one typo per 25 switches) to show scale only.</p></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="two" style="margin-top:6px">
+      <div class="card"><h3><span class="zh">三个平面</span><span class="en">The three planes</span></h3><table id="pl"></table></div>
+      <div class="card"><h3>🎲 <span class="zh">这件事属于哪个平面？</span><span class="en">Which plane does this belong to?</span> <span class="score" id="sc2"></span></h3><div class="q" id="q2" style="font-size:19px;min-height:56px"></div><div class="gens" id="gb2"></div><div id="fb2"></div><div class="row"><button class="b" id="nx2"><span class="zh">下一个</span><span class="en">Next</span></button></div></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p3">
+    <div class="two" style="margin-top:6px">
+      <div class="card"><h3>SD-Access</h3>
+        <p class="zh"><b>Underlay</b>：真正的物理网络，交换机之间跑三层（IS-IS），只负责"每台设备都能互相到达"。<b>Overlay</b>：在 underlay 之上用 <b>VXLAN</b> 隧道搭出来的虚拟网络，用户和 VLAN 看到的是这一层；控制平面用 <b>LISP</b> 记"谁在哪"。<b>Fabric</b> = underlay + overlay 合起来。DNA Center 负责把 fabric 配好。</p>
+        <p class="en"><b>Underlay</b>: the real physical network, Layer 3 between switches (IS-IS), whose only job is that every device can reach every other. <b>Overlay</b>: virtual networks built on top with <b>VXLAN</b> tunnels, which is what users and VLANs see; the control plane uses <b>LISP</b> to track who is where. <b>Fabric</b> = underlay + overlay together. DNA Center builds the fabric.</p></div>
+      <div class="card"><h3><span class="zh">北向 / 南向</span><span class="en">Northbound / southbound</span></h3><table id="nbsb"></table></div>
+    </div>
+    <div class="card blk scroll"><h3><span class="zh">传统管理 vs DNA Center（考纲 6.4）</span><span class="en">Traditional management vs DNA Center (objective 6.4)</span></h3><table id="cmp"></table></div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3><p class="zh"><b>数据平面留在设备上，控制平面集中到控制器</b>；北向对应用，南向对设备。</p><p class="en"><b>The data plane stays on the devices, the control plane centralises in the controller</b>; northbound faces apps, southbound faces devices.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3><p class="zh"><b>OSPF / STP / ARP 是控制平面</b>，按表转发帧才是数据平面。</p><p class="zh"><b>SSH、SNMP、Syslog 是管理平面</b>。</p><p class="zh"><b>REST 通常是北向</b>；OpenFlow、NETCONF 是南向。</p><p class="en"><b>OSPF / STP / ARP are control plane</b>; forwarding by table is data plane.</p><p class="en"><b>SSH, SNMP and Syslog are management plane</b>.</p><p class="en"><b>REST is usually northbound</b>; OpenFlow and NETCONF are southbound.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3><ol class="zh"><li>200 台、传统方式，看时间和错误数。</li><li>同样 200 台换成控制器。</li><li>② 里连做 10 题平面分拣。</li></ol><ol class="en"><li>200 switches the traditional way: check time and errors.</li><li>The same 200 via the controller.</li><li>In ②, sort 10 planes in a row.</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 6.1–6.4）</span><span class="en">📘 Teacher notes: CCNA exam points (objectives 6.1–6.4)</span></summary>
+    <table>
+      <tr><td>6.1</td><td><span class="zh">自动化对网络管理的影响：减少人为错误、配置一致、更快、可扩展、可审计。</span><span class="en">How automation affects network management: fewer human errors, consistency, speed, scale, auditability.</span></td></tr>
+      <tr><td>6.2</td><td><span class="zh">比较传统网络和控制器式网络。</span><span class="en">Compare traditional networks with controller-based networking.</span></td></tr>
+      <tr><td>6.3</td><td><span class="zh">控制器式和软件定义架构：overlay、underlay、fabric；控制平面和数据平面分离；北向和南向 API。</span><span class="en">Controller-based and software-defined architectures: overlay, underlay, fabric; separation of control and data planes; northbound and southbound APIs.</span></td></tr>
+      <tr><td>6.4</td><td><span class="zh">AI（生成式和预测式）和机器学习在网络运维中的作用（v1.1 版考纲把原来的"传统 vs DNA Center 设备管理"改成了这一条，两者都值得了解）。</span><span class="en">AI (generative and predictive) and machine learning in network operations (v1.1 replaced the older "traditional vs DNA Center device management" item with this; know both).</span></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">DNA Center 现在叫 Catalyst Center；时间和错误率是示意数字。</span><span class="en">DNA Center is now called Catalyst Center; times and error rates are illustrative.</span></td></tr>
+    </table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick, draw } = Lab;
+let mode = 'trad', prog = 0, run = null;
+function go(){ prog = 0; clearInterval(run); run = setInterval(() => { prog += mode === 'trad' ? 0.02 : 0.08; if (prog >= 1){ prog = 1; clearInterval(run); } render1(); }, 60); }
+const cv = $('cv');
+function draw1(){
+  const n = +$('n').value, show = Math.min(n, 20), c = Lab.fit(cv, 1100, 300);
+  if (mode === 'trad'){
+    draw.box(c, 120, 60, 170, 50); draw.text(c, L('网管的电脑', 'Admin laptop'), 120, 52, 13.5, '#141414', 'center', 800); draw.text(c, 'SSH ×' + n, 120, 72, 11, '#5C5C5C', 'center', 600, true);
+    for (let i = 0; i < show; i++){ const x = 300 + (i % 10) * 78, y = 150 + Math.floor(i / 10) * 95, done = i / show < prog; draw.line(c, 205, 60, x, y - 30, done ? '#B5B5B5' : '#EDEDEA', 1); draw.box(c, x, y, 64, 60, done ? '#E3F4EA' : '#fff', '#141414', 1.5); ['M', 'C', 'D'].forEach((p, j) => draw.text(c, p, x, y - 18 + j * 18, 11, '#5C5C5C', 'center', 700, true)); if (done && (i + 1) % 25 === 0) draw.text(c, '✕', x + 26, y - 26, 16, '#B42318', 'center', 800); }
+    draw.text(c, L('每台设备都有自己的 M（管理）C（控制）D（数据）平面', 'Each device has its own M (management), C (control), D (data) planes'), 650, 285, 12, '#5C5C5C', 'center', 600);
+  } else {
+    draw.box(c, 120, 60, 170, 50); draw.text(c, L('网管 / 应用', 'Admin / apps'), 120, 52, 13.5, '#141414', 'center', 800); draw.text(c, 'intent: VLAN 30', 120, 72, 11, '#5C5C5C', 'center', 600, true);
+    draw.box(c, 600, 60, 300, 56, '#141414'); draw.text(c, 'DNA Center (controller)', 600, 52, 14, '#fff', 'center', 800); draw.text(c, L('集中的控制平面', 'centralised control plane'), 600, 72, 11, '#BDBDBD', 'center', 600);
+    draw.line(c, 205, 60, 450, 60, '#1D4ED8', 3); draw.text(c, L('北向 REST API', 'Northbound REST API'), 328, 44, 12, '#1D4ED8', 'center', 700);
+    for (let i = 0; i < show; i++){ const x = 300 + (i % 10) * 78, y = 190 + Math.floor(i / 10) * 70, done = prog >= 1 || i / show < prog; draw.line(c, 600, 88, x, y - 22, done ? '#0B7A3E' : '#EDEDEA', 1); draw.box(c, x, y, 64, 44, done ? '#E3F4EA' : '#fff', '#141414', 1.5); draw.text(c, 'D', x, y, 12, '#5C5C5C', 'center', 700, true); }
+    draw.text(c, L('南向：NETCONF / RESTCONF / OpenFlow / SSH', 'Southbound: NETCONF / RESTCONF / OpenFlow / SSH'), 950, 150, 12, '#0B7A3E', 'center', 700);
+  }
+  if (n > show) draw.text(c, `… +${n - show}`, 1060, 200, 13, '#5C5C5C', 'center', 700);
+}
+function render1(){
+  const n = +$('n').value;
+  $('trad').classList.toggle('sel', mode === 'trad'); $('ctrl').classList.toggle('sel', mode === 'ctrl');
+  draw1();
+  $('narr1').className = 'narr'; $('narr1').innerHTML = mode === 'trad' ? L('传统做法：网管一台台 SSH 登录、敲命令、保存。设备越多越慢，也越容易敲错（✕）。每台设备的控制平面各算各的。', 'Traditionally the admin SSHes into each box, types, saves. More devices mean slower and more typos (✕). Each device\'s control plane computes on its own.') : L('控制器做法：人只说一次"我要 VLAN 30"（意图），控制器通过南向接口推送到所有设备，并检查结果。设备上只剩数据平面在干活。', 'Controller style: state the intent once ("I want VLAN 30"); the controller pushes it southbound to every device and verifies. The devices just run the data plane.');
+  $('ch').textContent = mode === 'trad' ? L('在每一台上敲（×' + n + '）', 'Typed on every switch (×' + n + ')') : L('一次 API 调用', 'One API call');
+  $('code').textContent = mode === 'trad' ? `ssh admin@10.99.0.11\nSW11# configure terminal\nSW11(config)# vlan 30\nSW11(config-vlan)# name GUEST\nSW11(config-vlan)# end\nSW11# copy running-config startup-config\n! … ${n - 1} more times` : `POST /dna/intent/api/v1/...\nX-Auth-Token: eyJhbGciOi...\nContent-Type: application/json\n\n{\n  "vlanId": 30,\n  "name": "GUEST",\n  "siteId": "all-campus"\n}`;
+  const mins = mode === 'trad' ? n * 3 * prog : (2 + n * .02) * prog, errs = mode === 'trad' ? Math.floor(n * prog / 25) : 0;
+  $('stat').innerHTML = `<div>${L('时间', 'Time')}: <b class="mono">${mins.toFixed(0)} min</b></div><div class="meter"><i style="width:${Math.min(100, mins / 6)}%"></i></div><div>${L('敲错的设备', 'Mistyped devices')}: <b class="mono ${errs ? 'no' : ''}">${errs}</b></div>`;
+}
+$('trad').onclick = () => { mode = 'trad'; prog = 0; render1(); }; $('ctrl').onclick = () => { mode = 'ctrl'; prog = 0; render1(); };
+$('go').onclick = go; $('n').onchange = () => { prog = 0; render1(); };
+window.addEventListener('resize', draw1);
+
+// ---------- ② ----------
+const PL = { D:['数据平面', 'Data plane'], C:['控制平面', 'Control plane'], M:['管理平面', 'Management plane'] };
+const ITEMS = [[['按 MAC 表把帧从 Fa0/3 发出去', 'Forwarding a frame out Fa0/3 by the MAC table'], 'D'], [['路由器按路由表转发一个包', 'A router forwarding a packet by its routing table'], 'D'], [['给包加 802.1Q 标签', 'Adding an 802.1Q tag to a frame'], 'D'], [['接口 ACL 丢弃一个包', 'An interface ACL dropping a packet'], 'D'], [['NAT 改写源地址', 'NAT rewriting a source address'], 'D'], [['OSPF 发 Hello、交换 LSA', 'OSPF sending Hellos and exchanging LSAs'], 'C'], [['STP 选根桥', 'STP electing a root bridge'], 'C'], [['ARP 学到网关的 MAC', 'ARP learning the gateway\'s MAC'], 'C'], [['CDP 发现邻居', 'CDP discovering neighbours'], 'C'], [['管理员 SSH 登录', 'An admin logging in via SSH'], 'M'], [['SNMP 轮询接口计数', 'SNMP polling interface counters'], 'M'], [['Syslog 把日志发给服务器', 'Syslog sending messages to a server'], 'M'], [['NTP 同步时间', 'NTP synchronising time'], 'M']];
+let q2, d2, s2 = { r:0, n:0 };
+function render2(){
+  $('pl').innerHTML = [['D', ['按已经算好的表转发流量：交换、路由、打标签、ACL、NAT', 'Forwards traffic using already-built tables: switching, routing, tagging, ACLs, NAT']], ['C', ['算出那些表：路由协议、STP、ARP、CDP/LLDP', 'Builds those tables: routing protocols, STP, ARP, CDP/LLDP']], ['M', ['人和系统管理设备：SSH、Telnet、SNMP、Syslog、NTP、HTTPS', 'People and systems managing the device: SSH, Telnet, SNMP, Syslog, NTP, HTTPS']]].map(r => `<tr><td><b>${esc(TX(PL[r[0]]))}</b></td><td>${esc(TX(r[1]))}</td></tr>`).join('');
+  if (!q2) return; $('q2').textContent = TX(q2[0]);
+  $('gb2').innerHTML = Object.entries(PL).map(([k, v]) => `<button class="b" data-k="${k}">${esc(TX(v))}</button>`).join('');
+  $('gb2').querySelectorAll('button').forEach(b => b.onclick = () => { if (d2) return; d2 = true; const ok = b.dataset.k === q2[1]; s2.n++; if (ok) s2.r++; b.classList.add('opt', ok ? 'right' : 'wrong'); if (!ok) $('gb2').querySelector(`[data-k="${q2[1]}"]`).classList.add('opt', 'right'); $('sc2').textContent = `${s2.r} / ${s2.n}`; });
+}
+function newQ2(){ q2 = pick(ITEMS); d2 = false; render2(); }
+$('nx2').onclick = newQ2;
+// ---------- ③ ----------
+function render3(){
+  $('nbsb').innerHTML = `<tr><th></th><th>${L('对谁', 'Faces')}</th><th>${L('例子', 'Examples')}</th></tr><tr><td><b>${L('北向', 'Northbound')}</b></td><td>${L('应用、脚本、网管', 'Apps, scripts, admins')}</td><td>REST API (JSON over HTTPS)</td></tr><tr><td><b>${L('南向', 'Southbound')}</b></td><td>${L('网络设备', 'Network devices')}</td><td>OpenFlow, NETCONF, RESTCONF, OpFlex, SSH/CLI, SNMP</td></tr>`;
+  $('cmp').innerHTML = [['', L('传统', 'Traditional'), 'DNA Center'], [L('配置', 'Configuration'), L('逐台 CLI', 'CLI per device'), L('集中，基于意图和模板', 'Central, intent- and template-based')], [L('一致性', 'Consistency'), L('靠人小心', 'Depends on care'), L('策略统一下发', 'Policies pushed uniformly')], [L('排障', 'Troubleshooting'), L('逐台 show / debug', 'show / debug per device'), L('全网视图 + Assurance 分析', 'Network-wide view + Assurance analytics')], [L('软件升级', 'Software upgrades'), L('逐台', 'Per device'), L('批量、按站点', 'Bulk, by site')], [L('对外接口', 'Integration'), 'SNMP / CLI', 'REST API']].map((r, i) => `<tr>${r.map(c => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('');
+}
+
+Lab.quiz([
+  { q:['OSPF 建邻居、交换 LSA 属于哪个平面？', 'OSPF forming neighbours and exchanging LSAs belongs to?'], o:[['控制平面', 'Control plane'], ['数据平面', 'Data plane'], ['管理平面', 'Management plane'], ['应用平面', 'Application plane']], a:0, w:['', ''] },
+  { q:['SNMP 轮询属于？', 'SNMP polling belongs to?'], o:[['管理平面', 'Management plane'], ['控制平面', 'Control plane'], ['数据平面', 'Data plane'], ['Overlay', 'The overlay']], a:0, w:['', ''] },
+  { q:['控制器式网络里，什么被集中到控制器？', 'In controller-based networking, what is centralised?'], o:[['控制平面', 'The control plane'], ['数据平面', 'The data plane'], ['物理线缆', 'Cabling'], ['电源', 'Power']], a:0, w:['数据平面还在每台设备上。', 'The data plane stays on each device.'] },
+  { q:['控制器和应用之间的接口叫？', 'The interface between a controller and applications is the?'], o:[['北向 API', 'Northbound API'], ['南向 API', 'Southbound API'], ['东西向 API', 'East-west API'], ['Underlay', 'Underlay']], a:0, w:['', ''] },
+  { q:['哪个是南向协议？', 'Which is a southbound protocol?'], o:['NETCONF', ['REST（对应用）', 'REST (to apps)'], 'HTTP GUI', 'JSON'], a:0, w:['', ''] },
+  { q:['SD-Access 的 overlay 用什么封装？', 'What encapsulation does the SD-Access overlay use?'], o:['VXLAN', 'GRE', 'MPLS', '802.1Q'], a:0, w:['控制平面用 LISP，underlay 跑 IS-IS。', 'LISP is the control plane; the underlay runs IS-IS.'] },
+  { q:['Underlay 的作用？', 'What is the underlay for?'], o:[['提供设备之间的三层可达性', 'Layer 3 reachability between devices'], ['给用户分 VLAN', 'Assigning VLANs to users'], ['存日志', 'Storing logs'], ['认证用户', 'Authenticating users']], a:0, w:['', ''] },
+  { q:['相比逐台 CLI，自动化最直接的好处？', 'Automation\'s most direct benefit over per-device CLI?'], o:[['减少人为错误、配置一致、速度快', 'Fewer human errors, consistency, speed'], ['不再需要路由协议', 'No more routing protocols'], ['不需要交换机', 'No switches needed'], ['不需要 IP', 'No IP needed']], a:0, w:['', ''] },
+  { q:['交换机按 MAC 表转发帧属于？', 'A switch forwarding frames by its MAC table is?'], o:[['数据平面', 'Data plane'], ['控制平面', 'Control plane'], ['管理平面', 'Management plane'], ['北向', 'Northbound']], a:0, w:['', ''] },
+  { q:['DNA Center 的 Assurance 功能主要做什么？', 'What does DNA Center Assurance mainly do?'], o:[['收集遥测、分析健康状况、帮助排障', 'Collect telemetry, score health, aid troubleshooting'], ['替代路由协议', 'Replace routing protocols'], ['给 PC 发地址', 'Assign PC addresses'], ['加密 Wi-Fi', 'Encrypt Wi-Fi']], a:0, w:['', ''] },
+]);
+Lab.onLang(() => { render1(); render2(); render3(); });
+newQ2();
+Lab.init({ title:['传统网络 vs SDN · CCNA 互动实验室', 'Traditional vs SDN · CCNA Interactive Lab'], onTab:() => draw1() });
+})();
+</script>
+</body>
+</html>

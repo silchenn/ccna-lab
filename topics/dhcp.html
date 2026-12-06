@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DHCP DORA</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>.lad{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;margin-top:12px}@media (max-width:880px){.lad{grid-template-columns:minmax(0,1fr)}}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="dhcp-snooping.html">DHCP Snooping</a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">DHCP 四步拿地址：Discover、Offer、Request、Ack；服务器不在本网段时，路由器靠 helper-address 转交</span><span class="en">DHCP gets an address in four steps: Discover, Offer, Request, Ack; with the server on another subnet, the router relays via helper-address</span></h1>
+  <p class="sub"><span class="zh">新电脑没有 IP，只能<b>广播</b>喊"有 DHCP 服务器吗"（Discover）。服务器回一个提议（Offer），电脑说"就要这个"（Request，还是广播，好让其他服务器知道没选它们），服务器确认（Ack）。可路由器<b>不转发广播</b>：服务器在别的网段时，要在离客户端最近的接口上配 <code>ip helper-address</code>，路由器把广播改成<b>单播</b>转给服务器，并填上 giaddr 告诉服务器"这是哪个网段的客户"。</span><span class="en">A new PC has no IP, so it can only <b>broadcast</b> "any DHCP server?" (Discover). A server proposes an address (Offer), the PC says "I\'ll take it" (Request, still broadcast so other servers know they lost), and the server confirms (Ack). But routers <b>don\'t forward broadcasts</b>: when the server is on another subnet, configure <code>ip helper-address</code> on the interface facing the clients; the router turns the broadcast into a <b>unicast</b> to the server and fills in giaddr so the server knows which subnet the client is on.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① DORA 梯子图</span><span class="en">① DORA ladder</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 配置排错</span><span class="en">② Config troubleshooting</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label><span class="zh">DHCP 服务器在</span><span class="en">DHCP server is</span></label><select id="loc"><option value="remote">10.0.0.5 (another subnet)</option><option value="local">R1 itself</option></select></div>
+      <div class="ctl"><label class="ck"><input type="checkbox" id="help" checked> R1 G0/0: ip helper-address 10.0.0.5</label></div>
+      <div class="row" style="margin:0"><button class="b" id="back">◀</button><button class="b go" id="fwd"><span class="zh">下一步 ▶</span><span class="en">Next ▶</span></button><button class="b" id="all"><span class="zh">全部显示</span><span class="en">Show all</span></button></div>
+    </div>
+    <div class="narr" id="narr1"></div>
+    <div class="lad">
+      <div class="card scroll" style="padding:8px 0 0"><canvas id="cv"></canvas></div>
+      <div class="card"><h3 id="hh"></h3><div class="kv" id="hdr"></div><h3 style="margin-top:14px">PC&gt; ipconfig /all</h3><pre class="term" id="pc" style="min-height:90px"></pre></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="two" style="margin-top:6px">
+      <div class="card"><h3><span class="zh">配置 + 现象</span><span class="en">Config + symptom</span></h3><pre class="term" id="f2"></pre></div>
+      <div class="card"><h3>🎲 <span class="zh">哪里错了？</span><span class="en">What\'s wrong?</span> <span class="score" id="sc2"></span></h3><div class="opts" id="o2"></div><div id="fb2"></div><div class="row"><button class="b" id="nx2"><span class="zh">下一题</span><span class="en">Next</span></button></div></div>
+    </div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3><p class="zh"><b>D-O-R-A</b>，UDP <b>67</b>（服务器）/ <b>68</b>（客户端）。跨网段靠 <b>ip helper-address</b>，配在<b>面向客户端</b>的接口上。</p><p class="en"><b>D-O-R-A</b>, UDP <b>67</b> (server) / <b>68</b> (client). Across subnets use <b>ip helper-address</b> on the <b>client-facing</b> interface.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3><p class="zh"><b>helper-address 配错接口</b>：要配在客户端所在网段的那个接口。</p><p class="zh"><b>忘了排除网关地址</b>：<code>ip dhcp excluded-address</code>，否则可能把 .1 发给 PC，地址冲突。</p><p class="zh"><b>169.254.x.x</b> = 没拿到 DHCP（APIPA）。</p><p class="en"><b>helper-address on the wrong interface</b>: it belongs on the clients\' subnet interface.</p><p class="en"><b>Not excluding the gateway</b>: <code>ip dhcp excluded-address</code>, or .1 may be leased to a PC, causing a conflict.</p><p class="en"><b>169.254.x.x</b> = no DHCP reply (APIPA).</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3><ol class="zh"><li>远端服务器 + helper：数一数一共几个包。</li><li>取消 helper：Discover 走到哪就没了？</li><li>改成 R1 本地服务器：helper 还需要吗？</li></ol><ol class="en"><li>Remote server + helper: count the packets.</li><li>Untick helper: where does the Discover die?</li><li>Switch to an R1-local server: is helper still needed?</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 4.3、4.6）</span><span class="en">📘 Teacher notes: CCNA exam points (objectives 4.3, 4.6)</span></summary>
+<pre class="cfg">R1(config)# ip dhcp excluded-address 192.168.20.1 192.168.20.10
+R1(config)# ip dhcp pool VLAN20
+R1(dhcp-config)# network 192.168.20.0 255.255.255.0
+R1(dhcp-config)# default-router 192.168.20.1
+R1(dhcp-config)# dns-server 8.8.8.8
+R1(dhcp-config)# lease 7
+R1(config)# interface g0/0
+R1(config-if)# ip helper-address 10.0.0.5      ! <span class="zh">远端服务器时</span><span class="en">for a remote server</span>
+R1(config-if)# ip address dhcp                 ! <span class="zh">路由器接口自己当客户端</span><span class="en">the router interface as a client</span>
+R1# show ip dhcp binding
+R1# show ip dhcp pool
+R1# show ip dhcp conflict</pre>
+    <table><tr><td>4.3 / 4.6</td><td><span class="zh">解释 DHCP 和 DNS 的作用；配置和验证 DHCP 客户端和中继。</span><span class="en">Explain the role of DHCP and DNS; configure and verify DHCP client and relay.</span></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">Offer / Ack 发给客户端时用单播还是广播取决于客户端的 broadcast 标志，这里画成广播。续租：租期 50% 时单播 Request 续租（T1），87.5% 时广播（T2）。</span><span class="en">Whether the Offer / Ack go unicast or broadcast depends on the client\'s broadcast flag; drawn as broadcast here. Renewal: unicast Request at 50% of the lease (T1), broadcast at 87.5% (T2).</span></td></tr></table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick, shuffle, draw } = Lab;
+let k = 0;
+const MAC = '0050.7966.6820';
+function events(){
+  const remote = $('loc').value === 'remote', help = $('help').checked, E = [];
+  const ev = (a, b, lbl, h, note, dead) => E.push({ a, b, lbl, h, note, dead });
+  const bc = { 'Src IP':'0.0.0.0', 'Dst IP':'255.255.255.255', Ports:'68 → 67', chaddr:MAC };
+  ev('PC', 'R1', 'DISCOVER (broadcast)', { ...bc, giaddr:'0.0.0.0' }, ['PC 没有地址：源 0.0.0.0，目的 255.255.255.255，喊"有 DHCP 服务器吗？"', 'The PC has no address: source 0.0.0.0, destination 255.255.255.255: "any DHCP server?"']);
+  if (remote && !help){ ev('R1', 'SRV', L('路由器不转发广播 ✕', 'routers don\'t forward broadcasts ✕'), {}, ['广播到 R1 就停了：没有 helper-address，服务器根本收不到。PC 重试几次后放弃，给自己配 169.254.x.x。', 'The broadcast stops at R1: without helper-address the server never hears it. After a few retries the PC gives up and self-assigns 169.254.x.x.'], true); return E; }
+  if (remote){
+    ev('R1', 'SRV', 'DISCOVER (relayed unicast)', { 'Src IP':'192.168.20.1', 'Dst IP':'10.0.0.5', Ports:'67 → 67', giaddr:'192.168.20.1' }, ['R1 把广播改成<b>单播</b>发给 10.0.0.5，并把 <b>giaddr</b> 填成自己 G0/0 的地址：服务器据此选 192.168.20.0/24 那个池。', 'R1 turns the broadcast into a <b>unicast</b> to 10.0.0.5 and sets <b>giaddr</b> to its G0/0 address, which tells the server to use the 192.168.20.0/24 pool.']);
+    ev('SRV', 'R1', 'OFFER 192.168.20.11', { 'Src IP':'10.0.0.5', 'Dst IP':'192.168.20.1', yiaddr:'192.168.20.11', Options:'mask /24, router .1, DNS 8.8.8.8, lease 1d' }, ['服务器从池里挑一个没用过、没被排除的地址提议给客户。', 'The server picks an unused, non-excluded address from the pool.']);
+  }
+  ev(remote ? 'R1' : 'R1', 'PC', 'OFFER 192.168.20.11', { 'Src IP':'192.168.20.1', 'Dst IP':'255.255.255.255', Ports:'67 → 68', yiaddr:'192.168.20.11' }, ['Offer 到达 PC：yiaddr 是"给你的地址"。', 'The Offer reaches the PC: yiaddr is "your address".']);
+  ev('PC', 'R1', 'REQUEST (broadcast)', { ...bc, 'Requested IP':'192.168.20.11', 'Server ID':remote ? '10.0.0.5' : '192.168.20.1' }, ['PC 说"我要这个"，<b>仍然广播</b>：如果有多个服务器提议，没被选中的看到后会收回它们的地址。', 'The PC says "I\'ll take it", <b>still broadcast</b>: any other offering servers see they weren\'t chosen and withdraw.']);
+  if (remote) ev('R1', 'SRV', 'REQUEST (relayed)', { 'Src IP':'192.168.20.1', 'Dst IP':'10.0.0.5', giaddr:'192.168.20.1' }, ['R1 同样中继。', 'R1 relays it the same way.']);
+  if (remote) ev('SRV', 'R1', 'ACK', { 'Src IP':'10.0.0.5', 'Dst IP':'192.168.20.1', yiaddr:'192.168.20.11' }, ['服务器确认，写进绑定表。', 'The server confirms and records the binding.']);
+  ev('R1', 'PC', 'ACK', { 'Dst IP':'255.255.255.255', yiaddr:'192.168.20.11', Lease:'86400 s' }, ['PC 正式拿到地址、掩码、网关、DNS。之后在租期 50% 时单播续租。', 'The PC now has its address, mask, gateway and DNS, and will renew by unicast at 50% of the lease.']);
+  return E;
+}
+const cv = $('cv');
+function render(){
+  const E = events(); k = Math.max(0, Math.min(k, E.length)); const remote = $('loc').value === 'remote';
+  $('help').disabled = !remote;
+  const X = { PC:90, R1:remote ? 380 : 600, SRV:670 }, W = 760, H = 70 + E.length * 44, c = Lab.fit(cv, W, H);
+  const cols = remote ? ['PC', 'R1', 'SRV'] : ['PC', 'R1'];
+  cols.forEach(n => { draw.text(c, n === 'SRV' ? 'DHCP 10.0.0.5' : n === 'R1' ? (remote ? 'R1 (relay)' : 'R1 (DHCP)') : 'PC', X[n], 22, 13.5, '#141414', 'center', 800); draw.line(c, X[n], 40, X[n], H - 8, '#141414', 3); });
+  E.slice(0, k).forEach((e, i) => {
+    const y1 = 58 + i * 44, y2 = y1 + 24, a = X[e.a], b = X[e.b] || X.R1 + 140, cur = i === k - 1, col = e.dead ? '#B42318' : cur ? '#C8321C' : '#141414';
+    const end = e.dead ? a + (b - a) * .45 : b; draw.line(c, a, y1, end, e.dead ? y1 + 10 : y2, col, cur ? 3 : 2, e.dead ? [6, 5] : null);
+    if (!e.dead){ const dx = b > a ? -1 : 1; c.fillStyle = col; c.beginPath(); c.moveTo(b, y2); c.lineTo(b + dx * 12, y2 - 7); c.lineTo(b + dx * 10, y2 + 4); c.fill(); }
+    const mx = (a + end) / 2; draw.font(c, 12.5, 700, true); const w = c.measureText(e.lbl).width + 10; c.fillStyle = '#F6F6F4'; c.fillRect(mx - w / 2, y1 + 2, w, 18); draw.text(c, e.lbl, mx, y1 + 11, 12.5, col, 'center', 700, true);
+  });
+  const e = E[k - 1];
+  $('narr1').className = 'narr ' + (e && e.dead ? 'warn' : ''); $('narr1').innerHTML = !e ? L('点"下一步"开始。', 'Click "Next" to start.') : `<b>${k}/${E.length}</b> · ${TX(e.note)}`;
+  $('hh').textContent = e ? L('这个包', 'This packet') : ''; $('hdr').innerHTML = e ? Object.entries(e.h).map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('') : '';
+  const done = k === E.length && !E.some(x => x.dead), fail = E.some(x => x.dead) && k === E.length;
+  $('pc').textContent = done ? `   Physical Address. . . . . . : 00-50-79-66-68-20\n   DHCP Enabled. . . . . . . . : Yes\n   IPv4 Address. . . . . . . . : 192.168.20.11\n   Subnet Mask . . . . . . . . : 255.255.255.0\n   Default Gateway . . . . . . : 192.168.20.1\n   DHCP Server . . . . . . . . : ${remote ? '10.0.0.5' : '192.168.20.1'}\n   DNS Servers . . . . . . . . : 8.8.8.8` : fail ? `   DHCP Enabled. . . . . . . . : Yes\n   Autoconfiguration IPv4 . . : 169.254.112.40\n   Subnet Mask . . . . . . . . : 255.255.0.0\n   Default Gateway . . . . . . :` : L('（还在等）', '(waiting)');
+  $('fwd').disabled = k >= E.length; $('back').disabled = k <= 0;
+}
+$('loc').onchange = $('help').onchange = () => { k = 0; render(); };
+$('fwd').onclick = () => { k++; render(); }; $('back').onclick = () => { k--; render(); }; $('all').onclick = () => { k = 99; render(); };
+window.addEventListener('resize', render);
+
+// ---------- ② ----------
+const FAULTS = [
+  { cfg:'interface g0/1\n ip address 10.0.0.1 255.255.255.0\n ip helper-address 10.0.0.5\ninterface g0/0\n ip address 192.168.20.1 255.255.255.0\n\nPCs on G0/0: 169.254.x.x', a:0 },
+  { cfg:'ip dhcp pool VLAN20\n network 192.168.20.0 255.255.255.0\n default-router 192.168.20.1\n\n%DHCPD-4-PING_CONFLICT: DHCP address conflict: server pinged 192.168.20.1.\nR1# show ip dhcp conflict\n192.168.20.1   Ping', a:1 },
+  { cfg:'ip dhcp excluded-address 192.168.20.1 192.168.20.10\nip dhcp pool VLAN20\n network 192.168.20.0 255.255.255.0\n dns-server 8.8.8.8\n\nPC: 192.168.20.11 /24, Default Gateway: (blank)\nPC can ping 192.168.20.x but not 8.8.8.8', a:2 },
+  { cfg:'ip dhcp pool VLAN20\n network 192.168.30.0 255.255.255.0\n default-router 192.168.30.1\ninterface g0/0\n ip address 192.168.20.1 255.255.255.0\n\nPCs on G0/0: 169.254.x.x', a:3 },
+  { cfg:'ip dhcp excluded-address 192.168.20.1 192.168.20.250\nip dhcp pool VLAN20\n network 192.168.20.0 255.255.255.0\n default-router 192.168.20.1\n\nR1# show ip dhcp pool\n Total addresses : 254   Leased addresses : 4\nThe 5th PC: 169.254.x.x', a:4 },
+];
+const FO = [['helper-address 配在了服务器那边的接口上，应该配在客户端那边（G0/0）', 'helper-address is on the server-side interface; it belongs on the client side (G0/0)'], ['没有排除网关地址，池把 .1 当作可分配地址', 'The gateway isn\'t excluded, so the pool treats .1 as leasable'], ['池里没写 default-router', 'The pool has no default-router'], ['池的 network 和接口网段不一致', 'The pool network doesn\'t match the interface subnet'], ['排除范围太大，池里只剩 4 个地址', 'The exclusion range is too big; only 4 addresses remain']];
+let F, d2, s2 = { r:0, n:0 }, ord;
+function render2(){ if (!F) return; $('f2').textContent = F.cfg; $('o2').innerHTML = ord.map(i => `<button class="opt b" data-i="${i}">${esc(TX(FO[i]))}</button>`).join(''); $('o2').querySelectorAll('.opt').forEach(b => b.onclick = () => { if (d2) return; d2 = true; const ok = +b.dataset.i === F.a; s2.n++; if (ok) s2.r++; b.classList.add(ok ? 'right' : 'wrong'); if (!ok) $('o2').querySelector(`[data-i="${F.a}"]`).classList.add('right'); $('sc2').textContent = `${s2.r} / ${s2.n}`; }); }
+function newF(){ F = pick(FAULTS); d2 = false; ord = shuffle([0, 1, 2, 3, 4]); render2(); }
+$('nx2').onclick = newF;
+
+Lab.quiz([
+  { q:['DORA 的正确顺序？', 'The correct DORA order?'], o:['Discover, Offer, Request, Ack', 'Discover, Request, Offer, Ack', 'Offer, Discover, Ack, Request', 'Request, Offer, Discover, Ack'], a:0, w:['', ''] },
+  { q:['DHCP Discover 的源和目的 IP？', 'Source and destination IP of a DHCP Discover?'], o:['0.0.0.0 → 255.255.255.255', '169.254.0.1 → 255.255.255.255', '0.0.0.0 → 10.0.0.5', '255.255.255.255 → 0.0.0.0'], a:0, w:['', ''] },
+  { q:['服务器在别的网段，<code>ip helper-address</code> 配在哪？', 'With the server on another subnet, where does <code>ip helper-address</code> go?'], o:[['面向客户端的路由器接口', 'The router interface facing the clients'], ['面向服务器的接口', 'The interface facing the server'], ['服务器上', 'On the server'], ['全局配置', 'Global configuration']], a:0, w:['', ''] },
+  { q:['中继后的包里，告诉服务器客户端网段的字段？', 'In a relayed packet, which field tells the server the client\'s subnet?'], o:['giaddr', 'yiaddr', 'chaddr', 'ciaddr'], a:0, w:['yiaddr = 分给你的地址；chaddr = 客户端 MAC。', 'yiaddr = your assigned address; chaddr = the client MAC.'] },
+  { q:['PC 显示 169.254.37.12，说明？', 'A PC shows 169.254.37.12. This means?'], o:[['没收到 DHCP 回复，自动配了 APIPA 地址', 'No DHCP reply arrived; it self-assigned an APIPA address'], ['DHCP 正常', 'DHCP worked'], ['静态地址', 'A static address'], ['IPv6 地址', 'An IPv6 address']], a:0, w:['', ''] },
+  { q:['为什么 Request 还是广播？', 'Why is the Request still a broadcast?'], o:[['让其他提供了 Offer 的服务器知道没选它们', 'So other offering servers know they weren\'t chosen'], ['因为客户端已有地址', 'Because the client already has an address'], ['为了更快', 'To be faster'], ['路由器要求', 'The router requires it']], a:0, w:['', ''] },
+  { q:['不想让池把 192.168.20.1–10 分出去，命令是？', 'To keep 192.168.20.1–10 out of the pool, use?'], o:['ip dhcp excluded-address 192.168.20.1 192.168.20.10', 'ip dhcp pool exclude 1-10', 'no network 192.168.20.1', 'ip dhcp reserve 1 10'], a:0, w:['全局配置命令，不在 pool 里。', 'A global command, not inside the pool.'] },
+  { q:['让路由器接口自己通过 DHCP 拿地址？', 'To make a router interface get its own address by DHCP?'], o:['ip address dhcp', 'ip dhcp client', 'ip helper-address', 'dhcp enable'], a:0, w:['', ''] },
+  { q:['DHCP 客户端默认在租期多少时开始续租？', 'At what point of the lease does a client first try to renew?'], o:['50%', '87.5%', '100%', '25%'], a:0, w:['T1 = 50%（单播），T2 = 87.5%（广播）。', 'T1 = 50% (unicast), T2 = 87.5% (broadcast).'] },
+  { q:['查看已分出去的地址？', 'To see leased addresses?'], o:['show ip dhcp binding', 'show ip dhcp pool', 'show dhcp lease', 'show ip interface brief'], a:0, w:['', ''] },
+]);
+Lab.onLang(() => { render(); render2(); });
+newF();
+Lab.init({ title:['DHCP DORA · CCNA 互动实验室', 'DHCP DORA · CCNA Interactive Lab'], onTab:() => render() });
+})();
+</script>
+</body>
+</html>
