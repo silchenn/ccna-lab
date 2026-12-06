@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSRP 网关备份 · HSRP</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>
+  .log{font:12.5px/1.55 var(--mono);background:var(--paper);padding:8px 10px;max-height:230px;overflow:auto;white-space:pre-wrap}
+  .log .t{color:var(--muted)}
+  .clock{font:800 22px "Inter Tight",var(--sans)}
+  table.cmp td,table.cmp th{font-size:14px}
+  .gens{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">HSRP 让两台路由器共用一个网关地址，主的挂了，备的 10 秒内接班</span><span class="en">HSRP lets two routers share one gateway address; when the active fails, the standby takes over within 10 seconds</span></h1>
+  <p class="sub"><span class="zh">电脑只能填一个默认网关。要是那台路由器坏了，整栋楼都上不了网。HSRP 的办法：R1 和 R2 一起"扮演"一个不存在的<b>虚拟路由器</b>（虚拟 IP + 虚拟 MAC），电脑的网关就填这个虚拟 IP。平时 <b>Active</b> 的那台干活，<b>Standby</b> 的那台盯着；听不到 Active 的 Hello 了，它就把虚拟身份接过来。电脑完全不用改配置，连 ARP 表都不变。</span><span class="en">A PC can hold only one default gateway; if that router dies, the building is offline. HSRP's fix: R1 and R2 jointly impersonate a non-existent <b>virtual router</b> (virtual IP + virtual MAC), and PCs use the virtual IP as their gateway. Normally the <b>Active</b> router does the work while the <b>Standby</b> watches; when the Active's Hellos stop, the Standby takes over the virtual identity. PCs change nothing, not even their ARP tables.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 故障切换模拟器</span><span class="en">① Failover simulator</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② HSRP / VRRP / GLBP</span><span class="en">② HSRP / VRRP / GLBP</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label>R1 priority</label><input type="number" id="p1r" value="110" min="0" max="255" style="width:90px"></div>
+      <div class="ctl"><label class="ck"><input type="checkbox" id="pre1" checked> R1 preempt</label><label class="ck"><input type="checkbox" id="pre2"> R2 preempt</label></div>
+      <div class="ctl"><label>R2 priority</label><input type="number" id="p2r" value="100" min="0" max="255" style="width:90px"></div>
+      <div class="ctl"><label><span class="zh">R1 跟踪上联（掉线时减）</span><span class="en">R1 tracks uplink (decrement)</span></label><select id="trk"><option value="0">—</option><option value="20" selected>20</option><option value="5">5</option></select></div>
+      <div class="ctl"><label>version</label><select id="ver"><option value="1">1</option><option value="2">2</option></select></div>
+    </div>
+    <div class="row">
+      <button class="b" id="kill">⚡ <span class="zh">R1 断电</span><span class="en">Power off R1</span></button>
+      <button class="b" id="boot">🔌 <span class="zh">R1 恢复</span><span class="en">Power on R1</span></button>
+      <button class="b" id="up">✂ <span class="zh">R1 上联断开 / 恢复</span><span class="en">Cut / restore R1 uplink</span></button>
+      <button class="b" id="reset">↺ <span class="zh">重来</span><span class="en">Reset</span></button>
+      <span class="clock" id="clock"></span>
+      <button class="b" id="spd"></button>
+    </div>
+    <div class="narr" id="narr1"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv" class="wide"></canvas></div>
+    <div class="two">
+      <div class="card"><h3>R1# / R2# show standby brief</h3><pre class="term" id="term"></pre></div>
+      <div class="card"><h3><span class="zh">事件日志</span><span class="en">Event log</span></h3><div class="log" id="log"></div></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="card scroll"><table class="cmp" id="cmp"></table></div>
+    <div class="two">
+      <div class="card"><h3>🎲 <span class="zh">分拣：这是哪个协议？</span><span class="en">Sort it: which protocol?</span> <span class="score" id="sc2"></span></h3>
+        <div class="q" id="q2" style="font-size:19px;min-height:56px"></div><div class="gens" id="gb2"></div><div id="fb2"></div>
+        <div class="row"><button class="b" id="nx2"><span class="zh">下一个</span><span class="en">Next</span></button></div></div>
+      <div class="card"><h3><span class="zh">R1 的配置</span><span class="en">R1's configuration</span></h3>
+<pre class="cfg">interface GigabitEthernet0/0
+ ip address 192.168.10.2 255.255.255.0
+ standby version 2
+ standby 10 ip 192.168.10.254
+ standby 10 priority 110
+ standby 10 preempt
+ standby 10 track GigabitEthernet0/1 20
+!
+! R2: ip address 192.168.10.3, standby 10 ip 192.168.10.254
+!     (priority stays at the default 100)</pre>
+        <p class="note zh">PC 的默认网关填 <b>192.168.10.254</b>，不是 .2 也不是 .3。</p><p class="note en">PCs use <b>192.168.10.254</b> as their gateway, not .2 or .3.</p></div>
+    </div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <p class="zh">优先级高的当 Active（默认 100，平手比接口 IP 大的）；<b>没开 preempt 就不抢</b>，哪怕优先级更高；Hello 3 秒、Hold 10 秒。</p>
+      <p class="en">Highest priority becomes Active (default 100, ties go to the higher interface IP); <b>without preempt nobody takes over</b>, even with a higher priority; Hello 3 s, hold 10 s.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3>
+      <p class="zh"><b>R1 恢复后没抢回来</b>：R1 没配 preempt。</p><p class="zh"><b>track 减了优先级，R2 却不接班</b>：要 R2 配 preempt 才会抢。</p><p class="zh"><b>VMAC 记反</b>：v1 0000.0c07.acXX，v2 0000.0c9f.fXXX，VRRP 0000.5e00.01XX。</p>
+      <p class="en"><b>R1 comes back but doesn't take over</b>: R1 lacks preempt.</p><p class="en"><b>Tracking lowers R1's priority but R2 doesn't take over</b>: R2 needs preempt.</p><p class="en"><b>VMAC mix-ups</b>: v1 0000.0c07.acXX, v2 0000.0c9f.fXXX, VRRP 0000.5e00.01XX.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3>
+      <ol class="zh"><li>R1 断电，数一数 PC 丢了几个包，R2 什么时候变 Active。</li><li>R1 恢复。再取消 R1 的 preempt 重来一遍，恢复后会怎样？</li><li>上联断开（track 20）：R1 变成 90。R2 没 preempt 时会接班吗？</li><li>两边都设 100，谁当 Active？</li></ol>
+      <ol class="en"><li>Power off R1: count the lost pings and note when R2 goes Active.</li><li>Power R1 back on. Then untick R1 preempt, reset, and repeat: what changes?</li><li>Cut the uplink (track 20): R1 drops to 90. Does R2 take over without preempt?</li><li>Set both to 100: who is Active?</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 3.5）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 3.5)</span></summary>
+    <table>
+      <tr><th><span class="zh">考纲</span><span class="en">Objective</span></th><th><span class="zh">要记住的</span><span class="en">What to remember</span></th></tr>
+      <tr><td>3.5</td><td><span class="zh">描述第一跳冗余协议（FHRP）的作用：给主机的默认网关做冗余。只要求描述，不要求配置，但命令要认得。</span><span class="en">Describe the purpose of first hop redundancy protocols: redundancy for hosts\' default gateway. Description only, but recognise the commands.</span></td></tr>
+      <tr><td>HSRP</td><td><span class="zh">Cisco 私有。Active / Standby，其余 Listen。默认 priority 100、preempt 关、Hello 3 s、Hold 10 s。v1：224.0.0.2、UDP 1985、组 0–255、VMAC 0000.0c07.acXX；v2：224.0.0.102、组 0–4095、VMAC 0000.0c9f.fXXX、支持 IPv6。</span><span class="en">Cisco proprietary. Active / Standby, others Listen. Defaults: priority 100, preempt off, hello 3 s, hold 10 s. v1: 224.0.0.2, UDP 1985, groups 0–255, VMAC 0000.0c07.acXX; v2: 224.0.0.102, groups 0–4095, VMAC 0000.0c9f.fXXX, IPv6 support.</span></td></tr>
+      <tr><td>VRRP / GLBP</td><td><span class="zh">VRRP：开放标准，Master / Backup，224.0.0.18，VMAC 0000.5e00.01XX，preempt 默认开，虚拟 IP 可以就是某台路由器的真实 IP。GLBP：Cisco 私有，AVG 给不同主机回不同的虚拟 MAC，多台 AVF 同时转发，真正做到负载均衡。</span><span class="en">VRRP: open standard, Master / Backup, 224.0.0.18, VMAC 0000.5e00.01XX, preempt on by default, the virtual IP may be a router\'s real IP. GLBP: Cisco proprietary; the AVG answers ARP with different virtual MACs so several AVFs forward at once: true load balancing.</span></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">模拟里时间按 2 倍（或更快）播放；状态跳过了 Init / Learn / Speak 的细节；R1 开机后直接参与选举；抢占没有 delay。</span><span class="en">Time runs at 2× (or faster); Init / Learn / Speak states are skipped; R1 joins the election right after boot; preemption has no delay.</span></td></tr>
+    </table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick, draw } = Lab;
+const IP = { R1:'192.168.10.2', R2:'192.168.10.3' };
+let S, speed = 2;
+function reset(){
+  S = { t:0, R1:{ alive:true, up:true, last:0, st:'Init' }, R2:{ alive:true, up:true, last:0, st:'Init' }, active:null, standby:null, log:[], lastHello:{ R1:0, R2:0 }, pings:[], nextPing:1, lost:0, ok:0, anim:[] };
+  elect('init'); renderAll();
+}
+const prio = r => { const base = +$(r === 'R1' ? 'p1r' : 'p2r').value || 0; return r === 'R1' && !S.R1.up ? Math.max(0, base - (+$('trk').value)) : base; };
+const pre = r => $(r === 'R1' ? 'pre1' : 'pre2').checked;
+const better = (a, b) => prio(a) > prio(b) || (prio(a) === prio(b) && IP[a] > IP[b]);
+function log(zh, en){ S.log.unshift([S.t, zh, en]); if (S.log.length > 40) S.log.pop(); }
+function elect(why){
+  const alive = ['R1', 'R2'].filter(r => S[r].alive);
+  if (why === 'init'){
+    const a = alive.reduce((x, y) => better(x, y) ? x : y);
+    S.active = a; S.standby = alive.find(r => r !== a) || null;
+    log(`选举：${a} 优先级 ${prio(a)}${alive.length > 1 && prio('R1') === prio('R2') ? '，平手比 IP，' + IP[a] + ' 更大' : ''} → Active；${S.standby || '无'} → Standby`, `Election: ${a} priority ${prio(a)}${alive.length > 1 && prio('R1') === prio('R2') ? ', tie broken by the higher IP ' + IP[a] : ''} → Active; ${S.standby || 'none'} → Standby`);
+  }
+  ['R1', 'R2'].forEach(r => S[r].st = !S[r].alive ? 'Down' : r === S.active ? 'Active' : r === S.standby ? 'Standby' : 'Listen');
+}
+function tick(dt){
+  const t0 = S.t; S.t += dt;
+  // hellos every 3s
+  ['R1', 'R2'].forEach(r => { if (S[r].alive && Math.floor(S.t / 3) !== Math.floor(t0 / 3)){ S.lastHello[r] = S.t; S.anim.push({ k:'hello', r, t:0 }); } });
+  // standby detects active loss after hold time 10s
+  if (S.active && !S[S.active].alive && S.standby && S.t - S.lastHello[S.active] >= 10){
+    const old = S.active; S.active = S.standby; S.standby = null;
+    log(`${S.active}：${old} 的 Hello 已经 10 秒没来（Hold time 到）→ 我变 Active，发免费 ARP 宣告虚拟 MAC`, `${S.active}: no Hello from ${old} for 10 s (hold time expired) → I become Active and send a gratuitous ARP for the virtual MAC`);
+    elect();
+  }
+  // preemption checks
+  const alive = ['R1', 'R2'].filter(r => S[r].alive);
+  if (alive.length === 2 && S.active){
+    const other = alive.find(r => r !== S.active);
+    if (better(other, S.active) && pre(other)){
+      log(`${other} 优先级 ${prio(other)} > ${S.active} 的 ${prio(S.active)}，而且开了 preempt → 抢回 Active（发 Coup）`, `${other} priority ${prio(other)} > ${S.active}'s ${prio(S.active)} and preempt is on → takes Active back (sends a Coup)`);
+      S.standby = S.active; S.active = other; elect();
+    } else if (!S.standby){ S.standby = other; log(`${other} 加入，${better(other, S.active) ? '优先级更高但没开 preempt，只能当 Standby' : '当 Standby'}`, `${other} joins ${better(other, S.active) ? 'with a higher priority but no preempt, so it stays Standby' : 'as Standby'}`); elect(); }
+  }
+  // pings every 1s from PC
+  if (S.t >= S.nextPing){ S.nextPing += 1; const gw = S.active && S[S.active].alive ? S.active : null; const ok = !!gw && S[gw].up; S.pings.push({ t:S.t, ok, via:gw }); if (S.pings.length > 14) S.pings.shift(); ok ? S.ok++ : S.lost++; S.anim.push({ k:'ping', via:gw, ok, t:0 }); }
+  S.anim.forEach(a => a.t += dt / speed * 1.6); S.anim = S.anim.filter(a => a.t < 1);
+}
+const cv = $('cv');
+function render(){
+  const W = 1100, H = 330, c = Lab.fit(cv, W, H);
+  const N = { PC:{ x:110, y:165 }, SW:{ x:330, y:165 }, R1:{ x:600, y:85 }, R2:{ x:600, y:245 }, ISP:{ x:930, y:165 } };
+  draw.line(c, N.PC.x, N.PC.y, N.SW.x, N.SW.y); draw.line(c, N.SW.x, N.SW.y, N.R1.x, N.R1.y); draw.line(c, N.SW.x, N.SW.y, N.R2.x, N.R2.y);
+  draw.line(c, N.R1.x, N.R1.y, N.ISP.x, N.ISP.y, S.R1.up && S.R1.alive ? '#141414' : '#B42318', 2, S.R1.up ? null : [6, 6]);
+  draw.line(c, N.R2.x, N.R2.y, N.ISP.x, N.ISP.y);
+  draw.box(c, N.PC.x, N.PC.y, 140, 54); draw.text(c, 'PC', N.PC.x, N.PC.y - 10, 15, '#141414', 'center', 800); draw.text(c, 'GW 192.168.10.254', N.PC.x, N.PC.y + 11, 11.5, '#5C5C5C', 'center', 500, true);
+  draw.box(c, N.SW.x, N.SW.y, 90, 44, '#141414'); draw.text(c, 'SW', N.SW.x, N.SW.y, 15, '#fff', 'center', 800);
+  draw.box(c, N.ISP.x, N.ISP.y, 130, 50, '#EDEDEA', '#9A9A9A'); draw.text(c, L('上联 / 互联网', 'Uplink / Internet'), N.ISP.x, N.ISP.y, 13, '#5C5C5C');
+  ['R1', 'R2'].forEach(r => {
+    const n = N[r], st = S[r].st, col = st === 'Active' ? '#0B7A3E' : st === 'Standby' ? '#B45309' : st === 'Down' ? '#9A9A9A' : '#5C5C5C';
+    draw.box(c, n.x, n.y, 190, 62, S[r].alive ? '#fff' : '#EDEDEA', col, 3);
+    draw.text(c, `${r} · ${st}`, n.x, n.y - 14, 15, col, 'center', 800);
+    draw.text(c, `${IP[r]} · pri ${S[r].alive ? prio(r) : '—'}${pre(r) ? ' P' : ''}`, n.x, n.y + 10, 12, '#5C5C5C', 'center', 500, true);
+    if (st === 'Active') draw.text(c, `VIP .254 · ${vmac()}`, n.x, n.y + (r === 'R1' ? -46 : 46), 12, '#0B7A3E', 'center', 700, true);
+  });
+  S.anim.forEach(a => {
+    if (a.k === 'hello'){ const n = N[a.r], o = N[a.r === 'R1' ? 'R2' : 'R1']; const x = n.x + (o.x - n.x) * a.t + 60, y = n.y + (o.y - n.y) * a.t; draw.box(c, x, y, 52, 18, '#FDF1DF', '#B45309', 1); draw.text(c, 'Hello', x, y, 10.5, '#B45309', 'center', 700); }
+    if (a.k === 'ping'){ const to = a.via ? { x:N[a.via].x - 100, y:N[a.via].y } : N.SW; const p = Math.min(1, a.t * 1.3), seg = p < .5 ? [N.PC, N.SW, p * 2] : [N.SW, to, (p - .5) * 2]; const x = seg[0].x + (seg[1].x - seg[0].x) * seg[2], y = seg[0].y + (seg[1].y - seg[0].y) * seg[2] - 14;
+      const col = a.ok ? '#0B7A3E' : '#B42318'; draw.box(c, x, y, 40, 16, col, null); draw.text(c, a.ok ? 'ping' : '✕', x, y, 10.5, '#fff', 'center', 700); }
+  });
+  // ping strip
+  draw.text(c, L('PC 每秒 ping 一次外网：', 'PC pings the Internet every second:'), 30, 305, 12.5, '#5C5C5C', 'left', 500);
+  S.pings.forEach((p, i) => { draw.box(c, 280 + i * 24, 305, 18, 18, p.ok ? '#0B7A3E' : '#B42318', null); draw.text(c, p.ok ? '!' : '.', 280 + i * 24, 305, 12, '#fff', 'center', 800, true); });
+  draw.text(c, `${L('成功', 'ok')} ${S.ok} · ${L('丢失', 'lost')} ${S.lost}`, 640, 305, 12.5, '#141414', 'left', 600);
+}
+const vmac = () => $('ver').value === '2' ? '0000.0c9f.f00a' : '0000.0c07.ac0a';
+function renderAll(){
+  render();
+  $('clock').textContent = `t = ${S.t.toFixed(0)} s`;
+  $('spd').textContent = L(`速度 ${speed}×`, `Speed ${speed}×`);
+  const br = r => { if (!S[r].alive) return `${r}# % ${L('设备断电', 'powered off')}`; const act = S.active === r ? 'local' : (S.active || 'unknown'), sb = S.standby === r ? 'local' : (S.standby ? IP[S.standby] : 'unknown');
+    return `${r}# show standby brief\n                     P indicates configured to preempt.\n                     |\nInterface   Grp  Pri P State   Active          Standby         Virtual IP\nGi0/0       10   ${String(prio(r)).padEnd(4)}${pre(r) ? 'P' : ' '} ${S[r].st.padEnd(8)}${(act === 'local' ? 'local' : IP[act] || act).padEnd(16)}${sb.padEnd(16)}192.168.10.254`; };
+  $('term').textContent = br('R1') + '\n\n' + br('R2');
+  $('log').innerHTML = S.log.map(([t, z, e]) => `<div><span class="t">[${t.toFixed(0).padStart(3)}s]</span> ${esc(L(z, e))}</div>`).join('');
+  const el = $('narr1'), a = S.active;
+  if (!a || !S[a].alive){ el.className = 'narr warn'; el.innerHTML = L(`Active 没了，网关地址 .254 现在<b>没人应答</b>。Standby 要等 Hold time（10 秒）听不到 Hello 才会接班：这期间 PC 的 ping 全丢。`, `The Active is gone and the gateway .254 has <b>nobody answering</b>. The Standby waits out the hold time (10 s) without Hellos before taking over; pings are lost meanwhile.`); }
+  else if (!S[a].up){ el.className = 'narr amber'; el.innerHTML = L(`${a} 还是 Active，但它的上联断了：PC 的包到了它这里也出不去。这就是 <b>track</b> 的用途：上联断时把优先级降下来，让另一台（如果开了 preempt）接班。`, `${a} is still Active but its uplink is down, so PC traffic reaching it goes nowhere. That's what <b>track</b> is for: drop the priority when the uplink fails so the other router (with preempt) takes over.`); }
+  else { el.className = 'narr ok'; el.innerHTML = L(`<b>${a}</b> 是 Active，替虚拟 IP 192.168.10.254 和虚拟 MAC ${vmac()} 干活；${S.standby ? `<b>${S.standby}</b> 是 Standby，盯着 Hello。` : '现在没有 Standby，再坏一台就全断。'}`, `<b>${a}</b> is Active, serving virtual IP 192.168.10.254 and virtual MAC ${vmac()}; ${S.standby ? `<b>${S.standby}</b> is Standby, watching the Hellos.` : 'there is no Standby now: one more failure and everything is down.'}`); }
+}
+$('kill').onclick = () => { if (!S.R1.alive) return; S.R1.alive = false; log('R1 断电：不再发 Hello', 'R1 powers off: no more Hellos'); if (S.standby === 'R1') S.standby = null; elect(); renderAll(); };
+$('boot').onclick = () => { if (S.R1.alive) return; S.R1.alive = true; S.lastHello.R1 = S.t; log('R1 开机，开始发 Hello', 'R1 boots and starts sending Hellos'); elect(); renderAll(); };
+$('up').onclick = () => { S.R1.up = !S.R1.up; log(S.R1.up ? `R1 上联恢复 → 优先级回到 ${prio('R1')}` : `R1 上联断开 → track 把优先级减 ${$('trk').value}，变成 ${prio('R1')}`, S.R1.up ? `R1 uplink restored → priority back to ${prio('R1')}` : `R1 uplink down → track decrements by ${$('trk').value} to ${prio('R1')}`); renderAll(); };
+$('reset').onclick = reset;
+$('spd').onclick = () => { speed = speed === 2 ? 5 : speed === 5 ? 1 : 2; renderAll(); };
+['p1r', 'p2r', 'pre1', 'pre2', 'trk', 'ver'].forEach(id => $(id).onchange = () => renderAll());
+let last = performance.now();
+function loop(t){ const dt = Math.min(.1, (t - last) / 1000); last = t; if ($('p1').classList.contains('on') && S){ tick(dt * speed); renderAll(); } requestAnimationFrame(loop); }
+
+// ---------- ② ----------
+const CMP = [
+  ['', 'HSRP', 'VRRP', 'GLBP'],
+  [['标准', 'Standard'], ['Cisco 私有', 'Cisco proprietary'], ['开放标准（RFC 5798）', 'Open (RFC 5798)'], ['Cisco 私有', 'Cisco proprietary']],
+  [['角色', 'Roles'], 'Active / Standby', 'Master / Backup', 'AVG / AVF'],
+  [['组播地址', 'Multicast'], 'v1 224.0.0.2 · v2 224.0.0.102', '224.0.0.18', '224.0.0.102'],
+  [['虚拟 MAC', 'Virtual MAC'], 'v1 0000.0c07.acXX · v2 0000.0c9f.fXXX', '0000.5e00.01XX', '0007.b400.XXYY'],
+  [['默认抢占', 'Preempt default'], ['关', 'Off'], ['开', 'On'], ['关（AVG）', 'Off (AVG)']],
+  [['负载均衡', 'Load balancing'], ['不能（只能按 VLAN 分组）', 'No (only per VLAN / group)'], ['不能（同上）', 'No (same)'], ['能：多台同时转发', 'Yes: several forward at once']],
+];
+const SORT = [['0000.0c07.ac0a', 'HSRP'], ['0000.5e00.0105', 'VRRP'], ['0007.b400.0a01', 'GLBP'], [['开放标准', 'Open standard'], 'VRRP'], [['Active / Standby', 'Active / Standby'], 'HSRP'], [['Master / Backup', 'Master / Backup'], 'VRRP'], [['AVG 给不同主机回不同的 MAC', 'The AVG answers different hosts with different MACs'], 'GLBP'], ['224.0.0.18', 'VRRP'], ['UDP 1985 · 224.0.0.2', 'HSRP'], [['抢占默认就开着', 'Preempt is on by default'], 'VRRP'], [['一个组里几台路由器同时转发', 'Several routers in one group forward at once'], 'GLBP'], ['0000.0c9f.f00a', 'HSRP']];
+let q2, d2, s2 = { r:0, n:0 };
+function render2(){
+  $('cmp').innerHTML = CMP.map((r, i) => `<tr>${r.map((c, j) => i === 0 ? `<th>${c}</th>` : `<td style="${j ? '' : 'color:var(--muted)'}">${esc(TX(c))}</td>`).join('')}</tr>`).join('');
+  if (q2) $('q2').textContent = TX(q2[0]);
+  $('gb2').innerHTML = ['HSRP', 'VRRP', 'GLBP'].map(k => `<button class="b" data-k="${k}">${k}</button>`).join('');
+  $('gb2').querySelectorAll('button').forEach(b => b.onclick = () => { if (d2) return; d2 = true; const ok = b.dataset.k === q2[1]; s2.n++; if (ok) s2.r++; b.classList.add('opt', ok ? 'right' : 'wrong'); if (!ok) $('gb2').querySelector(`[data-k="${q2[1]}"]`).classList.add('opt', 'right'); $('fb2').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> ${q2[1]}</div>`; $('sc2').textContent = `${s2.r} / ${s2.n}`; });
+}
+function newQ2(){ q2 = pick(SORT); d2 = false; $('fb2').innerHTML = ''; render2(); }
+$('nx2').onclick = newQ2;
+
+Lab.quiz([
+  { q:['PC 的默认网关应该填什么？', 'What should PCs use as their default gateway?'], o:[['HSRP 虚拟 IP', 'The HSRP virtual IP'], ['Active 路由器的真实 IP', 'The Active router\'s real IP'], ['Standby 路由器的真实 IP', 'The Standby router\'s real IP'], ['224.0.0.2', '224.0.0.2']], a:0, w:['填虚拟 IP，不管谁是 Active 都不用改。', 'The virtual IP: nothing changes whichever router is Active.'] },
+  { q:['R1 priority 110、R2 100，都没配 preempt。R1 重启回来后谁是 Active？', 'R1 priority 110, R2 100, neither has preempt. After R1 reboots, who is Active?'], o:['R2', 'R1', ['两台都是', 'Both'], ['都不是', 'Neither']], a:0, w:['R1 重启期间 R2 接了班。R1 优先级更高，但没开 preempt 就不会抢回来。', 'R2 took over during the reboot. R1 has the higher priority but without preempt it won\'t take it back.'] },
+  { q:['HSRP 默认优先级是？', 'HSRP\'s default priority is?'], o:['100', '0', '110', '255'], a:0, w:['默认 100，范围 0–255。', 'Default 100, range 0–255.'] },
+  { q:['两台优先级都是 100。谁当 Active？', 'Both have priority 100. Who becomes Active?'], o:[['接口 IP 更大的那台', 'The one with the higher interface IP'], ['IP 更小的那台', 'The one with the lower IP'], ['先开机的那台', 'Whichever booted first'], ['MAC 更小的那台', 'The one with the lower MAC']], a:0, w:['平手比 IP，大的赢（这和 STP 比小相反，别混）。', 'A tie goes to the higher IP (unlike STP, where lower wins).'] },
+  { q:['HSRP v1 组 10 的虚拟 MAC 是？', 'The virtual MAC of HSRP v1 group 10 is?'], o:['0000.0c07.ac0a', '0000.0c9f.f00a', '0000.5e00.010a', '0007.b400.0a01'], a:0, w:['v1：0000.0c07.ac + 组号的十六进制（10 = 0a）。B 是 v2，C 是 VRRP，D 是 GLBP。', 'v1: 0000.0c07.ac + the group number in hex (10 = 0a). B is v2, C VRRP, D GLBP.'] },
+  { q:['HSRP 默认 Hello / Hold 时间？', 'HSRP\'s default hello / hold timers?'], o:['3 s / 10 s', '10 s / 40 s', '2 s / 6 s', '1 s / 3 s'], a:0, w:['10 / 40 是 OSPF 的广播网络默认值。', '10 / 40 are OSPF\'s broadcast defaults.'] },
+  { q:['R1 用 track 在上联断开时把优先级从 110 减到 90。R2 是 100 但<b>没开 preempt</b>。结果？', 'R1 tracks its uplink, dropping from 110 to 90. R2 is 100 but <b>has no preempt</b>. Result?'], o:[['R1 还是 Active，流量出不去', 'R1 stays Active and traffic is stuck'], ['R2 接班', 'R2 takes over'], ['两台都 Active', 'Both go Active'], ['HSRP 组被关闭', 'The HSRP group shuts down']], a:0, w:['优先级比别人低不会让 R1 自己让位，要 R2 开了 preempt 才会抢。', 'A lower priority doesn\'t make R1 step down; R2 must have preempt to take over.'] },
+  { q:['哪个 FHRP 是开放标准？', 'Which FHRP is an open standard?'], o:['VRRP', 'HSRP', 'GLBP', 'CDP'], a:0, w:['HSRP 和 GLBP 都是 Cisco 私有。', 'HSRP and GLBP are Cisco proprietary.'] },
+  { q:['哪个 FHRP 能让一个组里的多台路由器同时转发？', 'Which FHRP lets several routers in one group forward at once?'], o:['GLBP', 'HSRP', 'VRRP', ['都不能', 'None']], a:0, w:['GLBP 的 AVG 给不同主机回不同的虚拟 MAC，每台 AVF 分担一部分。', 'GLBP\'s AVG answers different hosts with different virtual MACs so each AVF carries a share.'] },
+  { q:['Active 坏了之后，PC 需要做什么才能继续上网？', 'After the Active fails, what must PCs do to keep working?'], o:[['什么都不用做', 'Nothing'], ['改默认网关', 'Change their gateway'], ['清空 ARP 表', 'Clear their ARP table'], ['重新 DHCP', 'Renew DHCP']], a:0, w:['虚拟 IP 和虚拟 MAC 都没变，新 Active 发免费 ARP 让交换机更新 MAC 表就行。', 'The virtual IP and MAC don\'t change; the new Active\'s gratuitous ARP updates the switches\' MAC tables.'] },
+]);
+Lab.onLang(() => { if (S) renderAll(); render2(); });
+reset(); newQ2();
+Lab.init({ title:['HSRP 网关备份 · CCNA 互动实验室', 'HSRP Gateway Redundancy · CCNA Interactive Lab'], onTab:() => S && renderAll() });
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

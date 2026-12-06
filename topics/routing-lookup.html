@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>路由查表 · Routing Table Lookup</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>
+  table.rt td{font-family:var(--mono);font-size:13.5px;white-space:nowrap}
+  table.rt td.bl{font-family:var(--mono);color:var(--muted)}
+  table.rt tr{cursor:default} table.rt.pick tr.r{cursor:pointer} table.rt.pick tr.r:hover td{background:#F0F0EE}
+  .src{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:8px}
+  .src label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);padding:8px 10px;cursor:pointer;font-size:14px}
+  .src label.on{border-color:var(--ink)}
+  .src b{font-family:var(--mono)}
+  .line{font:600 clamp(13px,1.9vw,17px)/2 var(--mono);display:flex;flex-wrap:wrap;gap:4px 0;margin:10px 0}
+  .line span{padding:2px 4px;cursor:pointer;border-bottom:3px solid transparent;white-space:pre}
+  .line span.on{border-bottom-color:var(--red);background:#FBEAE7}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="cli.html#static"><span class="zh">在命令行里练静态路由</span><span class="en">Practise static routes in the CLI</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">路由器查表只问两件事：谁最长，长度一样时谁最可信</span><span class="en">A router asks two questions: which match is longest, and on a tie in length, which source is most trusted</span></h1>
+  <p class="sub"><span class="zh">把路由表想成寄快递的分拣规则。"寄往 10.1.5.70"，规则里同时有"10.x.x.x 走 A 口"、"10.1.5.x 走 B 口"、"10.1.5.64–127 走 C 口"。分拣员选<b>写得最具体的那条</b>（最长前缀匹配）。只有两条规则写得一样具体时，才看规则是谁定的：直连最可信，静态其次，然后是各种路由协议（<b>管理距离 AD</b>，越小越可信）。</span><span class="en">Think of the routing table as a parcel sorter's rules. "To 10.1.5.70": the rules say "10.x.x.x via port A", "10.1.5.x via port B" and "10.1.5.64–127 via port C". The sorter picks <b>the most specific rule</b> (longest prefix match). Only when two rules are equally specific does it ask who wrote them: connected is most trusted, then static, then the routing protocols (<b>administrative distance, AD</b>: lower is more trusted).</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 最长前缀匹配</span><span class="en">① Longest prefix match</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 同一前缀谁进表（AD）</span><span class="en">② Same prefix: who gets in (AD)</span></button>
+    <button class="tab" data-p="p3"><span class="zh">③ 读懂一行 show ip route</span><span class="en">③ Reading one route line</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label><span class="zh">目的 IP</span><span class="en">Destination IP</span></label><input class="t" id="dst" value="10.1.5.70" spellcheck="false" autocomplete="off" style="width:190px"></div>
+      <div class="row" style="margin:0"><button class="b" id="rnd1">🎲 <span class="zh">随机目的地</span><span class="en">Random destination</span></button><button class="b" id="mode1"></button></div>
+    </div>
+    <div class="narr" id="narr1"></div>
+    <div class="card scroll"><table class="rt" id="rt1"></table></div>
+    <p class="note" id="foot1"></p>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="narr" id="narr2"></div>
+    <div class="card">
+      <h3><span class="zh">谁在通告 10.9.0.0/24？（勾上就是"这个来源知道这条路"）</span><span class="en">Who advertises 10.9.0.0/24? (tick = "this source knows a route")</span></h3>
+      <div class="src" id="src2"></div>
+      <div class="row"><label class="ck" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="down2"> <span class="zh">主链路断了（动态协议学到的路由都消失）</span><span class="en">Primary link down (routes learned by dynamic protocols vanish)</span></label></div>
+      <div class="row"><span class="zh">浮动静态的 AD：</span><span class="en">Floating static AD:</span> <input type="range" id="fad" min="1" max="255" value="130" style="width:220px"> <b id="fadv" class="mono"></b></div>
+    </div>
+    <div class="two">
+      <div class="card"><h3><span class="zh">结果：装进路由表的</span><span class="en">Result: what gets installed</span></h3><pre class="term" id="out2" style="min-height:90px"></pre><div id="why2"></div></div>
+      <div class="card"><h3><span class="zh">默认 AD（要背）</span><span class="en">Default AD (memorise)</span></h3><table id="ad2"></table></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p3">
+    <div class="narr" id="narr3"></div>
+    <div class="card"><div class="row" id="pick3"></div><div class="line" id="line3"></div><div class="why" id="exp3"></div></div>
+    <div class="two">
+      <div class="card"><h3><span class="zh">路由代码</span><span class="en">Route codes</span></h3><table id="codes3"></table></div>
+      <div class="card"><h3><span class="zh">"Gateway of last resort"</span><span class="en">"Gateway of last resort"</span></h3>
+        <p class="zh">表头那一行写的是默认路由（0.0.0.0/0）指向哪里。它前缀长度是 0，所以<b>永远是最后才用</b>：只有别的路由都匹配不上时才走它。没有默认路由时显示 <code>Gateway of last resort is not set</code>，这时查不到的包直接丢弃，并回 ICMP 不可达。</p>
+        <p class="en">The header line says where the default route (0.0.0.0/0) points. Its prefix length is 0, so it is <b>always used last</b>: only when nothing else matches. With no default route it reads <code>Gateway of last resort is not set</code>, and unmatched packets are dropped with an ICMP unreachable.</p>
+        <pre class="cfg">R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1
+R1# show ip route | include last resort
+Gateway of last resort is 203.0.113.1 to network 0.0.0.0</pre></div>
+    </div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <p class="zh"><b>先比长度，再比 AD，再比 metric</b>。AD 只在"前缀一模一样、来源不同"时出场；metric 只在"同一个协议给出多条同前缀路径"时出场。</p>
+      <p class="en"><b>Length first, then AD, then metric</b>. AD only matters for an identical prefix from different sources; metric only for several same-prefix paths from the same protocol.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3>
+      <p class="zh"><b>/24 的 OSPF 赢 /16 的静态</b>：长度优先，AD 再小也没用。</p><p class="zh"><b>浮动静态的 AD 要比主协议大</b>，比如 OSPF 110 就配 111 以上；配成 255 等于永远不进表。</p><p class="zh"><b>metric 不跨协议比较</b>：OSPF 的 cost 和 EIGRP 的 metric 是两种尺子。</p>
+      <p class="en"><b>An OSPF /24 beats a static /16</b>: length comes first, however low the AD.</p><p class="en"><b>A floating static needs a higher AD than the primary</b>, e.g. 111+ against OSPF's 110; 255 means it never installs.</p><p class="en"><b>Metrics aren't compared across protocols</b>: OSPF cost and EIGRP metric are different rulers.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3>
+      <ol class="zh"><li>① 里查 10.1.5.70、10.1.5.10、10.1.6.1、10.2.0.1、8.8.8.8，看每次是哪一行赢。</li><li>① 里切换"考考你"，点你认为会赢的那一行。</li><li>② 里只勾 OSPF 和 EIGRP，谁进表？再勾"主链路断了"。</li><li>② 里把浮动静态 AD 拖到 100，会发生什么？</li></ol>
+      <ol class="en"><li>In ①, look up 10.1.5.70, 10.1.5.10, 10.1.6.1, 10.2.0.1, 8.8.8.8 and see which line wins each time.</li><li>In ①, switch to "quiz me" and click the line you think wins.</li><li>In ②, tick only OSPF and EIGRP: who installs? Then tick "primary link down".</li><li>In ②, drag the floating static AD to 100: what happens?</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 3.1、3.2）</span><span class="en">📘 Teacher notes: CCNA exam points (objectives 3.1, 3.2)</span></summary>
+    <table>
+      <tr><th><span class="zh">考纲</span><span class="en">Objective</span></th><th><span class="zh">要记住的</span><span class="en">What to remember</span></th></tr>
+      <tr><td>3.1</td><td><span class="zh">读懂路由表的各部分：路由代码、前缀、掩码（前缀长度）、下一跳、管理距离、metric、Gateway of last resort。</span><span class="en">Interpret the routing table: protocol code, prefix, network mask (prefix length), next hop, administrative distance, metric, gateway of last resort.</span></td></tr>
+      <tr><td>3.2</td><td><span class="zh">路由器默认怎么转发：最长前缀匹配 → 管理距离 → 路由协议 metric。</span><span class="en">How a router makes a forwarding decision by default: longest prefix match → administrative distance → routing protocol metric.</span></td></tr>
+      <tr><td>AD</td><td><span class="zh">直连 0、静态 1、EIGRP 汇总 5、eBGP 20、EIGRP 90、OSPF 110、IS-IS 115、RIP 120、EIGRP 外部 170、iBGP 200、不可信 255（永不进表）。</span><span class="en">Connected 0, static 1, EIGRP summary 5, eBGP 20, EIGRP 90, OSPF 110, IS-IS 115, RIP 120, external EIGRP 170, iBGP 200, unknown 255 (never installed).</span></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">这里的路由表是手工编的示例；真实 IOS 会把同一主类网络的子网缩进显示在"is variably subnetted"标题下面，这里平铺显示。</span><span class="en">The table is a hand-made example; real IOS groups subnets under an "is variably subnetted" heading per classful network, flattened here.</span></td></tr>
+    </table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick } = Lab;
+const ip2n = s => { const p = String(s).trim().split('.'); if (p.length !== 4 || p.some(x => !/^\d{1,3}$/.test(x) || +x > 255)) return null; return p.reduce((a, x) => a * 256 + +x, 0); };
+const n2ip = n => [24, 16, 8, 0].map(s => Math.floor(n / 2 ** s) % 256).join('.');
+const maskN = len => len === 0 ? 0 : (2 ** 32 - 2 ** (32 - len));
+const inNet = (ip, net, len) => len === 0 || Math.floor(ip / 2 ** (32 - len)) === Math.floor(net / 2 ** (32 - len));
+const bin = n => n.toString(2).padStart(32, '0');
+
+// ---------- ① ----------
+const RT = [
+  ['S*', '0.0.0.0', 0, '[1/0]', 'via 203.0.113.1'],
+  ['O', '10.0.0.0', 8, '[110/50]', 'via 10.0.12.2, Gi0/1'],
+  ['D', '10.1.0.0', 16, '[90/30720]', 'via 10.0.13.3, Gi0/2'],
+  ['O', '10.1.4.0', 22, '[110/20]', 'via 10.0.12.2, Gi0/1'],
+  ['S', '10.1.5.0', 24, '[1/0]', 'via 10.0.13.3'],
+  ['R', '10.1.5.64', 26, '[120/2]', 'via 10.0.12.2, Gi0/1'],
+  ['C', '10.0.12.0', 30, '', 'is directly connected, Gi0/1'],
+  ['L', '10.0.12.1', 32, '', 'is directly connected, Gi0/1'],
+  ['C', '10.0.13.0', 30, '', 'is directly connected, Gi0/2'],
+  ['L', '10.0.13.1', 32, '', 'is directly connected, Gi0/2'],
+  ['C', '192.168.1.0', 24, '', 'is directly connected, Gi0/0'],
+  ['L', '192.168.1.1', 32, '', 'is directly connected, Gi0/0'],
+].map(r => ({ code:r[0], net:ip2n(r[1]), len:r[2], adm:r[3], via:r[4], txt:r[1] + '/' + r[2] }));
+const DSTS = ['10.1.5.70', '10.1.5.10', '10.1.6.1', '10.1.7.200', '10.2.0.1', '10.200.1.1', '8.8.8.8', '192.168.1.50', '192.168.1.1', '10.0.12.2', '10.1.4.9', '10.1.5.127', '10.1.5.128', '172.16.0.1'];
+let quiz1 = false, picked = null, qs1 = { r:0, n:0 };
+function render1(){
+  const ip = ip2n($('dst').value);
+  $('mode1').textContent = quiz1 ? L('退出考考你', 'Stop quizzing') : L('考考你：点会赢的那一行', 'Quiz me: click the winning line');
+  $('mode1').classList.toggle('sel', quiz1);
+  const head = `<tr><th></th><th>${L('前缀', 'Prefix')}</th><th>[AD/metric]</th><th>${L('下一跳 / 出口', 'Next hop / exit')}</th><th>${L('匹配？', 'Match?')}</th><th>${L('前 N 位', 'First N bits')}</th></tr>`;
+  if (ip == null){ $('narr1').className = 'narr warn'; $('narr1').textContent = L('输入一个合法的 IPv4 地址。', 'Enter a valid IPv4 address.'); $('rt1').innerHTML = head; return; }
+  const m = RT.map(r => inNet(ip, r.net, r.len)); let win = -1; m.forEach((x, i) => { if (x && (win < 0 || RT[i].len > RT[win].len)) win = i; });
+  const reveal = !quiz1 || picked != null;
+  $('rt1').className = 'rt' + (quiz1 && picked == null ? ' pick' : '');
+  $('rt1').innerHTML = head + RT.map((r, i) => {
+    const cls = reveal ? (i === win ? 'win' : m[i] ? 'hit' : 'lose') : '';
+    const b = bin(r.net), d = bin(ip);
+    const bits = r.len ? `<span class="bits"><span class="${m[i] ? 'n' : 'h'}">${d.slice(0, r.len).replace(/(.{8})(?=.)/g, '$1.')}</span></span>` : '—';
+    return `<tr class="r ${cls}" data-i="${i}"><td>${r.code}</td><td>${r.txt}</td><td>${r.adm}</td><td>${esc(r.via)}</td><td>${reveal ? (m[i] ? '✓ /' + r.len : '✕') : '?'}</td><td class="bl">${reveal ? bits : ''}</td></tr>`;
+  }).join('');
+  if (quiz1 && picked == null){
+    $('narr1').className = 'narr amber'; $('narr1').innerHTML = L(`去往 <b>${n2ip(ip)}</b> 的包会用哪一行？点它。`, `Which line will a packet to <b>${n2ip(ip)}</b> use? Click it.`);
+    $('rt1').querySelectorAll('tr.r').forEach(tr => tr.onclick = () => { picked = +tr.dataset.i; qs1.n++; if (picked === win) qs1.r++; render1(); });
+  } else {
+    const hits = m.filter(Boolean).length, W = RT[win];
+    const res = quiz1 ? (picked === win ? `<span class="ok">✓</span> ` : `<span class="no">✕</span> ${L('你选了', 'You picked')} ${RT[picked].txt}. `) : '';
+    $('narr1').className = 'narr ' + (quiz1 ? (picked === win ? 'ok' : 'warn') : 'info');
+    $('narr1').innerHTML = res + L(`${n2ip(ip)} 匹配了 <b>${hits}</b> 行，最长的是 <b>${W.txt}</b>（前 ${W.len} 位一致），所以走 ${esc(W.via)}。${W.len === 0 ? ' 别的都不匹配，只能走默认路由。' : ''}${hits > 1 ? ' 注意：AD 根本没参与比较，因为这些匹配行的前缀长度都不同。' : ''}`, `${n2ip(ip)} matches <b>${hits}</b> lines; the longest is <b>${W.txt}</b> (first ${W.len} bits agree), so it goes ${esc(W.via)}.${W.len === 0 ? ' Nothing else matches, so the default route is used.' : ''}${hits > 1 ? ' Note: AD never entered the comparison, since the matching lines all have different lengths.' : ''}`) + (quiz1 ? ` <button class="b" id="nx1">${L('下一题', 'Next')}</button> <span class="score">${qs1.r} / ${qs1.n}</span>` : '');
+    if (quiz1) $('nx1').onclick = newQ1;
+  }
+  $('foot1').textContent = L('"前 N 位"一栏是目的地址的前 N 位：黑色 = 和这条路由一致，红色 = 不一致。', '"First N bits" shows the destination\'s first N bits: black = agrees with the route, red = differs.');
+}
+function newQ1(){ picked = null; $('dst').value = pick(DSTS); render1(); }
+$('dst').oninput = () => { picked = null; render1(); };
+$('rnd1').onclick = () => { if (quiz1) newQ1(); else { $('dst').value = pick(DSTS); render1(); } };
+$('mode1').onclick = () => { quiz1 = !quiz1; picked = null; if (quiz1) newQ1(); else render1(); };
+
+// ---------- ② ----------
+const SRC = [
+  { k:'st', code:'S', n:['静态路由', 'Static route'], ad:1, met:0, via:'via 10.0.14.4', dyn:false, on:false },
+  { k:'eb', code:'B', n:['eBGP', 'eBGP'], ad:20, met:0, via:'via 198.51.100.1', dyn:true, on:false },
+  { k:'ei', code:'D', n:['EIGRP', 'EIGRP'], ad:90, met:28160, via:'via 10.0.13.3, Gi0/2', dyn:true, on:true },
+  { k:'os', code:'O', n:['OSPF', 'OSPF'], ad:110, met:20, via:'via 10.0.12.2, Gi0/1', dyn:true, on:true },
+  { k:'os2', code:'O', n:['OSPF 第二条等价路径', 'OSPF second equal-cost path'], ad:110, met:20, via:'via 10.0.15.5, Gi0/3', dyn:true, on:false },
+  { k:'rip', code:'R', n:['RIP', 'RIP'], ad:120, met:2, via:'via 10.0.12.2, Gi0/1', dyn:true, on:false },
+  { k:'ib', code:'B', n:['iBGP', 'iBGP'], ad:200, met:0, via:'via 10.255.0.9', dyn:true, on:false },
+  { k:'fl', code:'S', n:['浮动静态（备份 4G）', 'Floating static (4G backup)'], ad:130, met:0, via:'via 100.64.0.1', dyn:false, on:true, float:true },
+];
+function render2(){
+  const down = $('down2').checked, fad = +$('fad').value; $('fadv').textContent = 'AD ' + fad;
+  SRC.find(s => s.float).ad = fad;
+  $('narr2').className = 'narr'; $('narr2').innerHTML = L('这里所有来源说的都是<b>同一个前缀 10.9.0.0/24</b>，长度一样，所以轮到 AD 出场：最小的进表。只有同一个协议给出多条同 AD 的路径时，才比 metric；metric 也一样就一起装进去做等价负载均衡。', 'Every source here describes <b>the same prefix 10.9.0.0/24</b>, equal length, so AD decides: the lowest installs. Only when one protocol offers several paths with the same AD is metric compared; equal metrics are all installed for load balancing.');
+  $('src2').innerHTML = SRC.map((s, i) => `<label class="${s.on ? 'on' : ''}"><input type="checkbox" data-i="${i}" ${s.on ? 'checked' : ''}> ${esc(TX(s.n))} <b>AD ${s.ad}</b></label>`).join('');
+  $('src2').querySelectorAll('input').forEach(c => c.onchange = () => { SRC[+c.dataset.i].on = c.checked; render2(); });
+  const cand = SRC.filter(s => s.on && !(down && s.dyn) && s.ad < 255);
+  let out = [], why = '';
+  if (!cand.length){ out = [L('% 10.9.0.0/24 没有路由（会走默认路由，没有的话就丢弃）', '% No route to 10.9.0.0/24 (default route if any, else dropped)')]; why = L(SRC.some(s => s.on && s.float && s.ad >= 255) ? 'AD 255 表示"不可信"，永远不会进表。' : '没有任何来源提供这条路由。', SRC.some(s => s.on && s.float && s.ad >= 255) ? 'AD 255 means "untrusted": it never installs.' : 'No source offers this route.'); }
+  else {
+    const best = Math.min(...cand.map(s => s.ad)), tied = cand.filter(s => s.ad === best);
+    const bm = Math.min(...tied.map(s => s.met)), inst = tied.filter(s => s.met === bm);
+    out = [`${inst[0].code}    10.9.0.0/24 [${best}/${bm}] ${inst[0].via}`, ...inst.slice(1).map(s => `                    [${best}/${bm}] ${s.via}`)];
+    const losers = cand.filter(s => !inst.includes(s));
+    why = L(`<b>${esc(TX(inst[0].n))}</b> 的 AD ${best} 最小，所以进表。`, `<b>${esc(TX(inst[0].n))}</b> has the lowest AD, ${best}, so it installs.`)
+      + (inst.length > 1 ? L(' 两条 OSPF 路径 cost 一样，都装进去，等价负载均衡（ECMP）。', ' Two OSPF paths with equal cost both install: equal-cost load balancing (ECMP).') : '')
+      + (losers.length ? L(` 落选：${losers.map(s => esc(TX(s.n)) + '（AD ' + s.ad + '）').join('、')}。它们<b>还在各自协议的数据库里</b>，只是没进路由表；主路由消失后会自动补上。`, ` Not installed: ${losers.map(s => esc(TX(s.n)) + ' (AD ' + s.ad + ')').join(', ')}. They <b>remain in their protocols' databases</b>, just not the routing table, and step in if the winner disappears.`) : '');
+    const fl = SRC.find(s => s.float);
+    if (fl.on && fl.ad < 255 && fl.ad <= Math.min(...cand.filter(s => s.dyn).map(s => s.ad), 999) && cand.some(s => s.dyn)) why += L(` ⚠ 浮动静态的 AD（${fl.ad}）不比动态协议大，它<b>平时就抢走了主路由</b>，备份变成了主用。`, ` ⚠ The floating static's AD (${fl.ad}) isn't higher than the dynamic protocol's, so it <b>takes over even when the primary is fine</b>: the backup became the primary.`);
+    if (down && fl.on && inst.includes(fl)) why += L(' 主链路断了，动态路由消失，浮动静态这才顶上：这就是它的用途。', ' With the primary down and dynamic routes gone, the floating static steps in: that is its purpose.');
+  }
+  $('out2').textContent = out.join('\n');
+  $('why2').innerHTML = `<div class="why">${why}</div>`;
+  $('ad2').innerHTML = [[L('直连', 'Connected'), 0], [L('静态', 'Static'), 1], ['eBGP', 20], [L('EIGRP（内部）', 'EIGRP (internal)'), 90], ['OSPF', 110], ['IS-IS', 115], ['RIP', 120], [L('EIGRP（外部）', 'EIGRP (external)'), 170], ['iBGP', 200], [L('不可信', 'Unknown / untrusted'), 255]].map(r => `<tr><td>${esc(r[0])}</td><td class="mono">${r[1]}</td></tr>`).join('');
+}
+$('down2').onchange = render2; $('fad').oninput = render2;
+
+// ---------- ③ ----------
+const LINES = [
+  { t:['O', '    ', '10.2.0.0', '/16', ' ', '[110/20]', ' via ', '10.0.12.2', ', ', '00:05:12', ', ', 'GigabitEthernet0/1'] },
+  { t:['D', '    ', '172.16.8.0', '/22', ' ', '[90/30720]', ' via ', '10.0.13.3', ', ', '01:22:40', ', ', 'GigabitEthernet0/2'] },
+  { t:['S*', '   ', '0.0.0.0', '/0', ' ', '[1/0]', ' via ', '203.0.113.1', '', '', '', ''] },
+];
+const EXPL = [
+  ['路由代码：这条路是怎么来的。O = OSPF，D = EIGRP，S = 静态，* = 候选默认路由。', 'Route code: how the route was learned. O = OSPF, D = EIGRP, S = static, * = candidate default.'],
+  null,
+  ['网络前缀：目的网络的地址。', 'Network prefix: the destination network address.'],
+  ['前缀长度（掩码）：前多少位要一致。/16 = 255.255.0.0。最长前缀匹配比的就是它。', 'Prefix length (mask): how many leading bits must match. /16 = 255.255.0.0. Longest prefix match compares this.'],
+  null,
+  ['[管理距离 / metric]。第一个数是 AD（来源可信度），第二个是这个协议算出的距离（OSPF 是 cost，EIGRP 是复合 metric，静态是 0）。', '[administrative distance / metric]. The first number is AD (trust in the source), the second the protocol\'s own distance (cost for OSPF, composite metric for EIGRP, 0 for static).'],
+  null,
+  ['下一跳：把包交给哪台路由器的哪个地址。', 'Next hop: the neighbour address the packet is handed to.'],
+  null,
+  ['这条路由学到多久了（时:分:秒）。静态路由没有这一项。', 'How long ago the route was learned (h:m:s). Static routes have none.'],
+  null,
+  ['出接口：包从哪个口发出去。', 'Exit interface: the port the packet leaves by.'],
+];
+let li = 0, ti = 5;
+function render3(){
+  $('narr3').className = 'narr'; $('narr3').innerHTML = L('点下面这行的每一段，看它是什么意思。', 'Click each part of the line to see what it means.');
+  $('pick3').innerHTML = LINES.map((_, i) => `<button class="b ${i === li ? 'sel' : ''}" data-i="${i}">${L('例子', 'Example')} ${i + 1}</button>`).join('');
+  $('pick3').querySelectorAll('button').forEach(b => b.onclick = () => { li = +b.dataset.i; ti = 5; render3(); });
+  const t = LINES[li].t;
+  $('line3').innerHTML = t.map((s, i) => s && EXPL[i] ? `<span class="${i === ti ? 'on' : ''}" data-i="${i}">${esc(s)}</span>` : (s ? `<span style="cursor:default">${esc(s)}</span>` : '')).join('');
+  $('line3').querySelectorAll('span[data-i]').forEach(s => s.onclick = () => { ti = +s.dataset.i; render3(); });
+  $('exp3').innerHTML = EXPL[ti] ? `<b>${esc(t[ti])}</b> — ${TX(EXPL[ti])}` : '';
+  $('codes3').innerHTML = [['C', L('直连网段', 'Connected network')], ['L', L('本接口自己的地址 /32', 'The interface\'s own address /32')], ['S', L('静态', 'Static')], ['S*', L('静态默认路由', 'Static default')], ['O', 'OSPF'], ['O IA', L('OSPF 区域间', 'OSPF inter-area')], ['D', 'EIGRP'], ['D EX', L('EIGRP 外部', 'EIGRP external')], ['R', 'RIP'], ['B', 'BGP']].map(r => `<tr><td class="mono">${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('');
+}
+
+Lab.quiz([
+  { q:['表里有 10.0.0.0/8 [110/2]、10.1.0.0/16 [90/3000]、10.1.1.0/24 [120/1]。去往 10.1.1.5 走哪条？', 'The table has 10.0.0.0/8 [110/2], 10.1.0.0/16 [90/3000], 10.1.1.0/24 [120/1]. Which route does 10.1.1.5 use?'], o:['10.1.1.0/24 (RIP)', '10.1.0.0/16 (EIGRP)', '10.0.0.0/8 (OSPF)', ['负载均衡三条', 'All three, load-balanced']], a:0, w:['三条都匹配，最长的 /24 赢。RIP 的 AD 120 最大也没关系：长度先比。', 'All three match and the longest, /24, wins. RIP\'s high AD of 120 doesn\'t matter: length comes first.'] },
+  { q:['OSPF 和 EIGRP 都学到 192.168.5.0/24。哪个进表？', 'OSPF and EIGRP both learn 192.168.5.0/24. Which installs?'], o:['EIGRP', 'OSPF', ['两个都进', 'Both'], ['metric 小的那个', 'Whichever has the lower metric']], a:0, w:['前缀相同 → 比 AD：EIGRP 90 < OSPF 110。不同协议的 metric 不能比。', 'Same prefix → compare AD: EIGRP 90 < OSPF 110. Metrics from different protocols aren\'t comparable.'] },
+  { q:['主路由是 OSPF。想配一条备份静态路由，平时不生效。AD 该设多少？', 'The primary route is OSPF. A backup static should stay unused normally. What AD?'], o:['115', '100', '1', '255'], a:0, w:['要比 110 大才会被 OSPF 压住；255 = 永远不进表，备份也就没用了。', 'It must exceed 110 to stay behind OSPF; 255 means never installed, which defeats the backup.'] },
+  { q:['<code>O 10.2.0.0/16 [110/20] via 10.0.12.2</code> 里 20 是什么？', 'In <code>O 10.2.0.0/16 [110/20] via 10.0.12.2</code>, what is 20?'], o:[['OSPF cost（metric）', 'The OSPF cost (metric)'], ['管理距离', 'Administrative distance'], ['跳数', 'Hop count'], ['路由存在的秒数', 'Seconds since learned']], a:0, w:['[AD/metric]：110 是 AD，20 是 cost。', '[AD/metric]: 110 is the AD, 20 the cost.'] },
+  { q:['去往 10.0.12.1 的包（这是 R1 自己 Gi0/1 的地址），用哪条路由？', 'A packet to 10.0.12.1 (R1\'s own Gi0/1 address) uses which route?'], o:['L 10.0.12.1/32', 'C 10.0.12.0/30', 'S* 0.0.0.0/0', 'O 10.0.0.0/8'], a:0, w:['/32 的本地路由最长，所以包交给路由器自己处理（比如 ping 它、SSH 它）。', 'The /32 local route is longest, so the router handles the packet itself (a ping or SSH to it).'] },
+  { q:['两条 OSPF 路径去往同一前缀，cost 都是 30。路由器怎么做？', 'Two OSPF paths to the same prefix both cost 30. What does the router do?'], o:[['两条都装进表，等价负载均衡', 'Install both and load-balance'], ['只用先学到的那条', 'Use only the first learned'], ['都不用', 'Use neither'], ['比较路由器 ID', 'Compare router IDs']], a:0, w:['OSPF 默认最多 4 条等价路径（maximum-paths 可调）。', 'OSPF installs up to 4 equal-cost paths by default (maximum-paths adjusts it).'] },
+  { q:['静态 10.5.0.0/16 和 OSPF 10.5.5.0/24 都在表里。去往 10.5.5.9？', 'Static 10.5.0.0/16 and OSPF 10.5.5.0/24 are both in the table. Traffic to 10.5.5.9?'], o:['OSPF /24', 'Static /16', ['看谁 AD 小', 'Whichever has lower AD'], ['丢弃', 'Dropped']], a:0, w:['两条前缀不同，都能进表，互不冲突。查表时 /24 更长，所以走 OSPF。', 'Different prefixes both install without conflict. The /24 is longer, so OSPF is used.'] },
+  { q:['<code>Gateway of last resort is not set</code>，又没有路由匹配 8.8.8.8。结果？', '<code>Gateway of last resort is not set</code> and nothing matches 8.8.8.8. Result?'], o:[['丢弃，并回 ICMP 不可达', 'Dropped with an ICMP unreachable'], ['从所有口泛洪', 'Flooded out all ports'], ['交给 OSPF 去查', 'Handed to OSPF to resolve'], ['走 AD 最小的路由', 'Sent via the lowest-AD route']], a:0, w:['路由器不像交换机那样泛洪，查不到就丢。', 'Routers don\'t flood like switches: no match, no forwarding.'] },
+  { q:['eBGP 和 iBGP 的默认 AD 分别是？', 'The default ADs of eBGP and iBGP are?'], o:['20 / 200', '200 / 20', '20 / 20', '110 / 120'], a:0, w:['外部更可信（20），内部 200。', 'External is more trusted (20), internal 200.'] },
+  { q:['静态路由默认的 metric 是多少？', 'What metric does a static route show by default?'], o:['0', '1', '110', ['跳数', 'The hop count']], a:0, w:['<code>[1/0]</code>：AD 1，metric 0。', '<code>[1/0]</code>: AD 1, metric 0.'] },
+]);
+Lab.onLang(() => { render1(); render2(); render3(); });
+Lab.init({ title:['路由查表 · CCNA 互动实验室', 'Routing Table Lookup · CCNA Interactive Lab'] });
+})();
+</script>
+</body>
+</html>

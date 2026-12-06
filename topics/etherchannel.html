@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EtherChannel · 链路聚合</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>
+  table.mx td,table.mx th{text-align:center;font-size:13.5px;padding:6px 4px}
+  table.mx td.y{background:#E3F4EA;color:var(--good);font-weight:700} table.mx td.n{color:#B5B5B5} table.mx td.w{background:#FBE4E1;color:var(--bad);font-weight:700}
+  table.mx td.cur{outline:3px solid var(--ink);outline-offset:-3px}
+  .bars div{display:grid;grid-template-columns:70px minmax(0,1fr) 50px;gap:8px;align-items:center;margin:4px 0;font:600 13px var(--mono)}
+  .bars i{display:block;height:16px;background:var(--ink);transition:width .3s}
+  table.fl td{font-family:var(--mono);font-size:13px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="stp.html"><span class="zh">STP 实验室</span><span class="en">STP lab</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">EtherChannel 把四根线捆成一根，STP 就不用堵掉三根了</span><span class="en">EtherChannel bundles four cables into one, so STP no longer blocks three of them</span></h1>
+  <p class="sub"><span class="zh">两台交换机之间拉四根线想要 4 倍带宽？STP 会说"有环！"然后堵掉三根，只剩一根干活。EtherChannel 把这几根线捆成一个<b>逻辑接口 Port-channel</b>，STP 只看到一根线，四根同时用；断了一根，剩下的照样跑。捆之前两边要先<b>谈好</b>（LACP 或 PAgP，或者干脆不谈：on），而且每根线的配置<b>必须一模一样</b>。</span><span class="en">Four cables between two switches for 4× bandwidth? STP says "loop!" and blocks three. EtherChannel bundles them into one <b>logical Port-channel interface</b>: STP sees a single link and all four carry traffic; lose one and the rest keep going. The two sides must first <b>agree</b> (LACP or PAgP, or skip it: on), and every member link <b>must be configured identically</b>.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 两边谈不谈得拢</span><span class="en">① Will the two sides agree?</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 流量怎么分到各根线</span><span class="en">② How traffic is spread</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label>SW1 channel-group 1 mode</label><select id="m1"></select></div>
+      <div class="ctl"><label>SW2 channel-group 1 mode</label><select id="m2"></select></div>
+      <div class="ctl"><label><span class="zh">故意弄错一根线（SW2 那边）</span><span class="en">Misconfigure one link (on SW2)</span></label><select id="bad"></select></div>
+    </div>
+    <div class="narr" id="narr1"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv" class="wide"></canvas></div>
+    <div class="two">
+      <div class="card"><h3>show etherchannel summary</h3><pre class="term" id="term"></pre></div>
+      <div class="card"><h3><span class="zh">谈判表（行 = SW1，列 = SW2）</span><span class="en">Negotiation table (row = SW1, column = SW2)</span></h3><div class="scroll"><table class="mx" id="mx"></table></div>
+        <p class="note zh">✓ 能成；✕ 不成（端口各自独立，STP 再堵掉多余的）；⚠ 一边 on 一边在谈：on 那边以为捆好了，另一边没有，可能形成环路或被 err-disable。</p>
+        <p class="note en">✓ forms; ✕ doesn't (ports stay separate and STP blocks extras); ⚠ one side on, the other negotiating: the on side thinks it\'s bundled, the other doesn\'t, risking a loop or err-disable.</p></div>
+    </div>
+    <div class="card blk"><h3><span class="zh">配置</span><span class="en">Configuration</span></h3><pre class="cfg" id="cfg"></pre></div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="card controls">
+      <div class="ctl"><label>port-channel load-balance</label><select id="lb"></select></div>
+      <div class="ctl"><label><span class="zh">场景</span><span class="en">Scenario</span></label><select id="scn"></select></div>
+    </div>
+    <div class="narr" id="narr2"></div>
+    <div class="two">
+      <div class="card"><h3><span class="zh">每根线的负载</span><span class="en">Load per member link</span></h3><div class="bars" id="bars"></div></div>
+      <div class="card scroll"><h3><span class="zh">每个流走哪根</span><span class="en">Which link each flow takes</span></h3><table class="fl" id="fl"></table></div>
+    </div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <p class="zh"><b>LACP</b>（标准）= active / passive；<b>PAgP</b>（Cisco）= desirable / auto；<b>on</b> 不谈判。至少一边要主动（active / desirable），两边被动就成不了。</p>
+      <p class="en"><b>LACP</b> (standard) = active / passive; <b>PAgP</b> (Cisco) = desirable / auto; <b>on</b> doesn\'t negotiate. At least one side must be active (active / desirable); two passive sides never form.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3>
+      <p class="zh"><b>passive + passive、auto + auto 不成</b>。</p><p class="zh"><b>LACP 和 PAgP 不能混</b>，on 也不能和谈判模式配。</p><p class="zh"><b>一个流只走一根线</b>：单个大文件下载的速度上限还是一根线的速度。</p>
+      <p class="en"><b>passive + passive and auto + auto never form</b>.</p><p class="en"><b>LACP and PAgP don\'t mix</b>, and on doesn\'t pair with a negotiating mode.</p><p class="en"><b>One flow uses one link</b>: a single big download is still capped at one link\'s speed.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3>
+      <ol class="zh"><li>把两边都设成 passive，看 summary 的标志。</li><li>SW1 active、SW2 desirable，为什么不成？</li><li>保持 active / active，把一根线的速度改错。</li><li>② 里选"全都访问一台服务器"，再把算法从 dst-ip 换成 src-dst-ip。</li></ol>
+      <ol class="en"><li>Set both sides to passive and read the summary flags.</li><li>SW1 active, SW2 desirable: why doesn\'t it form?</li><li>Keep active / active and give one link a wrong speed.</li><li>In ②, choose "everyone hits one server", then switch from dst-ip to src-dst-ip.</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 2.4）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 2.4)</span></summary>
+    <table>
+      <tr><th><span class="zh">考纲</span><span class="en">Objective</span></th><th><span class="zh">要记住的</span><span class="en">What to remember</span></th></tr>
+      <tr><td>2.4</td><td><span class="zh">配置和验证（二层 / 三层）EtherChannel（LACP）。LACP = IEEE 802.3ad / 802.1AX，最多 16 根线、8 根同时转发，其余热备（H）。PAgP 是 Cisco 私有，最多 8 根。</span><span class="en">Configure and verify (Layer 2 / Layer 3) EtherChannel (LACP). LACP = IEEE 802.3ad / 802.1AX, up to 16 links with 8 active and the rest hot-standby (H). PAgP is Cisco proprietary, up to 8.</span></td></tr>
+      <tr><td><span class="zh">一致性</span><span class="en">Consistency</span></td><td><span class="zh">成员口的速度、双工、access / trunk 模式、access VLAN、allowed VLAN、native VLAN 必须一致，否则不一致的口被挂起（s）或独立（I）。配置要改在 interface port-channel 上，会同步到成员口。</span><span class="en">Members must match in speed, duplex, access / trunk mode, access VLAN, allowed VLANs and native VLAN, or the odd port is suspended (s) or stand-alone (I). Configure on interface port-channel; it propagates to members.</span></td></tr>
+      <tr><td><span class="zh">三层</span><span class="en">Layer 3</span></td><td><span class="zh">三层 EtherChannel：成员口先 <code>no switchport</code>，IP 配在 interface port-channel 上，summary 显示 Po1(RU)。</span><span class="en">Layer 3 EtherChannel: <code>no switchport</code> on members first, the IP goes on interface port-channel, and the summary shows Po1(RU).</span></td></tr>
+      <tr><td><span class="zh">验证</span><span class="en">Verify</span></td><td><code>show etherchannel summary</code>, <code>show etherchannel port-channel</code>, <code>show interfaces port-channel 1</code>, <code>show lacp neighbor</code>, <code>show etherchannel load-balance</code></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">② 里的哈希用"地址最后几位做异或"示意，真实交换机的哈希算法按平台而定，但"同一个流永远走同一根线"这个结论不变。</span><span class="en">The hash in ② XORs the low address bits for illustration; real platforms vary, but "a given flow always uses the same link" holds.</span></td></tr>
+    </table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, draw } = Lab;
+const MODES = ['on', 'active', 'passive', 'desirable', 'auto'];
+const proto = m => m === 'on' ? 'on' : m === 'active' || m === 'passive' ? 'LACP' : 'PAgP';
+function pair(a, b){
+  if (a === 'on' && b === 'on') return 'y';
+  if (a === 'on' || b === 'on') return 'w';
+  if (proto(a) !== proto(b)) return 'n';
+  const act = x => x === 'active' || x === 'desirable';
+  return act(a) || act(b) ? 'y' : 'n';
+}
+const BAD = [
+  ['none', ['都一致', 'All consistent'], null],
+  ['speed', ['Gi0/3 速度设成 100', 'Gi0/3 speed set to 100'], 3],
+  ['mode', ['Gi0/4 是 access，不是 trunk', 'Gi0/4 is access, not trunk'], 4],
+  ['allowed', ['Gi0/2 的 allowed VLAN 少了 20', 'Gi0/2 allowed VLANs lack 20'], 2],
+];
+$('m1').innerHTML = $('m2').innerHTML = MODES.map(m => `<option>${m}</option>`).join('');
+$('m1').value = 'active'; $('m2').value = 'passive';
+function render1(){
+  const a = $('m1').value, b = $('m2').value, r = pair(a, b), bad = BAD.find(x => x[0] === $('bad').value) || BAD[0];
+  $('bad').innerHTML = BAD.map(x => `<option value="${x[0]}" ${x === bad ? 'selected' : ''}>${esc(TX(x[1]))}</option>`).join('');
+  const formed = r === 'y', bp = bad[2];
+  const port = i => formed ? (i === bp ? 's' : 'P') : r === 'w' ? 'I' : (proto(a) === 'on' || proto(b) === 'on' ? 'D' : 'I');
+  // narration
+  const el = $('narr1');
+  if (r === 'y'){ el.className = 'narr ok'; el.innerHTML = (proto(a) === 'on' ? L('两边都是 on：不发任何协商包，直接捆。能用，但两边配错了也不会报警。', 'Both on: no negotiation packets, just bundle. Works, but mistakes go unannounced.') : L(`${proto(a)} 谈成了：${a} + ${b}，至少一边主动发起。`, `${proto(a)} agreed: ${a} + ${b}, with at least one side initiating.`)) + (bp ? L(` 但 Gi0/${bp} 配置和别的不一样，被<b>挂起（s）</b>，Po1 只剩 3 根在跑。`, ` But Gi0/${bp} differs from the others and is <b>suspended (s)</b>; Po1 runs on the other 3.`) : L(' 4 根都在 Po1 里（P），STP 只看到一根逻辑链路。', ' All 4 are in Po1 (P); STP sees one logical link.')); }
+  else if (r === 'w'){ el.className = 'narr warn'; el.innerHTML = L('一边 on、一边在谈判：on 那边<b>以为已经捆好了</b>，往 Po1 发流量；对面收不到协商包，端口各自独立。两边看到的拓扑不一样，可能出环路。Cisco 的 EtherChannel misconfig guard 会把 on 那边 err-disable。', 'One side on, the other negotiating: the on side <b>believes it\'s bundled</b> and sends over Po1; the other gets no negotiation and keeps ports separate. The two disagree about the topology, risking a loop; Cisco\'s EtherChannel misconfig guard err-disables the on side.'); }
+  else { el.className = 'narr warn'; el.innerHTML = proto(a) !== proto(b) ? L(`${a} 说 ${proto(a)}，${b} 说 ${proto(b)}：两种协议互相听不懂，捆不起来。`, `${a} speaks ${proto(a)}, ${b} speaks ${proto(b)}: they can\'t understand each other, so no bundle.`) : L(`${a} + ${b}：两边都在<b>等对方先开口</b>，谁也不发起，捆不起来。四根线各自独立，STP 会堵掉其中三根。`, `${a} + ${b}: both sides <b>wait for the other to start</b>, nobody initiates, no bundle. The four links stay separate and STP blocks three.`); }
+  // matrix
+  $('mx').innerHTML = `<tr><th></th>${MODES.map(m => `<th>${m}</th>`).join('')}</tr>` + MODES.map(x => `<tr><th>${x}</th>${MODES.map(y => { const v = pair(x, y); return `<td class="${v} ${x === a && y === b ? 'cur' : ''}">${v === 'y' ? '✓' : v === 'w' ? '⚠' : '✕'}</td>`; }).join('')}</tr>`).join('');
+  // terminal
+  const pr = proto(a) === 'on' ? '-' : proto(a), pr2 = proto(b) === 'on' ? '-' : proto(b);
+  const sum = (sw, p, ports, mine) => `${sw}# show etherchannel summary\nFlags:  D - down        P - bundled in port-channel\n        I - stand-alone s - suspended\n        S - Layer2      U - in use\n\nNumber of channel-groups in use: 1\nNumber of aggregators:           1\n\nGroup  Port-channel  Protocol    Ports\n------+-------------+-----------+-----------------------------------------\n1      Po1(${ports.includes('P') ? 'SU' : 'SD'})       ${p.padEnd(10)}  ${[1, 2, 3, 4].map(i => `Gi0/${i}(${ports[i - 1]})`).join(' ')}`;
+  const p2 = [1, 2, 3, 4].map(port), p1 = r === 'w' ? (a === 'on' ? ['P', 'P', 'P', 'P'] : ['I', 'I', 'I', 'I']) : p2;
+  const p2s = r === 'w' ? (b === 'on' ? ['P', 'P', 'P', 'P'] : ['I', 'I', 'I', 'I']) : p2;
+  $('term').textContent = sum('SW1', pr, p1) + '\n\n' + sum('SW2', pr2, p2s);
+  $('cfg').textContent = `SW1(config)# interface range GigabitEthernet0/1 - 4\nSW1(config-if-range)# switchport mode trunk\nSW1(config-if-range)# channel-group 1 mode ${a}\n${proto(a) !== 'on' ? `! ${L('自动生成 interface Port-channel1，协议', 'creates interface Port-channel1 automatically, protocol')} ${proto(a)}\n` : ''}\nSW2(config)# interface range GigabitEthernet0/1 - 4\nSW2(config-if-range)# switchport mode trunk\nSW2(config-if-range)# channel-group 1 mode ${b}`;
+  // canvas
+  const W = 1100, H = 250, c = Lab.fit($('cv'), W, H);
+  draw.box(c, 170, 125, 160, 170, '#141414'); draw.text(c, 'SW1', 170, 125, 18, '#fff', 'center', 800); draw.text(c, a, 170, 150, 12, '#BDBDBD', 'center', 500, true);
+  draw.box(c, 930, 125, 160, 170, '#141414'); draw.text(c, 'SW2', 930, 125, 18, '#fff', 'center', 800); draw.text(c, b, 930, 150, 12, '#BDBDBD', 'center', 500, true);
+  const ys = [65, 105, 145, 185];
+  if (formed){ c.save(); c.strokeStyle = '#0B7A3E'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.ellipse(550, 125, 300, 92, 0, 0, Math.PI * 2); c.stroke(); c.restore(); draw.text(c, 'Port-channel 1', 550, 20, 14, '#0B7A3E', 'center', 800); }
+  ys.forEach((y, i) => {
+    const st = formed ? (i + 1 === bp ? 's' : 'P') : (i === 0 ? 'FWD' : 'BLK');
+    const col = st === 'P' ? '#0B7A3E' : st === 's' ? '#B42318' : st === 'FWD' ? '#141414' : '#B45309';
+    draw.line(c, 250, y, 850, y, col, st === 'P' ? 4 : 2, st === 'P' || st === 'FWD' ? null : [7, 6]);
+    draw.text(c, `Gi0/${i + 1}`, 275, y - 10, 11.5, '#5C5C5C', 'left', 600, true);
+    const lab = st === 'P' ? L('捆进去（P）', 'bundled (P)') : st === 's' ? L('挂起（s）配置不一致', 'suspended (s): mismatch') : st === 'FWD' ? L('STP 转发', 'STP forwarding') : L('STP 堵塞', 'STP blocking');
+    draw.box(c, 550, y, 190, 22, '#F6F6F4', null); draw.text(c, lab, 550, y, 12.5, col, 'center', 700);
+  });
+}
+['m1', 'm2', 'bad'].forEach(id => $(id).onchange = render1);
+
+// ---------- ② ----------
+const LB = ['src-mac', 'dst-mac', 'src-dst-mac', 'src-ip', 'dst-ip', 'src-dst-ip'];
+$('lb').innerHTML = LB.map(x => `<option>${x}</option>`).join(''); $('lb').value = 'src-dst-ip';
+const SCN = {
+  server:{ n:['全都访问一台服务器 10.1.9.100', 'Everyone hits one server 10.1.9.100'], f:[11, 12, 13, 14, 15, 16, 17, 18].map(s => [s, 100]) },
+  mixed:{ n:['各访问各的', 'Assorted destinations'], f:[[11, 100], [12, 1], [13, 100], [14, 53], [15, 1], [16, 200], [17, 100], [18, 53]] },
+  one:{ n:['一台电脑在下大文件', 'One PC downloads a big file'], f:[[11, 100]] },
+};
+$('scn').value = 'server';
+function render2(){
+  const sc = SCN[$('scn').value] || SCN.server, m = $('lb').value;
+  $('scn').innerHTML = Object.entries(SCN).map(([k, v]) => `<option value="${k}" ${v === sc ? 'selected' : ''}>${esc(TX(v.n))}</option>`).join('');
+  const mac = o => (o * 37 + 5) & 0xff;
+  const key = ([s, d]) => ({ 'src-mac':mac(s), 'dst-mac':mac(d), 'src-dst-mac':mac(s) ^ mac(d), 'src-ip':s, 'dst-ip':d, 'src-dst-ip':s ^ d })[m];
+  const rows = sc.f.map(f => ({ f, l:key(f) & 3 }));
+  const load = [0, 0, 0, 0]; rows.forEach(r => load[r.l]++);
+  $('bars').innerHTML = load.map((n, i) => `<div><span>Gi0/${i + 1}</span><i style="width:${n / Math.max(1, sc.f.length) * 100}%"></i><span>${n}</span></div>`).join('');
+  $('fl').innerHTML = `<tr><th>${L('源', 'Source')}</th><th>${L('目的', 'Destination')}</th><th>${L('哈希输入', 'Hash input')}</th><th>${L('走', 'Link')}</th></tr>` + rows.map(r => `<tr><td>10.1.1.${r.f[0]}</td><td>${r.f[1] === 100 ? '10.1.9.100' : '10.1.' + (r.f[1] === 1 ? '1.1' : '9.' + r.f[1])}</td><td>${m.includes('mac') ? '0x' + key(r.f).toString(16).padStart(2, '0') : key(r.f)}</td><td>Gi0/${r.l + 1}</td></tr>`).join('');
+  const used = load.filter(Boolean).length, el = $('narr2');
+  el.className = 'narr ' + (used === 4 || sc.f.length < 4 ? 'info' : 'amber');
+  el.innerHTML = sc.f.length === 1 ? L('只有一个流：它永远走同一根线。EtherChannel 不会把一个流拆开（否则包会乱序），所以单个下载最快也只有一根线的速度。', 'Just one flow: it always uses the same link. EtherChannel never splits a flow (packets would arrive out of order), so a single download is capped at one link.') : L(`交换机从每个包里取 <b>${m}</b> 算哈希，同样的输入永远得到同一根线。这次用到了 ${used} / 4 根。${used < 4 && m === 'dst-ip' ? ' 所有人都去同一个目的地，按 dst-ip 分当然全挤在一根上：换成 src-dst-ip 试试。' : ''}`, `The switch hashes each packet\'s <b>${m}</b>; the same input always lands on the same link. ${used} / 4 links are used.${used < 4 && m === 'dst-ip' ? ' Everyone goes to one destination, so hashing on dst-ip piles them onto one link: try src-dst-ip.' : ''}`);
+}
+$('lb').onchange = render2; $('scn').onchange = render2;
+
+Lab.quiz([
+  { q:['SW1 是 passive，SW2 是 passive。结果？', 'SW1 passive, SW2 passive. Result?'], o:[['不形成 EtherChannel', 'No EtherChannel forms'], ['形成 LACP EtherChannel', 'An LACP EtherChannel forms'], ['形成 PAgP EtherChannel', 'A PAgP EtherChannel forms'], ['两边 err-disable', 'Both sides err-disable']], a:0, w:['两边都只等对方开口。至少一边要 active。', 'Both just wait. At least one side must be active.'] },
+  { q:['哪对模式能形成 PAgP EtherChannel？', 'Which pair forms a PAgP EtherChannel?'], o:['desirable + auto', 'auto + auto', 'active + desirable', 'on + desirable'], a:0, w:['PAgP 里 desirable 主动，auto 被动。active 是 LACP 的。', 'In PAgP desirable initiates and auto waits. active belongs to LACP.'] },
+  { q:['LACP 是哪个标准？', 'LACP is defined by which standard?'], o:['IEEE 802.3ad', 'IEEE 802.1Q', 'IEEE 802.1D', ['Cisco 私有', 'Cisco proprietary']], a:0, w:['802.3ad（后来并入 802.1AX）。PAgP 才是 Cisco 私有。', '802.3ad (later 802.1AX). PAgP is the Cisco one.'] },
+  { q:['<code>Po1(SU)</code> 里的 S 和 U 是什么意思？', 'What do S and U mean in <code>Po1(SU)</code>?'], o:[['二层、正在使用', 'Layer 2, in use'], ['挂起、未使用', 'Suspended, unused'], ['静态、上行', 'Static, uplink'], ['STP、up', 'STP, up']], a:0, w:['S = Layer2，U = in use。三层的是 RU。成员口的 s 小写才是 suspended。', 'S = Layer 2, U = in use. Layer 3 shows RU. Lower-case s on a member means suspended.'] },
+  { q:['成员口 <code>Gi0/3(s)</code> 最可能的原因？', 'Most likely reason for member <code>Gi0/3(s)</code>?'], o:[['它的配置和其他成员不一致', 'Its config differs from the other members'], ['对端交换机关机了', 'The far switch is off'], ['它是 LACP 热备', 'It\'s an LACP hot standby'], ['STP 把它堵了', 'STP blocked it']], a:0, w:['速度、双工、trunk / access、VLAN 等不一致就会被挂起。热备是 H。', 'A mismatch in speed, duplex, trunk / access or VLANs suspends it. Hot standby is H.'] },
+  { q:['四根 1 Gb/s 捆成 Po1。一台电脑从一台服务器下载一个大文件，最快多少？', 'Four 1 Gb/s links in Po1. One PC downloads one big file from one server: top speed?'], o:['1 Gb/s', '4 Gb/s', '2 Gb/s', '0.25 Gb/s'], a:0, w:['一个流只走一根线。总带宽是 4 Gb/s，但要很多流才能用满。', 'One flow uses one link. Total capacity is 4 Gb/s, but it takes many flows to fill it.'] },
+  { q:['一边 on、一边 active，会怎样？', 'One side on, the other active. What happens?'], o:[['不形成正常的 EtherChannel，可能出环路或被 err-disable', 'No proper EtherChannel; risk of a loop or err-disable'], ['形成 LACP', 'LACP forms'], ['形成静态 EtherChannel', 'A static EtherChannel forms'], ['自动协商成 PAgP', 'It negotiates PAgP']], a:0, w:['on 不发 LACP 包，active 那边等不到回应，不捆。on 那边却以为捆了。', 'on sends no LACP, so the active side never bundles, while the on side believes it has.'] },
+  { q:['想配三层 EtherChannel，成员口要先做什么？', 'For a Layer 3 EtherChannel, what do member ports need first?'], o:['no switchport', 'switchport mode trunk', 'spanning-tree portfast', 'ip routing'], a:0, w:['成员口改成路由口，IP 配在 interface port-channel 上。', 'Members become routed ports; the IP goes on interface port-channel.'] },
+  { q:['为什么要用 EtherChannel，而不是让 STP 处理四根冗余线？', 'Why use EtherChannel rather than let STP handle four redundant links?'], o:[['STP 会堵掉三根，只用一根', 'STP would block three and use only one'], ['STP 不支持千兆', 'STP doesn\'t support gigabit'], ['EtherChannel 能代替路由', 'EtherChannel replaces routing'], ['省 VLAN', 'It saves VLANs']], a:0, w:['捆成一根逻辑链路后 STP 不再把它们当环，四根都能转发。', 'As one logical link, STP no longer sees a loop and all four forward.'] },
+  { q:['LACP 一个组最多几根线同时转发？', 'How many links can actively forward in one LACP bundle?'], o:['8', '4', '16', '2'], a:0, w:['最多 16 根成员，8 根转发，其余热备。', 'Up to 16 members, 8 forwarding, the rest hot-standby.'] },
+]);
+Lab.onLang(() => { render1(); render2(); });
+Lab.init({ title:['EtherChannel · CCNA 互动实验室', 'EtherChannel · CCNA Interactive Lab'], onTab:() => render1() });
+window.addEventListener('resize', render1);
+})();
+</script>
+</body>
+</html>

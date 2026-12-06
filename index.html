@@ -122,15 +122,15 @@ const MODULES = [
     { zh:'CDP / LLDP 慢镜头', en:'CDP / LLDP slow-mo', dzh:'名片里的 TLV 逐个拆开、组播 MAC、holdtime 倒计时 vs LLDP 告别帧', den:'Every TLV unpacked, multicast MACs, holdtime countdown vs the LLDP goodbye frame', href:'topics/cdp-lldp-flow.html', q:'3/3' },
     { zh:'VLAN 与 Trunk 实验室', en:'VLAN & Trunk Lab', dzh:'两台交换机 + 单臂路由 / 三层交换机：改 access / trunk / native / allowed，8 种故障（含 🎲 随机故障）、DTP 谈判表、802.1Q 标签放大镜', den:'Two switches + router on a stick / L3 switch: change access, trunk, native and allowed lists, 8 faults (incl. 🎲 random), DTP table, 802.1Q tag up close', href:'topics/vlan.html' },
     { zh:'VLAN / 802.1Q 慢镜头', en:'VLAN / 802.1Q slow-mo', dzh:'标签怎么插进去又摘掉、广播出不了 VLAN、单臂路由换 VID、native 不一致串 VLAN、语音 VLAN', den:'How tags are inserted and stripped, broadcasts staying in a VLAN, a router swapping VIDs, native mismatch leaks, the voice VLAN', href:'topics/vlan-flow.html' },
-    { zh:'EtherChannel', en:'EtherChannel', dzh:'多条线捆成一条', den:'Bundling several links into one' },
+    { zh:'EtherChannel', en:'EtherChannel', dzh:'多条线捆成一条', den:'Bundling several links into one' , href:'topics/etherchannel.html' },
     { zh:'无线架构', en:'Wireless architecture', dzh:'自治 AP / 轻量 AP + WLC / FlexConnect / Meraki、8 种 AP 模式、LAG、WLC GUI 建 WLAN', den:'Autonomous / lightweight + WLC / FlexConnect / Meraki, 8 AP modes, LAG, building a WLAN in the WLC GUI', href:'topics/wireless-architecture.html' },
     { zh:'CAPWAP 数据包慢镜头', en:'CAPWAP packet flow', dzh:'AP 加入 WLC、集中交换、FlexConnect 断网照常打印、漫游 IP 不变', den:'AP joins the WLC, central switching, FlexConnect surviving a WAN outage, roaming', href:'topics/wireless-flow.html' },
   ]},
   { n:3, w:25, zh:'IP 连通性', en:'IP Connectivity', topics:[
-    { zh:'路由查表', en:'Routing table lookup', dzh:'最长前缀匹配和管理距离 AD', den:'Longest prefix match and administrative distance' },
+    { zh:'路由查表', en:'Routing table lookup', dzh:'最长前缀匹配和管理距离 AD', den:'Longest prefix match and administrative distance' , href:'topics/routing-lookup.html' },
     { zh:'OSPF 实验室', en:'OSPF Lab', dzh:'邻居排障（随机故障考你）、DR/BDR 不抢占、cost 与最短路径', den:'Adjacency troubleshooting (random-fault quiz), non-preemptive DR/BDR, cost & shortest path', href:'topics/ospf.html', q:'7/10' },
     { zh:'OSPF 邻居建立慢镜头', en:'OSPF adjacency slow-mo', dzh:'Hello/DBD/LSR/LSU/LSAck 逐包拆开，MTU 卡死、LSA 洪泛', den:'Hello/DBD/LSR/LSU/LSAck unpacked, MTU deadlock, LSA flooding', href:'topics/ospf-flow.html', q:'7/10' },
-    { zh:'HSRP 网关备份', en:'HSRP failover', dzh:'主网关挂了，备用怎么接管', den:'How the standby gateway takes over' },
+    { zh:'HSRP 网关备份', en:'HSRP failover', dzh:'主网关挂了，备用怎么接管', den:'How the standby gateway takes over' , href:'topics/hsrp.html' },
   ]},
   { n:4, w:10, zh:'IP 服务', en:'IP Services', topics:[
     { zh:'QoS 交通指挥官', en:'QoS Traffic Cop', dzh:'堵车时让视频通话先走', den:'Let the video call go first in a traffic jam', href:'topics/qos.html' },
