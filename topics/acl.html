@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACL 匹配顺序 · Access Control Lists</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>
+  textarea.t{font:14px/1.6 var(--mono);padding:8px;border:1px solid var(--ink);border-radius:0;width:100%;min-height:150px}
+  table.ace td{font-family:var(--mono);font-size:13.5px}
+  table.fl td{font-size:14px}
+  .pl{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="subnetting.html"><span class="zh">子网划分（通配符的基础）</span><span class="en">Subnetting (wildcard basics)</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">ACL 从上往下一条条比，第一条匹配上就停；一条都没匹配，最后那条看不见的 deny 把包丢掉</span><span class="en">An ACL is checked top-down and stops at the first match; if nothing matches, the invisible deny at the end drops the packet</span></h1>
+  <p class="sub"><span class="zh">ACL 是贴在路由器接口上的一张"门卫规则单"，分进（in）和出（out）两个方向。<b>标准 ACL</b>（1–99）只看源地址，<b>扩展 ACL</b>（100–199）看协议、源、目的、端口。规则顺序就是一切：上面一条宽松的 permit 会让下面的 deny 永远轮不到。所以经验法则是：<b>扩展 ACL 靠近源放，标准 ACL 靠近目的放</b>。</span><span class="en">An ACL is a gatekeeper\'s rule sheet attached to a router interface, inbound or outbound. A <b>standard ACL</b> (1–99) checks only the source; an <b>extended ACL</b> (100–199) checks protocol, source, destination and port. Order is everything: a broad permit higher up means a deny below never gets its turn. Hence the rule of thumb: <b>extended ACLs near the source, standard ACLs near the destination</b>.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 写 ACL，测一个包</span><span class="en">① Write an ACL, test a packet</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 放在哪个接口</span><span class="en">② Which interface</span></button>
+    <button class="tab" data-p="p3"><span class="zh">③ 通配符练习</span><span class="en">③ Wildcard practice</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="row pl" id="pre1"></div>
+    <div class="two" style="margin-top:6px">
+      <div class="card"><h3><span class="zh">ACL（每行一条）</span><span class="en">ACL (one entry per line)</span> · <select id="kind"><option value="ext">extended 110</option><option value="std">standard 10</option></select></h3>
+        <textarea class="t" id="acl" spellcheck="false"></textarea><div id="perr" class="note"></div></div>
+      <div class="card"><h3><span class="zh">测试包</span><span class="en">Test packet</span></h3>
+        <div class="controls">
+          <div class="ctl"><label>src</label><input type="text" id="src" value="10.1.1.10" style="width:140px"></div>
+          <div class="ctl"><label>dst</label><input type="text" id="dst" value="10.2.2.10" style="width:140px"></div>
+          <div class="ctl"><label>proto</label><select id="proto"><option>tcp</option><option>udp</option><option>icmp</option></select></div>
+          <div class="ctl"><label>dst port</label><input type="number" id="port" value="80" style="width:90px"></div>
+        </div>
+        <div class="row"><button class="b go" id="test">▶ <span class="zh">过 ACL</span><span class="en">Run through the ACL</span></button><button class="b" id="rnd">🎲</button><button class="b" id="clr">clear access-list counters</button></div></div>
+    </div>
+    <div class="narr" id="narr1"></div>
+    <div class="card scroll"><table class="ace" id="ace"></table></div>
+    <h3 style="margin-top:16px">R1# show access-lists</h3><pre class="term" id="term" style="min-height:90px"></pre>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="narr" id="narr2"></div>
+    <div class="card controls">
+      <div class="ctl"><label>ACL</label><select id="pk"></select></div>
+      <div class="ctl"><label><span class="zh">贴在哪</span><span class="en">Applied where</span></label><select id="pw"></select></div>
+    </div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv" class="wide"></canvas></div>
+    <div class="card scroll"><table class="fl" id="fl"></table></div>
+    <div id="verdict"></div>
+  </section>
+
+  <section class="pane" id="p3">
+    <div class="card"><h3>🎲 <span class="zh">通配符</span><span class="en">Wildcards</span> <span class="score" id="sc3"></span></h3>
+      <p class="note zh">通配符 = 255.255.255.255 − 子网掩码。0 = 这一位必须一样，1 = 不管。</p><p class="note en">Wildcard = 255.255.255.255 − subnet mask. 0 = this bit must match, 1 = don\'t care.</p>
+      <div class="q" id="q3" style="font-size:19px"></div>
+      <div class="row"><input class="t" id="a3" style="width:220px" spellcheck="false" autocomplete="off"><button class="b go" id="c3"><span class="zh">检查</span><span class="en">Check</span></button><button class="b" id="n3"><span class="zh">下一题</span><span class="en">Next</span></button></div><div id="f3"></div></div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3><p class="zh"><b>从上往下、匹配即停、最后隐式 deny</b>。每个接口每个方向每种协议只能贴一个 ACL。</p><p class="en"><b>Top-down, stop at the first match, implicit deny at the end</b>. One ACL per interface, per direction, per protocol.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3>
+      <p class="zh"><b>只有 deny 的 ACL 会挡掉一切</b>：最后要加 <code>permit ip any any</code>。</p><p class="zh"><b>标准 ACL 放在源附近会误伤</b>：它只看源地址，那台主机去哪都被挡。</p><p class="zh"><b>通配符不是掩码</b>：/24 是 0.0.0.255，不是 255.255.255.0。</p>
+      <p class="en"><b>A deny-only ACL blocks everything</b>: finish with <code>permit ip any any</code>.</p><p class="en"><b>A standard ACL near the source over-blocks</b>: it sees only the source, so that host is blocked everywhere.</p><p class="en"><b>A wildcard isn\'t a mask</b>: /24 is 0.0.0.255, not 255.255.255.0.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3>
+      <ol class="zh"><li>① 选"顺序错误"预设，测 10.1.1.10 → 10.2.2.10:80。</li><li>① 选"只有 deny"，测一个无关的包。</li><li>② 用标准 ACL 贴在 R1 G0/0 in，看哪几个流被误伤。</li><li>② 找出标准 ACL 唯一正确的位置。</li></ol>
+      <ol class="en"><li>In ①, load "wrong order" and test 10.1.1.10 → 10.2.2.10:80.</li><li>In ①, load "deny only" and test an unrelated packet.</li><li>In ②, put the standard ACL on R1 G0/0 in and see which flows suffer.</li><li>In ②, find the one correct place for the standard ACL.</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 5.6）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 5.6)</span></summary>
+<pre class="cfg">R1(config)# access-list 10 deny 10.1.1.0 0.0.0.255
+R1(config)# access-list 10 permit any
+R2(config)# interface g0/0
+R2(config-if)# ip access-group 10 out
+
+R1(config)# ip access-list extended BLOCK-WEB
+R1(config-ext-nacl)# 10 deny tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 80
+R1(config-ext-nacl)# 20 permit ip any any
+R1(config-ext-nacl)# 15 permit tcp host 10.1.1.99 host 10.2.2.10 eq 80   ! <span class="zh">命名 ACL 可以插行</span><span class="en">named ACLs allow inserting lines</span>
+R1(config)# interface g0/0
+R1(config-if)# ip access-group BLOCK-WEB in
+R1# show access-lists
+R1# show ip interface g0/0 | include access list</pre>
+    <table>
+      <tr><td>5.6</td><td><span class="zh">配置和验证访问控制列表。编号：标准 1–99、1300–1999；扩展 100–199、2000–2699。<code>host x</code> = <code>x 0.0.0.0</code>，<code>any</code> = <code>0.0.0.0 255.255.255.255</code>。VTY 用 <code>access-class</code>，接口用 <code>access-group</code>。</span><span class="en">Configure and verify ACLs. Numbers: standard 1–99, 1300–1999; extended 100–199, 2000–2699. <code>host x</code> = <code>x 0.0.0.0</code>, <code>any</code> = <code>0.0.0.0 255.255.255.255</code>. VTY lines use <code>access-class</code>, interfaces <code>access-group</code>.</span></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">解析器只认 ip / tcp / udp / icmp、any / host / 地址 + 通配符、eq 端口（也认 www、telnet、ftp、domain、smtp）。真实 ACL 还有 lt / gt / range、established 等。路由器自己发出的流量不受出方向 ACL 限制。</span><span class="en">The parser understands ip / tcp / udp / icmp, any / host / address + wildcard, and eq port (also www, telnet, ftp, domain, smtp). Real ACLs add lt / gt / range, established and more. Router-originated traffic isn\'t filtered by outbound ACLs.</span></td></tr>
+    </table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick, rnd, draw } = Lab;
+const ip2n = s => { const p = String(s).trim().split('.'); if (p.length !== 4 || p.some(x => !/^\d{1,3}$/.test(x) || +x > 255)) return null; return p.reduce((a, x) => a * 256 + +x, 0) >>> 0; };
+const n2ip = n => [24, 16, 8, 0].map(s => (n >>> s) & 255).join('.');
+const NAMED = { www:80, http:80, telnet:23, ftp:21, domain:53, smtp:25, ssh:22 };
+function parseAddr(t, i){
+  if (t[i] === 'any') return [{ a:0, w:0xffffffff }, i + 1];
+  if (t[i] === 'host'){ const a = ip2n(t[i + 1]); if (a == null) throw 'host?'; return [{ a, w:0 }, i + 2]; }
+  const a = ip2n(t[i]); if (a == null) throw `"${t[i] || ''}"`;
+  const w = ip2n(t[i + 1]); if (w != null) return [{ a, w }, i + 2];
+  return [{ a, w:0 }, i + 1];
+}
+function parse(text, kind){
+  const out = [], errs = [];
+  text.split('\n').forEach((raw, ln) => {
+    const line = raw.trim(); if (!line || line.startsWith('!') || line.startsWith('remark')) return;
+    const t = line.toLowerCase().split(/\s+/);
+    try {
+      const act = t[0]; if (act !== 'permit' && act !== 'deny') throw `"${t[0]}"`;
+      if (kind === 'std'){ const [s, j] = parseAddr(t, 1); if (j < t.length) throw L('标准 ACL 只能写源地址', 'a standard ACL takes only a source'); out.push({ act, proto:'ip', s, d:{ a:0, w:0xffffffff }, raw:line }); }
+      else {
+        const proto = t[1]; if (!['ip', 'tcp', 'udp', 'icmp'].includes(proto)) throw L('协议要写 ip / tcp / udp / icmp', 'protocol must be ip / tcp / udp / icmp');
+        let [s, j] = parseAddr(t, 2); let d; [d, j] = parseAddr(t, j); let port = null;
+        if (t[j] === 'eq'){ if (proto !== 'tcp' && proto !== 'udp') throw L('只有 tcp / udp 能写端口', 'only tcp / udp take a port'); port = NAMED[t[j + 1]] || +t[j + 1]; if (!port) throw 'eq ?'; j += 2; }
+        if (j < t.length) throw `"${t.slice(j).join(' ')}"`;
+        out.push({ act, proto, s, d, port, raw:line });
+      }
+    } catch(e){ errs.push(L(`第 ${ln + 1} 行看不懂：${e}`, `Line ${ln + 1} not understood: ${e}`)); }
+  });
+  return { aces:out, errs };
+}
+const m = (x, f) => ((x ^ f.a) & ~f.w) >>> 0 === 0;
+function matchAce(e, p){
+  if (!m(p.src, e.s) || !m(p.dst, e.d)) return false;
+  if (e.proto !== 'ip' && e.proto !== p.proto) return false;
+  if (e.port != null && e.port !== p.port) return false;
+  return true;
+}
+function evalAcl(aces, p){ for (let i = 0; i < aces.length; i++) if (matchAce(aces[i], p)) return i; return -1; }
+const PRE = [
+  ['ok', ['挡 A 访问服务器网页', 'Block A from the web server'], 'ext', 'deny tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq www\npermit ip any any'],
+  ['order', ['顺序错误', 'Wrong order'], 'ext', 'permit ip any any\ndeny tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 80'],
+  ['deny', ['只有 deny', 'Deny only'], 'ext', 'deny tcp 10.1.1.0 0.0.0.255 host 10.2.2.10 eq 80'],
+  ['std', ['标准 ACL', 'Standard ACL'], 'std', 'deny host 10.1.1.10\npermit any'],
+  ['host', ['只放行一台管理机', 'Allow one admin host only'], 'ext', 'permit tcp host 10.1.1.99 host 10.2.2.10 eq 22\ndeny tcp any host 10.2.2.10 eq 22\npermit ip any any'],
+];
+let hits = {}, lastIdx = null, lastP = null;
+function renderPre(){ $('pre1').innerHTML = PRE.map(p => `<button class="b" data-k="${p[0]}">${esc(TX(p[1]))}</button>`).join(''); $('pre1').querySelectorAll('button').forEach(b => b.onclick = () => { const p = PRE.find(x => x[0] === b.dataset.k); $('kind').value = p[2]; $('acl').value = p[3]; hits = {}; lastIdx = null; render1(); }); }
+function packet(){ return { src:ip2n($('src').value), dst:ip2n($('dst').value), proto:$('proto').value, port:$('proto').value === 'icmp' ? null : +$('port').value }; }
+function render1(){
+  const kind = $('kind').value, { aces, errs } = parse($('acl').value, kind);
+  $('perr').innerHTML = errs.map(e => `<div class="no">${esc(e)}</div>`).join('');
+  $('ace').innerHTML = `<tr><th>#</th><th>ACE</th><th>${L('匹配？', 'Match?')}</th></tr>` + aces.map((e, i) => `<tr class="${lastIdx === null ? '' : i === lastIdx ? 'win' : i < lastIdx || lastIdx === -1 ? 'lose' : ''}"><td>${(i + 1) * 10}</td><td>${esc(e.raw)}</td><td>${lastIdx === null ? '' : i < lastIdx || lastIdx === -1 ? '✕' : i === lastIdx ? '✓ ' + L('停', 'stop') : L('没看', 'not checked')}</td></tr>`).join('') + `<tr class="${lastIdx === -1 ? 'win' : ''}"><td></td><td style="color:var(--muted)">deny ${kind === 'std' ? 'any' : 'ip any any'} (${L('隐式，看不见', 'implicit, invisible')})</td><td>${lastIdx === -1 ? '✓' : ''}</td></tr>`;
+  const name = kind === 'std' ? 'Standard IP access list 10' : 'Extended IP access list 110';
+  $('term').textContent = `${name}\n${aces.map((e, i) => `    ${(i + 1) * 10} ${e.raw}${hits[e.raw] ? ` (${hits[e.raw]} match${hits[e.raw] > 1 ? 'es' : ''})` : ''}`).join('\n')}`;
+  const el = $('narr1');
+  if (lastIdx === null){ el.className = 'narr info'; el.innerHTML = L('选一个预设或自己写，然后填一个测试包，点"过 ACL"。', 'Pick a preset or write your own, fill in a test packet and click "Run through the ACL".'); return; }
+  const p = lastP, desc = `${n2ip(p.src)} → ${n2ip(p.dst)} ${p.proto}${p.port ? ':' + p.port : ''}`;
+  if (lastIdx === -1){ el.className = 'narr warn'; el.innerHTML = L(`${desc}：一条都没匹配，掉到最后的<b>隐式 deny</b>，丢弃。${aces.every(a => a.act === 'deny') ? ' 这个 ACL 只有 deny，所以<b>所有</b>流量都会被挡。' : ''}`, `${desc}: no entry matched, so it falls to the <b>implicit deny</b> and is dropped.${aces.every(a => a.act === 'deny') ? ' This ACL has only denies, so it blocks <b>everything</b>.' : ''}`); }
+  else { const e = aces[lastIdx]; el.className = 'narr ' + (e.act === 'permit' ? 'ok' : 'warn'); el.innerHTML = L(`${desc}：第 ${(lastIdx + 1) * 10} 行匹配 → <b>${e.act}</b>，后面的行不再看。${lastIdx === 0 && e.raw.includes('any any') && aces.length > 1 ? ' 第一行就是 permit any any，下面写什么都没用了。' : ''}`, `${desc}: line ${(lastIdx + 1) * 10} matches → <b>${e.act}</b>; later lines are never read.${lastIdx === 0 && e.raw.includes('any any') && aces.length > 1 ? ' Line one is permit any any, so nothing below it matters.' : ''}`); }
+}
+$('test').onclick = () => { const p = packet(); if (p.src == null || p.dst == null) return; const { aces } = parse($('acl').value, $('kind').value); lastIdx = evalAcl(aces, p); lastP = p; if (lastIdx >= 0) hits[aces[lastIdx].raw] = (hits[aces[lastIdx].raw] || 0) + 1; render1(); };
+$('rnd').onclick = () => { $('src').value = pick(['10.1.1.10', '10.1.1.99', '10.1.2.10', '172.16.0.5']); $('dst').value = pick(['10.2.2.10', '10.2.2.20', '8.8.8.8']); $('proto').value = pick(['tcp', 'tcp', 'udp', 'icmp']); $('port').value = pick([80, 22, 443, 53, 23]); $('test').click(); };
+$('clr').onclick = () => { hits = {}; render1(); };
+$('acl').oninput = $('kind').onchange = () => { lastIdx = null; render1(); };
+
+// ---------- ② placement ----------
+const ACLS = { std:{ n:['标准：access-list 10 deny 10.1.1.0 0.0.0.255 / permit any', 'Standard: access-list 10 deny 10.1.1.0 0.0.0.255 / permit any'], kind:'std', t:'deny 10.1.1.0 0.0.0.255\npermit any' }, ext:{ n:['扩展：deny ip 10.1.1.0 0.0.0.255 10.2.2.0 0.0.0.255 / permit ip any any', 'Extended: deny ip 10.1.1.0 0.0.0.255 10.2.2.0 0.0.0.255 / permit ip any any'], kind:'ext', t:'deny ip 10.1.1.0 0.0.0.255 10.2.2.0 0.0.0.255\npermit ip any any' } };
+const WHERE = [['R1 G0/0 in', 'R1', 'G0/0', 'in'], ['R1 S0/0/0 out', 'R1', 'S0/0/0', 'out'], ['R2 S0/0/0 in', 'R2', 'S0/0/0', 'in'], ['R2 G0/0 out', 'R2', 'G0/0', 'out'], ['R2 G0/0 in', 'R2', 'G0/0', 'in']];
+const FLOWS = [
+  { n:['A → 服务器 10.2.2.10', 'A → server 10.2.2.10'], p:{ src:'10.1.1.10', dst:'10.2.2.10', proto:'tcp', port:80 }, path:[['R1', 'G0/0', 'in'], ['R1', 'S0/0/0', 'out'], ['R2', 'S0/0/0', 'in'], ['R2', 'G0/0', 'out']], want:false },
+  { n:['A → 服务器 10.2.2.20', 'A → server 10.2.2.20'], p:{ src:'10.1.1.10', dst:'10.2.2.20', proto:'tcp', port:80 }, path:[['R1', 'G0/0', 'in'], ['R1', 'S0/0/0', 'out'], ['R2', 'S0/0/0', 'in'], ['R2', 'G0/0', 'out']], want:false },
+  { n:['A → 互联网 8.8.8.8', 'A → Internet 8.8.8.8'], p:{ src:'10.1.1.10', dst:'8.8.8.8', proto:'udp', port:53 }, path:[['R1', 'G0/0', 'in'], ['R1', 'S0/0/0', 'out'], ['R2', 'S0/0/0', 'in'], ['R2', 'G0/1', 'out']], want:true },
+  { n:['A → LAN B 10.1.2.10', 'A → LAN B 10.1.2.10'], p:{ src:'10.1.1.10', dst:'10.1.2.10', proto:'icmp', port:null }, path:[['R1', 'G0/0', 'in'], ['R1', 'G0/1', 'out']], want:true },
+  { n:['B → 服务器 10.2.2.10', 'B → server 10.2.2.10'], p:{ src:'10.1.2.10', dst:'10.2.2.10', proto:'tcp', port:80 }, path:[['R1', 'G0/1', 'in'], ['R1', 'S0/0/0', 'out'], ['R2', 'S0/0/0', 'in'], ['R2', 'G0/0', 'out']], want:true },
+];
+function render2(){
+  const ak = $('pk').value || 'std', wi = +($('pw').value || 0);
+  $('pk').innerHTML = Object.entries(ACLS).map(([k, v]) => `<option value="${k}" ${k === ak ? 'selected' : ''}>${esc(TX(v.n))}</option>`).join('');
+  $('pw').innerHTML = WHERE.map((w, i) => `<option value="${i}" ${i === wi ? 'selected' : ''}>${w[0]}</option>`).join('');
+  $('narr2').className = 'narr'; $('narr2').innerHTML = L('目标：<b>LAN A 不能访问服务器网段 10.2.2.0/24，其他一切照常</b>。选 ACL 和接口方向，看 5 个流的结果。', 'Goal: <b>LAN A must not reach the server LAN 10.2.2.0/24; everything else works</b>. Choose an ACL and interface direction and check the 5 flows.');
+  const A = ACLS[ak], { aces } = parse(A.t, A.kind), W = WHERE[wi];
+  let allGood = true;
+  const rows = FLOWS.map(f => {
+    const p = { src:ip2n(f.p.src), dst:ip2n(f.p.dst), proto:f.p.proto, port:f.p.port };
+    const crosses = f.path.some(h => h[0] === W[1] && h[1] === W[2] && h[2] === W[3]);
+    let ok = true; if (crosses){ const i = evalAcl(aces, p); ok = i >= 0 && aces[i].act === 'permit'; }
+    const good = ok === f.want; if (!good) allGood = false;
+    return `<tr class="${good ? '' : 'hit'}"><td>${esc(TX(f.n))}</td><td>${crosses ? L('经过', 'crosses') : L('不经过', 'doesn\'t cross')}</td><td>${ok ? '✓ ' + L('通', 'passes') : '✕ ' + L('被挡', 'blocked')}</td><td>${f.want ? L('应该通', 'should pass') : L('应该挡', 'should be blocked')}</td><td>${good ? '<span class="ok">✓</span>' : '<span class="no">✕</span>'}</td></tr>`;
+  });
+  $('fl').innerHTML = `<tr><th>${L('流', 'Flow')}</th><th>${W[0]}</th><th>${L('结果', 'Result')}</th><th>${L('目标', 'Goal')}</th><th></th></tr>` + rows.join('');
+  let why;
+  if (allGood) why = ak === 'std' ? L('对了。标准 ACL 只看源，所以必须放在<b>靠近目的</b>的地方（R2 通往服务器 LAN 的出口），才不会误伤 A 去别的地方。', 'Correct. A standard ACL sees only the source, so it must sit <b>near the destination</b> (R2\'s exit to the server LAN) to avoid blocking A elsewhere.') : L('对了。扩展 ACL 能精确写出目的，所以放在<b>靠近源</b>的地方，被挡的流量一进来就丢，不白白跑过 WAN。', 'Correct. An extended ACL names the destination precisely, so put it <b>near the source</b>: blocked traffic dies on entry instead of crossing the WAN.');
+  else if (W[0] === 'R2 G0/0 in') why = L('方向反了：A 去服务器的包是从 G0/0 <b>出去</b>的，in 方向根本碰不到它。', 'Wrong direction: A\'s packets to the server leave G0/0 <b>outbound</b>; an inbound ACL never sees them.');
+  else if (ak === 'std') why = L('误伤了：标准 ACL 只看源地址 10.1.1.0/24，放在这里 A 去别的地方也被挡了。', 'Over-blocking: a standard ACL only sees source 10.1.1.0/24, so here A is blocked from other places too.');
+  else why = L('没达到目标。', 'The goal isn\'t met.');
+  $('verdict').innerHTML = `<div class="why">${why}${allGood && ak === 'ext' && W[0] !== 'R1 G0/0 in' ? L(' （放在 R1 G0/0 in 最理想。）', ' (R1 G0/0 in is ideal.)') : ''}</div>`;
+  draw2(W);
+}
+function draw2(W){
+  const c = Lab.fit($('cv'), 1100, 230), P = { A:[110, 70], B:[110, 170], R1:[380, 120], R2:[720, 120], SRV:[990, 70], NET:[990, 175] };
+  [['A', 'R1', 'G0/0'], ['B', 'R1', 'G0/1'], ['R1', 'R2', 'S0/0/0'], ['R2', 'SRV', 'G0/0'], ['R2', 'NET', 'G0/1']].forEach(([a, b]) => draw.line(c, P[a][0], P[a][1], P[b][0], P[b][1]));
+  const box = (k, t, s, dark) => { draw.box(c, P[k][0], P[k][1], 150, 48, dark ? '#141414' : '#fff'); draw.text(c, t, P[k][0], P[k][1] - 8, 13.5, dark ? '#fff' : '#141414', 'center', 800); draw.text(c, s, P[k][0], P[k][1] + 11, 10.5, dark ? '#BDBDBD' : '#5C5C5C', 'center', 500, true); };
+  box('A', 'LAN A', '10.1.1.0/24'); box('B', 'LAN B', '10.1.2.0/24'); box('R1', 'R1', 'G0/0 · G0/1 · S0/0/0', true); box('R2', 'R2', 'S0/0/0 · G0/0 · G0/1', true); box('SRV', L('服务器 LAN', 'Server LAN'), '10.2.2.10 · .20'); box('NET', L('互联网', 'Internet'), '8.8.8.8');
+  const pos = { 'R1 G0/0':[290, 98], 'R1 S0/0/0':[470, 120], 'R2 S0/0/0':[630, 120], 'R2 G0/0':[830, 92] }[W[1] + ' ' + W[2]];
+  if (pos){ draw.box(c, pos[0], pos[1] - 24, 92, 22, '#C8321C', null); draw.text(c, `ACL ${W[3]}`, pos[0], pos[1] - 24, 12, '#fff', 'center', 800); }
+}
+$('pk').onchange = $('pw').onchange = render2;
+
+// ---------- ③ wildcard ----------
+let q3, d3, s3 = { r:0, n:0 };
+function newQ3(){
+  const len = 16 + rnd(15), t = pick(['w', 'w', 'mask']);
+  const mask = (0xffffffff << (32 - len)) >>> 0; q3 = { t, len, mask, wild:(~mask) >>> 0 }; d3 = false; $('a3').value = ''; $('f3').innerHTML = ''; render3();
+}
+function render3(){ if (!q3) return; $('q3').innerHTML = q3.t === 'w' ? L(`/${q3.len}（掩码 ${n2ip(q3.mask)}）的通配符是？`, `The wildcard for /${q3.len} (mask ${n2ip(q3.mask)})?`) : L(`通配符 ${n2ip(q3.wild)} 对应的子网掩码是？`, `Which subnet mask matches wildcard ${n2ip(q3.wild)}?`); }
+$('c3').onclick = () => { if (d3 || !q3) return; const want = q3.t === 'w' ? q3.wild : q3.mask; const g = ip2n($('a3').value); const ok = g === want; d3 = true; s3.n++; if (ok) s3.r++; $('f3').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> <b class="mono">${n2ip(want)}</b> = 255.255.255.255 − ${n2ip(q3.t === 'w' ? q3.mask : q3.wild)}</div>`; $('sc3').textContent = `${s3.r} / ${s3.n}`; };
+$('n3').onclick = newQ3; $('a3').onkeydown = e => { if (e.key === 'Enter') d3 ? newQ3() : $('c3').click(); };
+
+Lab.quiz([
+  { q:['ACL 里没有任何一条匹配的包会怎样？', 'A packet matching no ACL entry?'], o:[['被隐式 deny 丢弃', 'Dropped by the implicit deny'], ['放行', 'Permitted'], ['发回给源', 'Returned to the sender'], ['交给下一个 ACL', 'Passed to the next ACL']], a:0, w:['', ''] },
+  { q:['标准 ACL 能匹配什么？', 'What can a standard ACL match?'], o:[['只有源 IP', 'Only the source IP'], ['源和目的 IP', 'Source and destination IP'], ['端口号', 'Port numbers'], ['MAC 地址', 'MAC addresses']], a:0, w:['', ''] },
+  { q:['标准 ACL 应该放在哪？', 'Where should a standard ACL go?'], o:[['尽量靠近目的', 'As close to the destination as possible'], ['尽量靠近源', 'As close to the source as possible'], ['核心交换机', 'On the core switch'], ['哪都行', 'Anywhere']], a:0, w:['它只看源地址，放在源附近会把那台主机去所有地方都挡了。', 'It sees only the source, so near the source it blocks that host everywhere.'] },
+  { q:['192.168.5.0/26 的通配符？', 'The wildcard for 192.168.5.0/26?'], o:['0.0.0.63', '0.0.0.64', '255.255.255.192', '0.0.0.127'], a:0, w:['255 − 192 = 63。', '255 − 192 = 63.'] },
+  { q:['<code>host 10.1.1.5</code> 等于？', '<code>host 10.1.1.5</code> equals?'], o:['10.1.1.5 0.0.0.0', '10.1.1.5 255.255.255.255', '10.1.1.0 0.0.0.255', '10.1.1.5 0.0.0.255'], a:0, w:['', ''] },
+  { q:['ACL 第一行是 <code>permit ip any any</code>，第二行是 <code>deny ...</code>。第二行什么时候生效？', 'Line 1 is <code>permit ip any any</code>, line 2 is <code>deny ...</code>. When does line 2 apply?'], o:[['永远不会', 'Never'], ['先比较更具体的那行', 'When it\'s more specific'], ['permit 用完之后', 'After permits run out'], ['对出方向生效', 'Outbound only']], a:0, w:['从上往下，匹配即停。不像路由表那样比"谁更具体"。', 'Top-down, stop at first match. Unlike routing, specificity doesn\'t matter.'] },
+  { q:['一个接口同一方向最多贴几个 IPv4 ACL？', 'How many IPv4 ACLs per interface per direction?'], o:['1', '2', '4', ['不限', 'Unlimited']], a:0, w:['', ''] },
+  { q:['限制谁能 SSH 到路由器，ACL 用什么命令贴到 VTY 上？', 'To restrict who can SSH to the router, how is the ACL applied to the VTY lines?'], o:['access-class 10 in', 'ip access-group 10 in', 'access-list 10 vty', 'transport input 10'], a:0, w:['接口用 ip access-group，VTY 用 access-class。', 'Interfaces use ip access-group; VTY lines use access-class.'] },
+  { q:['扩展 ACL 的编号范围？', 'Extended ACL number range?'], o:['100–199', '1–99', '200–299', '1000–1099'], a:0, w:['还有 2000–2699。', 'Also 2000–2699.'] },
+  { q:['命名扩展 ACL 想在 10 和 20 之间加一行，怎么做？', 'To add a line between 10 and 20 in a named extended ACL?'], o:[['用序号 15 写那一行', 'Enter it with sequence number 15'], ['只能删掉重写', 'Delete and rewrite it'], ['写在最后会自动排序', 'Append it; it auto-sorts'], ['做不到', 'Impossible']], a:0, w:['', ''] },
+]);
+Lab.onLang(() => { renderPre(); render1(); render2(); render3(); });
+$('acl').value = PRE[0][3];
+newQ3();
+Lab.init({ title:['ACL · CCNA 互动实验室', 'ACL · CCNA Interactive Lab'], onTab:id => id === 'p2' && render2() });
+window.addEventListener('resize', () => render2());
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DHCP Snooping</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>.log{font:12.5px/1.6 var(--mono);background:var(--paper);padding:8px 10px;max-height:220px;overflow:auto}.log .s{color:var(--bad)}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="arp-dai.html"><span class="zh">下一步：DAI 用到这里的绑定表</span><span class="en">Next: DAI uses this binding table</span></a><a href="dhcp.html">DHCP DORA</a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">DHCP Snooping 只让 trusted 口发 Offer，冒牌 DHCP 服务器从用户口发的回复全部丢掉</span><span class="en">DHCP Snooping lets only trusted ports send Offers; a rogue server\'s replies from a user port are dropped</span></h1>
+  <p class="sub"><span class="zh">电脑开机广播"谁能给我个地址？"，谁先回答就听谁的。攻击者在自己电脑上跑一个 DHCP 服务器，把<b>默认网关写成自己</b>，全楼流量就从他那过。DHCP Snooping 把交换机的口分成两种：<b>trusted</b>（通往真服务器的上联）可以发 Offer / ACK；<b>untrusted</b>（默认，所有用户口）只能发 Discover / Request，发服务器消息就丢。顺手它还记下一张<b>绑定表</b>：哪个 MAC 在哪个口拿到了哪个 IP，DAI 和 IP Source Guard 都靠它。</span><span class="en">A booting PC broadcasts "who can give me an address?" and believes whoever answers first. An attacker runs a DHCP server that names <b>himself as the default gateway</b>, and the building\'s traffic flows through him. DHCP Snooping splits switch ports into <b>trusted</b> (the uplink towards the real server), allowed to send Offers / ACKs, and <b>untrusted</b> (the default, every user port), allowed only Discovers / Requests; server messages from them are dropped. It also builds a <b>binding table</b> of which MAC got which IP on which port, which DAI and IP Source Guard rely on.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 冒牌服务器 vs Snooping</span><span class="en">① Rogue server vs snooping</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 随机故障排查</span><span class="en">② Random fault hunt</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label class="ck"><input type="checkbox" id="g" checked> ip dhcp snooping</label><label class="ck"><input type="checkbox" id="v" checked> ip dhcp snooping vlan 10</label></div>
+      <div class="ctl"><label class="ck"><input type="checkbox" id="tr" checked> G0/1: ip dhcp snooping trust</label><label class="ck"><input type="checkbox" id="rl" checked> Fa0/2: ip dhcp snooping limit rate 10</label></div>
+      <div class="ctl"><label class="ck"><input type="checkbox" id="o82" checked> <span class="zh">交换机插 Option 82（默认）</span><span class="en">Switch inserts Option 82 (default)</span></label><label class="ck"><input type="checkbox" id="ta"> R1: ip dhcp relay information trust-all</label></div>
+      <div class="ctl"><label class="ck"><input type="checkbox" id="rogue" checked> <span class="zh">Fa0/2 上有冒牌 DHCP 服务器</span><span class="en">Rogue DHCP server on Fa0/2</span></label></div>
+    </div>
+    <div class="row"><button class="b go" id="boot">▶ <span class="zh">PC-A 开机要地址</span><span class="en">PC-A boots and asks for an address</span></button><button class="b" id="starve">💣 <span class="zh">Fa0/2 发起 DHCP 饿死攻击</span><span class="en">Fa0/2 launches DHCP starvation</span></button><button class="b" id="rst">↺</button></div>
+    <div class="narr" id="narr1"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv" class="wide"></canvas></div>
+    <div class="two">
+      <div class="card"><h3>SW1# show ip dhcp snooping binding</h3><pre class="term" id="term"></pre><h3 style="margin-top:12px">PC-A&gt; ipconfig</h3><pre class="term" id="pc" style="min-height:80px"></pre></div>
+      <div class="card"><h3><span class="zh">日志</span><span class="en">Log</span></h3><div class="log" id="log"></div></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="narr amber" id="narr2"></div>
+    <div class="two" style="margin-top:6px">
+      <div class="card"><h3><span class="zh">现象</span><span class="en">Symptoms</span></h3><pre class="term" id="sym"></pre></div>
+      <div class="card"><h3><span class="zh">最可能的原因？</span><span class="en">Most likely cause?</span> <span class="score" id="sc2"></span></h3><div class="opts" id="o2"></div><div id="fb2"></div><div class="row"><button class="b" id="nx2"><span class="zh">下一个故障</span><span class="en">Next fault</span></button></div></div>
+    </div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3><p class="zh">三条命令缺一不可：<b>全局开、按 VLAN 开、上联 trust</b>。默认所有口都是 untrusted。</p><p class="en">All three are needed: <b>enable globally, enable per VLAN, trust the uplink</b>. Every port starts untrusted.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3>
+      <p class="zh"><b>忘了 trust 上联</b>：真服务器的 Offer 也被丢，全 VLAN 拿不到地址。</p><p class="zh"><b>Option 82</b>：交换机默认插 Option 82（giaddr = 0），IOS DHCP 服务器不认就丢。修：服务器 <code>ip dhcp relay information trust-all</code>，或交换机 <code>no ip dhcp snooping information option</code>。</p><p class="zh"><b>限速超了 err-disable</b>：恢复用 <code>errdisable recovery cause dhcp-rate-limit</code>。</p>
+      <p class="en"><b>Forgetting to trust the uplink</b>: the real server\'s Offers are dropped and the whole VLAN gets no addresses.</p><p class="en"><b>Option 82</b>: the switch inserts it by default (giaddr = 0) and an IOS DHCP server rejects it. Fix: <code>ip dhcp relay information trust-all</code> on the server, or <code>no ip dhcp snooping information option</code> on the switch.</p><p class="en"><b>Exceeding the rate limit err-disables</b>: recover with <code>errdisable recovery cause dhcp-rate-limit</code>.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3>
+      <ol class="zh"><li>全部取消，PC-A 开机：网关变成谁？</li><li>全部勾上，再开机。</li><li>取消 G0/1 trust。</li><li>只取消 trust-all（Option 82 还开着）。</li><li>点饿死攻击，再取消限速试一次。</li></ol>
+      <ol class="en"><li>Untick everything and boot PC-A: who is its gateway?</li><li>Tick everything and boot again.</li><li>Untick G0/1 trust.</li><li>Untick only trust-all (Option 82 still on).</li><li>Run the starvation attack, then again without the rate limit.</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 5.7）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 5.7)</span></summary>
+<pre class="cfg">SW1(config)# ip dhcp snooping
+SW1(config)# ip dhcp snooping vlan 10
+SW1(config)# interface g0/1
+SW1(config-if)# ip dhcp snooping trust
+SW1(config)# interface range fa0/1 - 24
+SW1(config-if-range)# ip dhcp snooping limit rate 10
+SW1# show ip dhcp snooping
+SW1# show ip dhcp snooping binding</pre>
+    <table>
+      <tr><td><span class="zh">untrusted 口丢什么</span><span class="en">Dropped on untrusted ports</span></td><td><span class="zh">服务器消息（OFFER、ACK、NAK）；源 MAC 和 chaddr 不一致的 Discover（默认 verify mac-address）；从别的口来、却要释放绑定表里地址的 RELEASE / DECLINE。</span><span class="en">Server messages (OFFER, ACK, NAK); Discovers whose source MAC differs from chaddr (verify mac-address, on by default); RELEASE / DECLINE for a binding learned on another port.</span></td></tr>
+      <tr><td><span class="zh">日志</span><span class="en">Logs</span></td><td><code>%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT: DHCP_SNOOPING drop message on untrusted port, message type: DHCPOFFER</code></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">"冒牌服务器回得更快"是常见情况但不是必然；饿死攻击只画了一次爆发。</span><span class="en">"The rogue answers faster" is typical, not guaranteed; the starvation attack is shown as one burst.</span></td></tr>
+    </table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick, shuffle, draw } = Lab;
+let S;
+function reset(){ S = { bind:[], pc:null, log:[], last:null, err:false }; render(); }
+const C = () => ({ g:$('g').checked, v:$('v').checked, tr:$('tr').checked, rl:$('rl').checked, o82:$('o82').checked, ta:$('ta').checked, rogue:$('rogue').checked });
+function simulate(c){
+  const on = c.g && c.v, out = { steps:[], pc:null, log:[], bind:null };
+  const step = (from, to, msg, ok, why) => out.steps.push({ from, to, msg, ok, why });
+  step('PC', 'SW', 'DISCOVER (broadcast)', true);
+  if (S.err) { step('SW', 'SRV', L('Fa0/2 err-disabled，攻击者已断开', 'Fa0/2 is err-disabled; the attacker is cut off'), true); }
+  // legit path
+  let legit = 'ok';
+  if (on && c.o82 && !c.ta) legit = 'o82';
+  if (legit === 'o82'){ step('SW', 'R1', 'DISCOVER + Option 82 (giaddr 0.0.0.0)', false, ['R1 收到带 Option 82、但 giaddr 为 0 的包，认为不可信，丢弃。', 'R1 sees Option 82 with giaddr 0 and drops it as untrusted.']); }
+  else step('SW', 'R1', 'DISCOVER', true);
+  let legitOffer = legit === 'ok';
+  if (legitOffer){ if (on && !c.tr){ step('R1', 'SW', 'OFFER 192.168.10.11 · GW .1', false, ['G0/1 没 trust：真服务器的 OFFER 也是从 untrusted 口进来的，丢！', 'G0/1 isn\'t trusted: the real server\'s OFFER arrives on an untrusted port and is dropped!']); legitOffer = false; out.log.push(['s', '%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT: DHCP_SNOOPING drop message on untrusted port, message type: DHCPOFFER (Gi0/1)']); } else step('R1', 'SW', 'OFFER 192.168.10.11 · GW .1', true); }
+  let rogueOffer = c.rogue && !S.err;
+  if (rogueOffer){ if (on){ step('EVE', 'SW', 'OFFER 192.168.10.200 · GW .66', false, ['Fa0/2 是 untrusted：服务器消息一律丢。', 'Fa0/2 is untrusted: server messages are always dropped.']); rogueOffer = false; out.log.push(['s', '%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT: DHCP_SNOOPING drop message on untrusted port, message type: DHCPOFFER (Fa0/2)']); } else step('EVE', 'SW', 'OFFER 192.168.10.200 · GW .66', true); }
+  if (rogueOffer){ step('SW', 'PC', L('冒牌 OFFER 先到！', 'The rogue OFFER arrives first!'), true); out.pc = { ip:'192.168.10.200', gw:'192.168.10.66', dns:'192.168.10.66', bad:true }; }
+  else if (legitOffer){ step('SW', 'PC', 'OFFER → REQUEST → ACK', true); out.pc = { ip:'192.168.10.11', gw:'192.168.10.1', dns:'192.168.10.1' }; if (on) out.bind = { mac:'00:50:79:66:68:0A', ip:'192.168.10.11', port:'FastEthernet0/1' }; }
+  else out.pc = { none:true };
+  return out;
+}
+function boot(){ const r = simulate(C()); S.last = r; S.pc = r.pc; if (r.bind && !S.bind.some(b => b.ip === r.bind.ip)) S.bind.push(r.bind); S.log.unshift(...r.log); render(); }
+function starve(){
+  const c = C(); S.last = { starve:true };
+  if (c.g && c.v && c.rl && !S.err){ S.err = true; S.log.unshift(['s', '%PM-4-ERR_DISABLE: dhcp-rate-limit error detected on Fa0/2, putting Fa0/2 in err-disable state'], ['s', '%DHCP_SNOOPING-4-DHCP_SNOOPING_ERRDISABLE_WARNING: DHCP Snooping received 10 DHCP packets on interface Fa0/2']); S.starveRes = 'blocked'; }
+  else if (!S.err){ S.starveRes = 'drained'; }
+  render();
+}
+const cv = $('cv');
+function draw1(){
+  const W = 1100, H = 300, c = Lab.fit(cv, W, H), N = { PC:{ x:130, y:80 }, EVE:{ x:130, y:220 }, SW:{ x:470, y:150 }, R1:{ x:860, y:150 } }, k = C(), on = k.g && k.v;
+  draw.line(c, N.PC.x, N.PC.y, N.SW.x, N.SW.y); draw.line(c, N.EVE.x, N.EVE.y, N.SW.x, N.SW.y, S.err ? '#B42318' : '#141414', 2, S.err ? [6, 6] : null); draw.line(c, N.SW.x, N.SW.y, N.R1.x, N.R1.y);
+  draw.box(c, N.SW.x, N.SW.y, 150, 60, '#141414'); draw.text(c, 'SW1', N.SW.x, N.SW.y - 8, 16, '#fff', 'center', 800); draw.text(c, on ? 'snooping VLAN 10' : L('snooping 关', 'snooping off'), N.SW.x, N.SW.y + 14, 11, on ? '#9AE6B4' : '#BDBDBD', 'center', 600, true);
+  draw.box(c, N.PC.x, N.PC.y, 150, 50); draw.text(c, 'PC-A', N.PC.x, N.PC.y - 8, 14, '#141414', 'center', 800); draw.text(c, 'Fa0/1 · untrusted', N.PC.x, N.PC.y + 11, 11, '#5C5C5C', 'center', 500, true);
+  draw.box(c, N.EVE.x, N.EVE.y, 150, 50, k.rogue ? '#FBE4E1' : '#fff', k.rogue ? '#B42318' : '#141414'); draw.text(c, k.rogue ? L('冒牌 DHCP', 'Rogue DHCP') : 'Fa0/2', N.EVE.x, N.EVE.y - 8, 14, '#141414', 'center', 800); draw.text(c, S.err ? 'err-disabled' : 'Fa0/2 · untrusted', N.EVE.x, N.EVE.y + 11, 11, S.err ? '#B42318' : '#5C5C5C', 'center', 600, true);
+  draw.box(c, N.R1.x, N.R1.y, 190, 60); draw.text(c, L('R1 · 真 DHCP 服务器', 'R1 · real DHCP server'), N.R1.x, N.R1.y - 8, 14, '#141414', 'center', 800); draw.text(c, '192.168.10.1', N.R1.x, N.R1.y + 13, 11, '#5C5C5C', 'center', 500, true);
+  draw.text(c, 'G0/1 · ' + (on && k.tr ? 'trusted' : 'untrusted'), 640, 132, 12, on && k.tr ? '#0B7A3E' : '#B45309', 'center', 700, true);
+  if (S.last && S.last.steps){ S.last.steps.forEach((s, i) => draw.text(c, `${i + 1}. ${s.from} → ${s.to}: ${s.msg}${s.ok ? '' : '  ✕'}`, 600, 205 + i * 17, 11.5, s.ok ? '#141414' : '#B42318', 'left', 600, true)); }
+}
+function render(){
+  draw1();
+  $('term').textContent = `MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface\n------------------  ---------------  ----------  -------------  ----  --------------------\n${S.bind.map(b => `${b.mac}   ${b.ip.padEnd(15)}  86400       dhcp-snooping   10    ${b.port}`).join('\n')}${S.bind.length ? '\n' : ''}Total number of bindings: ${S.bind.length}`;
+  const p = S.pc; $('pc').textContent = !p ? L('（还没开机）', '(not booted yet)') : p.none ? `   Autoconfiguration IPv4 Address. . : 169.254.37.12\n   Subnet Mask . . . . . . . . . . . : 255.255.0.0\n   Default Gateway . . . . . . . . . :` : `   IPv4 Address. . . . . . . . . . . : ${p.ip}\n   Subnet Mask . . . . . . . . . . . : 255.255.255.0\n   Default Gateway . . . . . . . . . : ${p.gw}\n   DNS Servers . . . . . . . . . . . : ${p.dns}`;
+  $('log').innerHTML = S.log.map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('') || `<div class="note">${L('（空）', '(empty)')}</div>`;
+  const el = $('narr1'), L1 = S.last;
+  if (!L1){ el.className = 'narr info'; el.innerHTML = L('调好上面的开关，点"PC-A 开机要地址"。', 'Set the switches above, then click "PC-A boots".'); return; }
+  if (L1.starve){ el.className = 'narr ' + (S.starveRes === 'blocked' ? 'ok' : 'warn'); el.innerHTML = S.starveRes === 'blocked' ? L('攻击者用成千上万个假 MAC 发 DISCOVER 想把地址池耗光。超过每秒 10 个 → Fa0/2 被 <b>err-disable</b>，攻击停了。', 'The attacker sends thousands of DISCOVERs from fake MACs to drain the pool. Over 10 per second → Fa0/2 is <b>err-disabled</b> and the attack stops.') : S.err ? L('Fa0/2 已经 err-disabled。', 'Fa0/2 is already err-disabled.') : L('没有限速：成千上万个假 DISCOVER 把 R1 的地址池耗光了，新来的电脑拿不到地址；接着冒牌服务器就能"补位"。', 'No rate limit: thousands of fake DISCOVERs drain R1\'s pool, so new PCs get nothing, and the rogue server steps into the gap.'); return; }
+  if (p && p.bad){ el.className = 'narr warn'; el.innerHTML = L('PC-A 听了<b>冒牌服务器</b>的：网关和 DNS 都是 192.168.10.66（攻击者）。PC-A 所有出网流量都会先经过他：中间人攻击成功。', 'PC-A believed the <b>rogue server</b>: gateway and DNS are both 192.168.10.66 (the attacker). All PC-A\'s outbound traffic passes through him: a successful man-in-the-middle.'); }
+  else if (p && p.none){ const k = C(); el.className = 'narr warn'; el.innerHTML = (k.g && k.v && !k.tr) ? L('冒牌的被挡了，可<b>真服务器的 OFFER 也被挡了</b>：G0/1 没 trust。PC-A 只能用 169.254 自动地址。', 'The rogue is blocked, but <b>so is the real server\'s OFFER</b>: G0/1 isn\'t trusted. PC-A falls back to 169.254.') : L('Option 82 问题：交换机插了 Option 82、giaddr 却是 0，R1 当成不可信的包丢掉了。修：R1 上 <code>ip dhcp relay information trust-all</code>，或交换机上 <code>no ip dhcp snooping information option</code>。', 'Option 82: the switch inserted it with giaddr 0, and R1 dropped the packet as untrusted. Fix: <code>ip dhcp relay information trust-all</code> on R1, or <code>no ip dhcp snooping information option</code> on the switch.'); }
+  else { el.className = 'narr ok'; el.innerHTML = L('PC-A 从<b>真服务器</b>拿到 192.168.10.11，网关 .1。' + (C().g && C().v ? '交换机顺手记进了绑定表。' : ''), 'PC-A got 192.168.10.11 with gateway .1 from the <b>real server</b>.' + (C().g && C().v ? ' The switch recorded it in the binding table.' : '')); }
+}
+$('boot').onclick = boot; $('starve').onclick = starve; $('rst').onclick = reset;
+['g', 'v', 'tr', 'rl', 'o82', 'ta', 'rogue'].forEach(id => $(id).onchange = () => { S.last = null; render(); });
+window.addEventListener('resize', draw1);
+
+// ---------- ② faults ----------
+const FAULTS = [
+  { sym:'SW1# show ip dhcp snooping\nSwitch DHCP snooping is enabled\nDHCP snooping is configured on following VLANs:\nnone\n...\nPC-A: IPv4 192.168.10.200  Gateway 192.168.10.66', a:0 },
+  { sym:'SW1# show ip dhcp snooping\nSwitch DHCP snooping is enabled\nDHCP snooping is operational on following VLANs:\n10\nInterface                  Trusted    Allow option    Rate limit (pps)\n-----------------------    -------    ------------    ----------------\nFastEthernet0/1            no         no              10\n%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT: ... message type: DHCPOFFER (Gi0/1)\nPC-A: 169.254.x.x', a:1 },
+  { sym:'SW1: Gi0/1 trusted, VLAN 10 enabled\nR1# debug ip dhcp server packet\nDHCPD: inconsistent relay information.\nDHCPD: relay information option exists, but giaddr is zero.\nPC-A: 169.254.x.x', a:2 },
+  { sym:'%DHCP_SNOOPING-4-DHCP_SNOOPING_ERRDISABLE_WARNING: DHCP Snooping received 10 DHCP packets on interface Fa0/7\n%PM-4-ERR_DISABLE: dhcp-rate-limit error detected on Fa0/7, putting Fa0/7 in err-disable state', a:3 },
+];
+const FO = [['没有 ip dhcp snooping vlan 10', 'Missing ip dhcp snooping vlan 10'], ['上联 G0/1 没 trust', 'Uplink G0/1 not trusted'], ['Option 82：服务器不信任 giaddr 为 0 的包', 'Option 82: the server rejects giaddr 0'], ['DHCP 限速超了，端口 err-disable', 'DHCP rate limit exceeded, port err-disabled']];
+let F, d2, s2 = { r:0, n:0 }, ord;
+function render2(){
+  $('narr2').innerHTML = L('读左边的输出，判断原因。', 'Read the output on the left and pick the cause.');
+  if (!F) return; $('sym').textContent = F.sym;
+  $('o2').innerHTML = ord.map(i => `<button class="opt b" data-i="${i}">${esc(TX(FO[i]))}</button>`).join('');
+  $('o2').querySelectorAll('.opt').forEach(b => b.onclick = () => { if (d2) return; d2 = true; const ok = +b.dataset.i === F.a; s2.n++; if (ok) s2.r++; b.classList.add(ok ? 'right' : 'wrong'); if (!ok) $('o2').querySelector(`[data-i="${F.a}"]`).classList.add('right'); $('sc2').textContent = `${s2.r} / ${s2.n}`; });
+}
+function newF(){ F = pick(FAULTS); d2 = false; ord = shuffle([0, 1, 2, 3]); render2(); }
+$('nx2').onclick = newF;
+
+Lab.quiz([
+  { q:['开了 DHCP Snooping 后，接 PC 的口默认是？', 'After enabling DHCP snooping, PC ports are by default?'], o:['untrusted', 'trusted', 'err-disabled', ['不受影响', 'Unaffected']], a:0, w:['', ''] },
+  { q:['untrusted 口收到哪种消息会丢？', 'Which message is dropped on an untrusted port?'], o:['DHCPOFFER', 'DHCPDISCOVER', 'DHCPREQUEST', ['都不丢', 'None']], a:0, w:['服务器发的 OFFER / ACK / NAK 只能从 trusted 口进来。', 'Server messages (OFFER / ACK / NAK) are accepted only on trusted ports.'] },
+  { q:['配了 <code>ip dhcp snooping</code> 和 trust，PC 却没受保护，还能拿到冒牌地址。漏了什么？', '<code>ip dhcp snooping</code> and trust are set, yet PCs still get rogue addresses. What\'s missing?'], o:['ip dhcp snooping vlan 10', 'ip dhcp snooping limit rate', 'ip arp inspection vlan 10', 'service dhcp'], a:0, w:['Snooping 要按 VLAN 开启。（你 11-01 答对过这题。）', 'Snooping must be enabled per VLAN. (You got this right on 11-01.)'] },
+  { q:['哪个口应该 trust？', 'Which port should be trusted?'], o:[['通往真 DHCP 服务器的上联', 'The uplink towards the real DHCP server'], ['所有接 PC 的口', 'All PC ports'], ['接打印机的口', 'The printer port'], ['没有口需要', 'None']], a:0, w:['', ''] },
+  { q:['绑定表里记了什么？', 'What does the binding table record?'], o:[['MAC、IP、租期、VLAN、端口', 'MAC, IP, lease, VLAN, port'], ['只有 IP', 'Only IPs'], ['路由', 'Routes'], ['用户名', 'Usernames']], a:0, w:['DAI 和 IP Source Guard 都用它。', 'DAI and IP Source Guard both use it.'] },
+  { q:['DHCP 饿死攻击的目的？', 'What is a DHCP starvation attack for?'], o:[['耗光地址池，再让冒牌服务器补位', 'Drain the pool so a rogue server can step in'], ['破解 WPA2 密码', 'Crack WPA2'], ['让 STP 重算', 'Trigger STP recalculation'], ['加快 DHCP', 'Speed up DHCP']], a:0, w:['防御：DHCP 限速 + Port Security。', 'Defence: DHCP rate limiting + Port Security.'] },
+  { q:['<code>relay information option exists, but giaddr is zero</code>，最直接的修法？', '<code>relay information option exists, but giaddr is zero</code>: the most direct fix?'], o:[['交换机 no ip dhcp snooping information option', 'On the switch: no ip dhcp snooping information option'], ['把 G0/1 改成 untrusted', 'Make G0/1 untrusted'], ['关掉 DHCP 服务器', 'Disable the DHCP server'], ['给 PC 配静态地址', 'Give PCs static addresses']], a:0, w:['或者在 IOS DHCP 服务器上 <code>ip dhcp relay information trust-all</code>。', 'Or <code>ip dhcp relay information trust-all</code> on the IOS DHCP server.'] },
+  { q:['DHCP 限速超过后端口变成？', 'Exceeding the DHCP rate limit puts the port in?'], o:['err-disabled', ['trusted', 'trusted'], ['只读', 'read-only'], ['不受影响', 'unaffected']], a:0, w:['恢复：<code>errdisable recovery cause dhcp-rate-limit</code>。', 'Recover with <code>errdisable recovery cause dhcp-rate-limit</code>.'] },
+  { q:['DHCP 服务器和客户端的端口？', 'DHCP server and client ports?'], o:['UDP 67 / 68', 'TCP 67 / 68', 'UDP 546 / 547', 'UDP 53'], a:0, w:['', ''] },
+  { q:['为什么 DAI 必须先开 DHCP Snooping？', 'Why must DHCP snooping be on before DAI?'], o:[['DAI 要用绑定表来检查 ARP', 'DAI checks ARP against the binding table'], ['DAI 是 DHCP 的一部分', 'DAI is part of DHCP'], ['为了限速', 'For rate limiting'], ['不需要', 'It doesn\'t need to be']], a:0, w:['', ''] },
+]);
+Lab.onLang(() => { render(); render2(); });
+reset(); newF();
+Lab.init({ title:['DHCP Snooping · CCNA 互动实验室', 'DHCP Snooping · CCNA Interactive Lab'], onTab:() => draw1() });
+})();
+</script>
+</body>
+</html>

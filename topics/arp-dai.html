@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARP 欺骗 vs DAI</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>.log{font:12.5px/1.6 var(--mono);background:var(--paper);padding:8px 10px;max-height:220px;overflow:auto}.log .s{color:var(--bad)}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="dhcp-snooping.html"><span class="zh">先看：DHCP Snooping</span><span class="en">First: DHCP Snooping</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">ARP 谁说都信，DAI 拿 DHCP 绑定表一对，说谎的 ARP 就地丢掉</span><span class="en">ARP believes anyone; DAI checks each ARP against the DHCP binding table and drops the liars</span></h1>
+  <p class="sub"><span class="zh">PC 要把包交给网关 192.168.10.1，得先用 ARP 问到网关的 MAC。ARP 没有任何验证：攻击者 Eve 不停地喊"192.168.10.1 的 MAC 是我"（免费 ARP），PC 就把她当网关，流量全从她那过（<b>中间人</b>）。<b>DAI</b>（动态 ARP 检测）在交换机的 untrusted 口上检查每个 ARP：发送者 IP 和 MAC 要和 <b>DHCP Snooping 绑定表</b>对得上，否则丢弃。</span><span class="en">To hand a packet to the gateway 192.168.10.1, a PC first ARPs for its MAC. ARP has no verification: attacker Eve keeps announcing "192.168.10.1 is at my MAC" (gratuitous ARP), the PC adopts her as its gateway, and all its traffic passes through her (<b>man-in-the-middle</b>). <b>DAI</b> (Dynamic ARP Inspection) checks every ARP on untrusted switch ports: the sender IP and MAC must match the <b>DHCP snooping binding table</b>, or the ARP is dropped.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 投毒 vs DAI</span><span class="en">① Poisoning vs DAI</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② DAI 判一判</span><span class="en">② You be DAI</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label class="ck"><input type="checkbox" id="sn" checked> ip dhcp snooping vlan 10</label><label class="ck"><input type="checkbox" id="dai" checked> ip arp inspection vlan 10</label></div>
+      <div class="ctl"><label class="ck"><input type="checkbox" id="tr" checked> G0/1: ip arp inspection trust</label><label class="ck"><input type="checkbox" id="acl"> <span class="zh">打印机用 ARP ACL 放行</span><span class="en">ARP ACL permits the printer</span></label></div>
+    </div>
+    <div class="row"><button class="b" id="a1">PC-A ARP: who has .1?</button><button class="b" id="a2">☠ Eve: ".1 is at Eve"</button><button class="b" id="a3">🖨 <span class="zh">打印机 ARP（静态 IP）</span><span class="en">Printer ARP (static IP)</span></button><button class="b go" id="a4">▶ <span class="zh">PC-A 上网</span><span class="en">PC-A browses</span></button><button class="b" id="rst">↺</button></div>
+    <div class="narr" id="narr1"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv" class="wide"></canvas></div>
+    <div class="two">
+      <div class="card"><h3>PC-A&gt; arp -a · SW1# show ip dhcp snooping binding</h3><pre class="term" id="term"></pre></div>
+      <div class="card"><h3><span class="zh">日志</span><span class="en">Log</span></h3><div class="log" id="log"></div></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="two" style="margin-top:6px">
+      <div class="card"><h3><span class="zh">绑定表 + 设置</span><span class="en">Binding table + settings</span></h3><pre class="term" id="bt"></pre></div>
+      <div class="card"><h3>🎲 <span class="zh">这个 ARP 放不放？</span><span class="en">Pass or drop this ARP?</span> <span class="score" id="sc2"></span></h3><div class="kv" id="qa"></div>
+        <div class="row"><button class="b" id="pass">✓ <span class="zh">放行</span><span class="en">Pass</span></button><button class="b" id="drop">✕ <span class="zh">丢弃</span><span class="en">Drop</span></button></div><div id="fb2"></div><div class="row"><button class="b" id="nx2"><span class="zh">下一个</span><span class="en">Next</span></button></div></div>
+    </div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3><p class="zh">DAI 只查 <b>untrusted 口</b>来的 ARP，默认比对<b>发送者 IP + 发送者 MAC</b>；对不上就丢，还按 <b>15 pps</b> 限速。</p><p class="en">DAI inspects ARP only on <b>untrusted ports</b>, by default comparing <b>sender IP + sender MAC</b>; mismatches are dropped, with a <b>15 pps</b> rate limit.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">你之前的薄弱点</span><span class="en">Your earlier weak spots</span></h3>
+      <p class="zh"><b>上联忘了 trust</b>：网关 IP 是静态的，不在绑定表 → 网关的 ARP 被<b>丢弃</b>（原因一）；trunk 上 ARP 多，超过 15 pps → <b>err-disable</b>（原因二）。</p><p class="zh"><b>静态 IP 设备</b>：用 ARP ACL + <code>ip arp inspection filter</code>，不要把用户口 trust。</p><p class="zh"><b>Port Security 挡不住</b>：Eve 用的是自己的真 MAC。</p>
+      <p class="en"><b>Forgetting to trust the uplink</b>: the gateway\'s IP is static and not in the table → its ARPs are <b>dropped</b> (reason one); a trunk carries lots of ARP and exceeds 15 pps → <b>err-disable</b> (reason two).</p><p class="en"><b>Static-IP devices</b>: use an ARP ACL + <code>ip arp inspection filter</code>; never trust user ports.</p><p class="en"><b>Port Security doesn\'t help</b>: Eve uses her own real MAC.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3>
+      <ol class="zh"><li>关掉 DAI：Eve 喊一次，再让 PC-A 上网。</li><li>打开 DAI，重来。</li><li>取消 G0/1 trust，PC-A 问网关。</li><li>打印机 ARP，有和没有 ARP ACL 各试一次。</li><li>关掉 snooping、只留 DAI。</li></ol>
+      <ol class="en"><li>Turn DAI off: Eve announces once, then PC-A browses.</li><li>Turn DAI on and repeat.</li><li>Untrust G0/1 and have PC-A ARP for the gateway.</li><li>Printer ARP, with and without the ARP ACL.</li><li>Turn snooping off and leave only DAI.</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 5.7）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 5.7)</span></summary>
+<pre class="cfg">SW1(config)# ip dhcp snooping
+SW1(config)# ip dhcp snooping vlan 10
+SW1(config)# ip arp inspection vlan 10
+SW1(config)# interface g0/1
+SW1(config-if)# ip dhcp snooping trust
+SW1(config-if)# ip arp inspection trust          ! <span class="zh">两条不同的 trust</span><span class="en">two separate trust commands</span>
+SW1(config)# arp access-list PRINTERS
+SW1(config-arp-nacl)# permit ip host 192.168.10.50 mac host 0050.7966.6850
+SW1(config)# ip arp inspection filter PRINTERS vlan 10
+SW1(config)# ip arp inspection validate src-mac dst-mac ip   ! <span class="zh">要写在一行</span><span class="en">one line, or later ones overwrite</span>
+SW1# show ip arp inspection statistics</pre>
+    <table>
+      <tr><td><span class="zh">日志</span><span class="en">Logs</span></td><td><code>%SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Res) on Fa0/2, vlan 10.([de:ad:be:ef:00:01/192.168.10.1/…])</code></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">R1 也会被 Eve 投毒（双向中间人），这里只画了 PC-A 一边；ARP 回复的细节（请求 / 回复 / 免费 ARP）合并成一个"宣告"。IPv6 没有 ARP，DAI 不保护 IPv6。</span><span class="en">Eve also poisons R1 (two-way MITM); only PC-A\'s side is drawn. ARP request / reply / gratuitous ARP are merged into one "announcement". IPv6 has no ARP, so DAI doesn\'t protect it.</span></td></tr>
+    </table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick, draw } = Lab;
+const M = { A:'0050.7966.680a', EVE:'dead.beef.0001', R1:'00a1.b2c3.0100', PR:'0050.7966.6850' };
+const BIND = [['00:50:79:66:68:0A', '192.168.10.11', 'Fa0/1'], ['DE:AD:BE:EF:00:01', '192.168.10.12', 'Fa0/2']];
+let S;
+function reset(){ S = { arp:{}, log:[], last:null, err:false }; render(); }
+const C = () => ({ sn:$('sn').checked, dai:$('dai').checked, tr:$('tr').checked, acl:$('acl').checked });
+const inBind = (ip, mac) => BIND.some(b => b[1] === ip && b[0].replace(/:/g, '').toLowerCase() === mac.replace(/\./g, ''));
+function check(ip, mac, port, c){
+  const on = c.dai && c.sn;
+  if (c.dai && !c.sn) return { pass:false, why:['开了 DAI 但没开 DHCP Snooping：绑定表是空的，untrusted 口上<b>所有</b> ARP 都对不上，全丢。', 'DAI is on without DHCP snooping: the binding table is empty, so <b>every</b> ARP on untrusted ports fails and is dropped.'] };
+  if (!on) return { pass:true, why:['没开 DAI：交换机不看 ARP 内容，照常转发。', 'DAI is off: the switch doesn\'t look inside ARP and forwards it.'] };
+  if (port === 'G0/1' && c.tr) return { pass:true, why:['G0/1 是 DAI trusted：不检查。', 'G0/1 is DAI-trusted: not inspected.'] };
+  if (ip === '192.168.10.50' && c.acl) return { pass:true, why:['ARP ACL 先查：打印机的 IP + MAC 在 permit 里 → 放行。', 'The ARP ACL is checked first: the printer\'s IP + MAC are permitted → pass.'] };
+  if (inBind(ip, mac)) return { pass:true, why:['发送者 IP + MAC 和绑定表一致 → 放行。', 'Sender IP + MAC match the binding table → pass.'] };
+  return { pass:false, why:[`${ip} / ${mac} 不在绑定表里 → <b>丢弃</b>。`, `${ip} / ${mac} isn\'t in the binding table → <b>dropped</b>.`] };
+}
+const logDeny = (port, mac, ip) => S.log.unshift(['s', `%SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Res) on ${port}, vlan 10.([${mac}/${ip}/…])`]);
+function act(k){
+  const c = C(); let r;
+  if (k === 'a1'){ r = check('192.168.10.1', M.R1, 'G0/1', c); if (r.pass) S.arp['192.168.10.1'] = M.R1; else logDeny('Gi0/1', M.R1, '192.168.10.1'); S.last = { k, r }; }
+  if (k === 'a2'){ r = check('192.168.10.1', M.EVE, 'Fa0/2', c); if (r.pass) S.arp['192.168.10.1'] = M.EVE; else logDeny('Fa0/2', M.EVE, '192.168.10.1'); S.last = { k, r }; }
+  if (k === 'a3'){ r = check('192.168.10.50', M.PR, 'Fa0/3', c); if (r.pass) S.arp['192.168.10.50'] = M.PR; else logDeny('Fa0/3', M.PR, '192.168.10.50'); S.last = { k, r }; }
+  if (k === 'a4'){ const gw = S.arp['192.168.10.1']; S.last = { k, via:gw === M.EVE ? 'EVE' : gw === M.R1 ? 'R1' : null }; }
+  render();
+}
+const cv = $('cv');
+function draw1(){
+  const W = 1100, H = 300, c = Lab.fit(cv, W, H), N = { A:{ x:130, y:60 }, EVE:{ x:130, y:160 }, PR:{ x:130, y:255 }, SW:{ x:470, y:160 }, R1:{ x:840, y:160 } }, k = C();
+  ['A', 'EVE', 'PR'].forEach(n => draw.line(c, N[n].x, N[n].y, N.SW.x, N.SW.y)); draw.line(c, N.SW.x, N.SW.y, N.R1.x, N.R1.y);
+  draw.box(c, N.SW.x, N.SW.y, 160, 60, '#141414'); draw.text(c, 'SW1', N.SW.x, N.SW.y - 8, 16, '#fff', 'center', 800); draw.text(c, k.dai ? 'DAI VLAN 10' : L('DAI 关', 'DAI off'), N.SW.x, N.SW.y + 14, 11, k.dai ? '#9AE6B4' : '#BDBDBD', 'center', 600, true);
+  const dev = (n, t, s, warn) => { draw.box(c, N[n].x, N[n].y, 170, 50, warn ? '#FBE4E1' : '#fff', warn ? '#B42318' : '#141414'); draw.text(c, t, N[n].x, N[n].y - 9, 13.5, '#141414', 'center', 800); draw.text(c, s, N[n].x, N[n].y + 11, 10.5, '#5C5C5C', 'center', 500, true); };
+  dev('A', 'PC-A · DHCP .11', 'Fa0/1 · ' + M.A); dev('EVE', 'Eve · DHCP .12', 'Fa0/2 · ' + M.EVE, true); dev('PR', L('打印机 · 静态 .50', 'Printer · static .50'), 'Fa0/3 · ' + M.PR);
+  draw.box(c, N.R1.x, N.R1.y, 200, 56); draw.text(c, L('R1 网关 · 静态 .1', 'R1 gateway · static .1'), N.R1.x, N.R1.y - 9, 13.5, '#141414', 'center', 800); draw.text(c, 'G0/1 · ' + M.R1, N.R1.x, N.R1.y + 12, 10.5, '#5C5C5C', 'center', 500, true);
+  draw.text(c, 'G0/1 · ' + (k.dai ? (k.tr ? 'DAI trusted' : 'DAI untrusted') : '—'), 650, 142, 12, k.tr || !k.dai ? '#0B7A3E' : '#B45309', 'center', 700, true);
+  const L1 = S.last;
+  if (L1 && L1.k === 'a4'){
+    if (L1.via === 'EVE'){ draw.line(c, N.A.x + 85, N.A.y, N.SW.x - 20, N.SW.y - 30, '#B42318', 4); draw.line(c, N.SW.x - 20, N.SW.y - 10, N.EVE.x + 85, N.EVE.y, '#B42318', 4); draw.line(c, N.EVE.x + 85, N.EVE.y + 10, N.SW.x - 20, N.SW.y + 10, '#B42318', 4, [5, 4]); draw.line(c, N.SW.x + 80, N.SW.y, N.R1.x - 100, N.R1.y, '#B42318', 4, [5, 4]); draw.text(c, L('全部经过 Eve！', 'Everything passes through Eve!'), 300, 115, 13, '#B42318', 'center', 800); }
+    else if (L1.via === 'R1'){ draw.line(c, N.A.x + 85, N.A.y, N.SW.x - 20, N.SW.y - 30, '#0B7A3E', 4); draw.line(c, N.SW.x + 80, N.SW.y, N.R1.x - 100, N.R1.y, '#0B7A3E', 4); }
+  } else if (L1 && L1.r){ const from = L1.k === 'a1' ? N.R1 : L1.k === 'a2' ? N.EVE : N.PR; const col = L1.r.pass ? '#0B7A3E' : '#B42318'; draw.box(c, (from.x + N.SW.x) / 2, (from.y + N.SW.y) / 2 - 18, 76, 20, col, null); draw.text(c, L1.r.pass ? 'ARP ✓' : 'ARP ✕', (from.x + N.SW.x) / 2, (from.y + N.SW.y) / 2 - 18, 11.5, '#fff', 'center', 800); }
+}
+function render(){
+  draw1();
+  const arp = Object.entries(S.arp);
+  $('term').textContent = `PC-A> arp -a\n  Internet Address      Physical Address      Type\n${arp.map(([ip, m]) => `  ${ip.padEnd(20)}  ${m.replace(/\./g, '').match(/../g).join('-')}     dynamic${m === M.EVE ? '   <-- Eve!' : ''}`).join('\n') || L('  （空）', '  (empty)')}\n\nSW1# show ip dhcp snooping binding\n${C().sn ? BIND.map(b => `${b[0]}   ${b[1].padEnd(15)}  86400  dhcp-snooping  10  ${b[2]}`).join('\n') : 'Total number of bindings: 0'}`;
+  $('log').innerHTML = S.log.map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('') || `<div class="note">${L('（空）', '(empty)')}</div>`;
+  const el = $('narr1'), L1 = S.last;
+  if (!L1){ el.className = 'narr info'; el.innerHTML = L('先让 PC-A 问网关（正常），再让 Eve 喊，最后让 PC-A 上网，看流量走谁。', 'Let PC-A ARP for the gateway (normal), then let Eve announce, then have PC-A browse and see who carries the traffic.'); return; }
+  if (L1.k === 'a4'){ el.className = 'narr ' + (L1.via === 'EVE' ? 'warn' : L1.via ? 'ok' : 'amber'); el.innerHTML = L1.via === 'EVE' ? L('PC-A 的 ARP 表里网关 .1 对应的是 <b>Eve 的 MAC</b>：帧发给了 Eve，她看完再转给 R1。中间人成功，PC-A 毫无察觉。', 'PC-A\'s ARP table maps the gateway .1 to <b>Eve\'s MAC</b>: frames go to Eve, who reads and forwards them to R1. A successful man-in-the-middle, unnoticed by PC-A.') : L1.via ? L('网关 .1 → R1 的真 MAC，正常上网。', 'Gateway .1 → R1\'s real MAC: normal browsing.') : L('PC-A 还不知道网关的 MAC（ARP 被丢或者还没问），上不了网。', 'PC-A doesn\'t know the gateway\'s MAC (ARP dropped or not yet asked), so no browsing.'); return; }
+  const r = L1.r; el.className = 'narr ' + (r.pass ? (L1.k === 'a2' ? 'warn' : 'ok') : (L1.k === 'a2' ? 'ok' : 'warn'));
+  let extra = '';
+  if (L1.k === 'a1' && !r.pass) extra = L(' 网关 IP 是静态配的，不在绑定表 → 真网关的 ARP 被丢，<b>全 VLAN 断网</b>。trunk 上 ARP 多，超过 15 pps 还会被 err-disable。修：G0/1 <code>ip arp inspection trust</code>。', ' The gateway\'s IP is static and not in the table → the real gateway\'s ARPs are dropped and <b>the whole VLAN loses connectivity</b>. A busy trunk also exceeds 15 pps and err-disables. Fix: <code>ip arp inspection trust</code> on G0/1.');
+  if (L1.k === 'a2' && r.pass) extra = L(' PC-A 的 ARP 表被改成了 Eve 的 MAC。现在点"PC-A 上网"。', ' PC-A\'s ARP entry now points to Eve. Click "PC-A browses".');
+  if (L1.k === 'a3' && !r.pass) extra = L(' 打印机是静态 IP，DHCP 绑定表里没有它。修法：ARP ACL + filter，<b>不要</b> trust Fa0/3。', ' The printer has a static IP, so it isn\'t in the binding table. Fix: an ARP ACL + filter, <b>not</b> trusting Fa0/3.');
+  el.innerHTML = TX(r.why) + extra;
+}
+['a1', 'a2', 'a3', 'a4'].forEach(k => $(k).onclick = () => act(k));
+$('rst').onclick = reset; ['sn', 'dai', 'tr', 'acl'].forEach(id => $(id).onchange = () => { S.last = null; render(); });
+window.addEventListener('resize', draw1);
+
+// ---------- ② ----------
+const QS = [
+  { ip:'192.168.10.11', mac:'0050.7966.680a', port:'Fa0/1', tr:false, acl:false },
+  { ip:'192.168.10.1', mac:'dead.beef.0001', port:'Fa0/2', tr:false, acl:false },
+  { ip:'192.168.10.1', mac:'00a1.b2c3.0100', port:'G0/1', tr:true, acl:false },
+  { ip:'192.168.10.1', mac:'00a1.b2c3.0100', port:'G0/1', tr:false, acl:false },
+  { ip:'192.168.10.50', mac:'0050.7966.6850', port:'Fa0/3', tr:false, acl:true },
+  { ip:'192.168.10.50', mac:'0050.7966.6850', port:'Fa0/3', tr:false, acl:false },
+  { ip:'192.168.10.12', mac:'dead.beef.0001', port:'Fa0/2', tr:false, acl:false },
+  { ip:'192.168.10.11', mac:'dead.beef.0001', port:'Fa0/2', tr:false, acl:false },
+];
+let q, d2, s2 = { r:0, n:0 };
+function render2(){
+  $('bt').textContent = `MacAddress          IpAddress        VLAN  Interface\n${BIND.map(b => `${b[0]}   ${b[1].padEnd(15)}  10    ${b[2]}`).join('\n')}\n\nip arp inspection vlan 10${q && q.acl ? '\nip arp inspection filter PRINTERS vlan 10\n  permit ip host 192.168.10.50 mac host 0050.7966.6850' : ''}\nGi0/1: ${q && q.tr ? 'ip arp inspection trust' : L('（没 trust）', '(not trusted)')}`;
+  if (!q) return;
+  $('qa').innerHTML = `<span>${L('收到的口', 'Ingress port')}</span><span>${q.port}</span><span>Sender IP</span><span>${q.ip}</span><span>Sender MAC</span><span>${q.mac}</span>`;
+}
+function newQ(){ q = pick(QS); d2 = false; $('fb2').innerHTML = ''; render2(); }
+function ans(p){ if (d2) return; d2 = true; const r = check(q.ip, q.mac, q.port, { sn:true, dai:true, tr:q.tr, acl:q.acl }); const ok = p === r.pass; s2.n++; if (ok) s2.r++; $('fb2').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> ${r.pass ? L('放行', 'Pass') : L('丢弃', 'Drop')}. ${TX(r.why)}</div>`; $('sc2').textContent = `${s2.r} / ${s2.n}`; }
+$('pass').onclick = () => ans(true); $('drop').onclick = () => ans(false); $('nx2').onclick = newQ;
+
+Lab.quiz([
+  { q:['DAI 用什么来判断 ARP 是否合法？', 'What does DAI compare ARP against?'], o:[['DHCP Snooping 绑定表（和 ARP ACL）', 'The DHCP snooping binding table (and ARP ACLs)'], ['MAC 地址表', 'The MAC address table'], ['路由表', 'The routing table'], ['CDP 邻居表', 'The CDP neighbour table']], a:0, w:['', ''] },
+  { q:['DAI 默认检查 ARP 的哪些字段？', 'Which ARP fields does DAI check by default?'], o:[['发送者 IP 和发送者 MAC', 'Sender IP and sender MAC'], ['目标 IP 和目标 MAC', 'Target IP and target MAC'], ['以太网源 MAC', 'The Ethernet source MAC'], ['全部字段', 'Every field']], a:0, w:['再多查要用 <code>ip arp inspection validate</code>。', 'More checks need <code>ip arp inspection validate</code>.'] },
+  { q:['上联 G0/1 忘了 <code>ip arp inspection trust</code>，网关 IP 是静态的。结果？', 'Uplink G0/1 lacks <code>ip arp inspection trust</code> and the gateway IP is static. Result?'], o:[['网关的 ARP 被丢，VLAN 断网；超过 15 pps 还会 err-disable', 'The gateway\'s ARPs are dropped and the VLAN loses connectivity; over 15 pps it also err-disables'], ['没影响', 'No effect'], ['只是 CPU 高一点', 'Only higher CPU'], ['DHCP 停止工作', 'DHCP stops']], a:0, w:['两点都要说出来：丢弃（不在绑定表）+ 限速 err-disable。', 'Name both: dropping (not in the table) + rate-limit err-disable.'] },
+  { q:['静态 IP 的打印机连在 untrusted 口，怎么让 DAI 放行它？', 'A static-IP printer sits on an untrusted port. How do you let DAI pass it?'], o:[['ARP ACL + ip arp inspection filter', 'ARP ACL + ip arp inspection filter'], ['把它的口 trust', 'Trust its port'], ['关掉 DAI', 'Disable DAI'], ['Port Security sticky', 'Port Security sticky']], a:0, w:['不要 trust 用户口。', 'Never trust user ports.'] },
+  { q:['DAI untrusted 口默认 ARP 限速？', 'The default ARP rate limit on untrusted DAI ports?'], o:['15 pps', '10 pps', '100 pps', ['不限速', 'Unlimited']], a:0, w:['trusted 口不限速。', 'Trusted ports are unlimited.'] },
+  { q:['开 DAI 之前必须先开什么？', 'What must be enabled before DAI?'], o:[['该 VLAN 的 DHCP Snooping', 'DHCP snooping for that VLAN'], ['Port Security', 'Port Security'], ['STP', 'STP'], ['IP routing', 'IP routing']], a:0, w:['否则绑定表为空（静态 IP 环境除外：可以只用 ARP ACL）。', 'Otherwise the binding table is empty (except static-only setups using ARP ACLs).'] },
+  { q:['<code>arp access-list</code> 加了 <code>static</code> 关键字（filter … static）的意思？', 'What does the <code>static</code> keyword on the filter mean?'], o:[['ACL 没匹配就直接丢，不再查绑定表', 'No ACL match means drop, without checking the binding table'], ['只允许静态 MAC', 'Only static MACs allowed'], ['ACL 不能改', 'The ACL can\'t be changed'], ['关闭限速', 'Disables rate limiting']], a:0, w:['= 把隐式 deny 加回来（你 11-04 理解过这一点）。', '= restores the implicit deny (you worked through this on 11-04).'] },
+  { q:['Eve 用自己的真实 MAC 冒充网关。Port Security 能挡住吗？', 'Eve impersonates the gateway using her own real MAC. Does Port Security stop it?'], o:[['不能', 'No'], ['能', 'Yes'], ['restrict 模式能', 'In restrict mode'], ['sticky 能', 'With sticky']], a:0, w:['', ''] },
+  { q:['两条 validate 命令分开写会怎样？', 'What happens with two separate validate commands?'], o:[['后一条覆盖前一条', 'The second overwrites the first'], ['两条叠加', 'They combine'], ['报错', 'An error'], ['都失效', 'Both stop working']], a:0, w:['要写在一行：validate src-mac dst-mac ip。', 'Put them on one line: validate src-mac dst-mac ip.'] },
+  { q:['DAI 丢弃 ARP 时的日志关键字？', 'The log keyword when DAI drops an ARP?'], o:['%SW_DAI-4-DHCP_SNOOPING_DENY', '%PORT_SECURITY-2-PSECURE_VIOLATION', '%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT', '%SPANTREE-2-BLOCK_BPDUGUARD'], a:0, w:['', ''] },
+]);
+Lab.onLang(() => { render(); render2(); });
+reset(); newQ();
+Lab.init({ title:['ARP 欺骗 vs DAI · CCNA 互动实验室', 'ARP Spoofing vs DAI · CCNA Interactive Lab'], onTab:() => draw1() });
+})();
+</script>
+</body>
+</html>

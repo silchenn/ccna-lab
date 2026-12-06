@@ -143,10 +143,10 @@ const MODULES = [
   { n:5, w:15, zh:'安全基础', en:'Security Fundamentals', topics:[
     { zh:'无线安全实验室', en:'Wireless Security Lab', dzh:'在 WLC 安全设置页亲手配 WPA2 / WPA3 / 802.1X / OWE，再放攻击者（偷听、离线猜密码、伪造 Deauth、离职员工、邪恶双胞胎）；WEP→WPA3 分拣、EAP 四种对比 + 场景题、浏览器真算 PMK、10 题测验', den:'Configure WPA2 / WPA3 / 802.1X / OWE on the WLC security page, then unleash attackers (eavesdrop, offline guessing, forged Deauth, a leaver, evil twin); WEP→WPA3 sorting, four EAP types + scenarios, a real PMK computed in the browser, 10-question quiz', href:'topics/wireless-security.html' },
     { zh:'WPA / 802.1X 慢镜头', en:'WPA / 802.1X slow-mo', dzh:'四次握手逐帧、Eve 拿录下的 MIC 离线猜密码、SAE 为什么猜不了、802.1X / PEAP 经 WLC 到 ISE、伪造 Deauth vs PMF', den:'The 4-way handshake frame by frame, Eve cracking offline from the recorded MIC, why SAE stops it, 802.1X / PEAP via the WLC to ISE, forged Deauth vs PMF', href:'topics/wireless-security-flow.html' },
-    { zh:'ARP 欺骗 vs DAI', en:'ARP spoofing vs DAI', dzh:'中间人攻击是怎么被挡住的', den:'How a man-in-the-middle attack gets stopped' },
-    { zh:'伪造 DHCP vs Snooping', en:'Rogue DHCP vs snooping', dzh:'冒牌 DHCP 服务器被拦下', den:'Blocking a fake DHCP server' },
-    { zh:'Port Security', en:'Port Security', dzh:'protect / restrict / shutdown 三种违规处理', den:'The protect / restrict / shutdown violation modes' },
-    { zh:'ACL 匹配顺序', en:'ACL matching order', dzh:'从上往下，匹配即停，最后隐式拒绝', den:'Top-down, first match wins, implicit deny at the end' },
+    { zh:'ARP 欺骗 vs DAI', en:'ARP spoofing vs DAI', dzh:'中间人攻击是怎么被挡住的', den:'How a man-in-the-middle attack gets stopped' , href:'topics/arp-dai.html' },
+    { zh:'伪造 DHCP vs Snooping', en:'Rogue DHCP vs snooping', dzh:'冒牌 DHCP 服务器被拦下', den:'Blocking a fake DHCP server' , href:'topics/dhcp-snooping.html' },
+    { zh:'Port Security', en:'Port Security', dzh:'protect / restrict / shutdown 三种违规处理', den:'The protect / restrict / shutdown violation modes' , href:'topics/port-security.html' },
+    { zh:'ACL 匹配顺序', en:'ACL matching order', dzh:'从上往下，匹配即停，最后隐式拒绝', den:'Top-down, first match wins, implicit deny at the end' , href:'topics/acl.html' },
   ]},
   { n:6, w:10, zh:'自动化与可编程性', en:'Automation & Programmability', topics:[
     { zh:'传统网络 vs SDN', en:'Traditional vs SDN', dzh:'控制平面集中到控制器', den:'Moving the control plane to a controller' },

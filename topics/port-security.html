@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Port Security</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>
+  .log{font:12.5px/1.6 var(--mono);background:var(--paper);padding:8px 10px;max-height:220px;overflow:auto}
+  .log .s{color:var(--bad)}
+  table.m3 td{font-size:14px;vertical-align:top}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="cli.html#ps"><span class="zh">在命令行里练</span><span class="en">Practise in the CLI</span></a><a href="mac-learning.html"><span class="zh">MAC 学习</span><span class="en">MAC learning</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">Port Security 给一个口限定"只认这几个 MAC"，超了按三种方式处理，只有 shutdown 会关口</span><span class="en">Port Security limits a port to "these MACs only"; extras are handled three ways, and only shutdown closes the port</span></h1>
+  <p class="sub"><span class="zh">墙上的网口本来谁插都行。开了 Port Security，交换机就给这个口发一张"名单"：最多几个 MAC（默认 1），可以手动写、自动学，或者 <b>sticky</b>（学到的写进 running-config）。名单满了还来新 MAC 就是<b>违规</b>：<b>protect</b> 悄悄丢、<b>restrict</b> 丢 + 记日志 + 计数、<b>shutdown</b>（默认）直接把口 err-disable。违规算在<b>收到这个帧的那个口</b>上。</span><span class="en">Any device can use a wall port by default. Port Security gives the port a "list": a maximum number of MACs (default 1), entered by hand, learned dynamically, or <b>sticky</b> (learned and written into the running-config). A new MAC once the list is full is a <b>violation</b>: <b>protect</b> drops silently, <b>restrict</b> drops + logs + counts, <b>shutdown</b> (default) err-disables the port. The violation belongs to <b>the port that received the frame</b>.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 配一个口，插设备试</span><span class="en">① Configure a port, plug things in</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 三种违规模式</span><span class="en">② The three violation modes</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label class="ck"><input type="checkbox" id="acc" checked> switchport mode access</label><label class="ck"><input type="checkbox" id="en" checked> switchport port-security</label></div>
+      <div class="ctl"><label>maximum</label><select id="max"><option>1</option><option selected>2</option><option>3</option></select></div>
+      <div class="ctl"><label class="ck"><input type="checkbox" id="sticky" checked> mac-address sticky</label></div>
+      <div class="ctl"><label>violation</label><select id="mode"><option>protect</option><option selected>restrict</option><option>shutdown</option></select></div>
+    </div>
+    <div class="row"><span class="zh">Fa0/5 上（通过一个小集线器）谁在发帧：</span><span class="en">Who transmits on Fa0/5 (via a small hub):</span>
+      <button class="b" data-pc="A">PC-A</button><button class="b" data-pc="B">PC-B</button><button class="b" data-pc="C">PC-C</button><button class="b" data-pc="D">PC-D</button>
+      <button class="b" id="rec">shutdown / no shutdown</button><button class="b" id="save">copy run start + reload</button><button class="b" id="rst">↺</button></div>
+    <div class="narr" id="narr1"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv" class="wide"></canvas></div>
+    <div class="two">
+      <div class="card"><h3>show port-security interface fa0/5</h3><pre class="term" id="term"></pre></div>
+      <div class="card"><h3>show running-config interface fa0/5 · <span class="zh">日志</span><span class="en">log</span></h3><pre class="term" id="run" style="min-height:120px"></pre><div class="log" id="log" style="margin-top:8px"></div></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="card scroll"><table class="m3" id="m3"></table></div>
+    <div class="two">
+      <div class="card"><h3>🎲 <span class="zh">场景题：show 输出会是什么样？</span><span class="en">Scenario: what will the show output say?</span> <span class="score" id="sc2"></span></h3>
+        <p class="q" id="q2"></p><div class="opts" id="o2"></div><div id="fb2"></div><div class="row"><button class="b" id="nx2"><span class="zh">下一题</span><span class="en">Next</span></button></div></div>
+      <div class="card"><h3><span class="zh">恢复 err-disabled 的口</span><span class="en">Recovering an err-disabled port</span></h3>
+<pre class="cfg">! <span class="zh">手动：先拔掉违规设备，再</span><span class="en">manual: unplug the offender first, then</span>
+SW1(config)# interface fa0/5
+SW1(config-if)# shutdown
+SW1(config-if)# no shutdown
+
+! <span class="zh">自动：</span><span class="en">automatic:</span>
+SW1(config)# errdisable recovery cause psecure-violation
+SW1(config)# errdisable recovery interval 300
+SW1# show interfaces status err-disabled</pre></div>
+    </div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <p class="zh">三种模式都会<b>丢掉违规帧</b>；restrict 和 shutdown 会<b>记日志、加计数</b>；只有 shutdown 会<b>关口</b>。</p><p class="en">All three modes <b>drop the violating frame</b>; restrict and shutdown also <b>log and count</b>; only shutdown <b>disables the port</b>.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">你测验里错过的</span><span class="en">What you missed in quizzes</span></h3>
+      <p class="zh"><b>违规算在收到帧的口</b>，不是 MAC 原来所在的口。</p><p class="zh"><b>restrict 时 Port Status 还是 Secure-up</b>，要看 <b>Security Violation Count</b>。</p><p class="zh"><b>protect 不加计数</b>，所以计数为 0 也不代表没人违规。</p>
+      <p class="en"><b>The violation belongs to the receiving port</b>, not the MAC\'s original port.</p><p class="en"><b>Under restrict, Port Status stays Secure-up</b>: read the <b>Security Violation Count</b>.</p><p class="en"><b>protect doesn\'t count</b>, so a zero count doesn\'t prove nobody violated.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3>
+      <ol class="zh"><li>maximum 2、restrict：A、B、C、C、C 依次发，看计数和 Port Status。</li><li>换成 protect 再来一遍。</li><li>换成 shutdown，C 发一次，然后按恢复。</li><li>取消 mode access 再开 port-security。</li><li>sticky：保存 + 重启后表里还有谁？取消 sticky 再试。</li></ol>
+      <ol class="en"><li>maximum 2, restrict: A, B, C, C, C in turn; watch the count and Port Status.</li><li>Repeat with protect.</li><li>Switch to shutdown, let C transmit once, then recover.</li><li>Untick mode access and enable port-security.</li><li>sticky: after save + reload, who\'s still listed? Retry without sticky.</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 5.7）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 5.7)</span></summary>
+    <table>
+      <tr><th><span class="zh">考纲</span><span class="en">Objective</span></th><th><span class="zh">要记住的</span><span class="en">What to remember</span></th></tr>
+      <tr><td>5.7</td><td><span class="zh">配置和验证二层安全功能（DHCP Snooping、DAI、Port Security）。默认：maximum 1、violation shutdown、不老化。端口必须先是 access 或 trunk，dynamic 口会被拒绝：<code>Command rejected: FastEthernet0/5 is a dynamic port.</code></span><span class="en">Configure and verify Layer 2 security features (DHCP snooping, DAI, port security). Defaults: maximum 1, violation shutdown, no aging. The port must be access or trunk; a dynamic port is refused: <code>Command rejected: FastEthernet0/5 is a dynamic port.</code></span></td></tr>
+      <tr><td><span class="zh">日志</span><span class="en">Logs</span></td><td><code>%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address 0050.7966.680c on port FastEthernet0/5.</code> <span class="zh">shutdown 时还有</span><span class="en">plus, for shutdown,</span> <code>%PM-4-ERR_DISABLE: psecure-violation error detected on Fa0/5, putting Fa0/5 in err-disable state</code></td></tr>
+      <tr><td>sticky</td><td><span class="zh">学到的 MAC 写成 <code>switchport port-security mac-address sticky &lt;mac&gt;</code> 放进 running-config；要 <code>copy run start</code> 才能重启后保留。</span><span class="en">Learned MACs are written as <code>switchport port-security mac-address sticky &lt;mac&gt;</code> in the running-config; <code>copy run start</code> keeps them across reloads.</span></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">集线器是为了让一个口能同时出现多个 MAC；真实环境常见的是小交换机或虚拟机。shutdown 模式下计数显示为 1（IOS 关口后不再继续计）。</span><span class="en">The hub lets several MACs appear on one port; real life is usually a small switch or VMs. In shutdown mode the count shows 1 (IOS stops counting once the port is down).</span></td></tr>
+    </table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick, shuffle, draw } = Lab;
+const MAC = { A:'0050.7966.680a', B:'0050.7966.680b', C:'0050.7966.680c', D:'0050.7966.680d' };
+let S;
+function reset(){ S = { secure:[], cnt:0, status:'up', lastSrc:null, log:[], last:null, err:null, applied:false }; apply(); render(); }
+function apply(){
+  S.err = null;
+  if ($('en').checked && !$('acc').checked){ S.err = 'Command rejected: FastEthernet0/5 is a dynamic port.'; S.applied = false; }
+  else S.applied = $('en').checked;
+}
+function tx(pc){
+  const m = MAC[pc], max = +$('max').value, mode = $('mode').value;
+  if (S.status === 'err'){ S.last = { pc, r:'down' }; render(); return; }
+  if (!S.applied){ S.last = { pc, r:'open' }; render(); return; }
+  S.lastSrc = m;
+  if (S.secure.some(x => x.m === m)){ S.last = { pc, r:'ok' }; render(); return; }
+  if (S.secure.length < max){ S.secure.push({ m, t:$('sticky').checked ? 'sticky' : 'dynamic' }); S.last = { pc, r:'learn' }; render(); return; }
+  // violation
+  if (mode === 'protect'){ S.last = { pc, r:'protect' }; }
+  else if (mode === 'restrict'){ S.cnt++; S.log.unshift(['s', `%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address ${m} on port FastEthernet0/5.`]); S.last = { pc, r:'restrict' }; }
+  else { S.cnt = 1; S.status = 'err'; S.log.unshift(['s', '%PM-4-ERR_DISABLE: psecure-violation error detected on Fa0/5, putting Fa0/5 in err-disable state'], ['s', `%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address ${m} on port FastEthernet0/5.`], ['', '%LINK-3-UPDOWN: Interface FastEthernet0/5, changed state to down']); S.last = { pc, r:'shutdown' }; }
+  render();
+}
+const cv = $('cv');
+function draw1(){
+  const W = 1100, H = 260, c = Lab.fit(cv, W, H), down = S.status === 'err';
+  draw.box(c, 200, 70, 230, 70, '#141414'); draw.text(c, 'SW1', 200, 58, 16, '#fff', 'center', 800); draw.text(c, 'Fa0/5', 200, 82, 12, '#BDBDBD', 'center', 600, true);
+  draw.line(c, 315, 70, 520, 70, down ? '#B42318' : '#141414', 3, down ? [7, 6] : null);
+  draw.text(c, down ? 'err-disabled' : (S.applied ? 'Secure-up' : L('没开 port-security', 'no port-security')), 418, 52, 12.5, down ? '#B42318' : S.applied ? '#0B7A3E' : '#5C5C5C', 'center', 700, true);
+  draw.box(c, 590, 70, 130, 44, '#EDEDEA', '#9A9A9A'); draw.text(c, L('小集线器', 'Small hub'), 590, 70, 13, '#5C5C5C', 'center', 600);
+  ['A', 'B', 'C', 'D'].forEach((p, i) => {
+    const x = 420 + i * 160, y = 195, sec = S.secure.find(s => s.m === MAC[p]), cur = S.last && S.last.pc === p;
+    draw.line(c, 590, 92, x, y - 26, '#9A9A9A', 1.5);
+    const r = cur ? S.last.r : null, col = r === 'protect' || r === 'restrict' || r === 'shutdown' || r === 'down' ? '#B42318' : r ? '#0B7A3E' : '#141414';
+    draw.box(c, x, y, 130, 50, sec ? '#E3F4EA' : '#fff', cur ? col : '#141414', cur ? 3 : 2);
+    draw.text(c, 'PC-' + p, x, y - 9, 14, '#141414', 'center', 800); draw.text(c, MAC[p], x, y + 11, 10.5, '#5C5C5C', 'center', 500, true);
+    if (sec) draw.text(c, sec.t === 'sticky' ? 'secure · sticky' : 'secure · dynamic', x, y + 38, 11, '#0B7A3E', 'center', 700);
+  });
+  draw.text(c, `Security Violation Count: ${S.cnt}`, 60, 230, 14, S.cnt ? '#B42318' : '#141414', 'left', 800, true);
+}
+function render(){
+  const mode = $('mode').value, max = +$('max').value;
+  draw1();
+  const st = !S.applied ? 'Disabled' : S.status === 'err' ? 'Secure-shutdown' : 'Secure-up';
+  $('term').textContent = S.err ? `SW1(config-if)# switchport port-security\n${S.err}` : `Port Security              : ${S.applied ? 'Enabled' : 'Disabled'}\nPort Status                : ${st}\nViolation Mode             : ${mode[0].toUpperCase() + mode.slice(1)}\nAging Time                 : 0 mins\nAging Type                 : Absolute\nSecureStatic Address Aging : Disabled\nMaximum MAC Addresses      : ${max}\nTotal MAC Addresses        : ${S.secure.length}\nConfigured MAC Addresses   : 0\nSticky MAC Addresses       : ${S.secure.filter(s => s.t === 'sticky').length}\nLast Source Address:Vlan   : ${S.lastSrc ? S.lastSrc + ':10' : '0000.0000.0000:0'}\nSecurity Violation Count   : ${S.cnt}`;
+  $('run').textContent = `interface FastEthernet0/5\n switchport access vlan 10\n${$('acc').checked ? ' switchport mode access\n' : ''}${S.applied ? ` switchport port-security maximum ${max}\n${mode !== 'shutdown' ? ` switchport port-security violation ${mode}\n` : ''}${$('sticky').checked ? ' switchport port-security mac-address sticky\n' : ''}${S.secure.filter(s => s.t === 'sticky').map(s => ` switchport port-security mac-address sticky ${s.m}\n`).join('')} switchport port-security\n` : ''}${S.status === 'err' ? '! (err-disabled)\n' : ''}end`;
+  $('log').innerHTML = S.log.map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('') || `<div class="note">${L('（还没有日志）', '(no log messages yet)')}</div>`;
+  const el = $('narr1'), r = S.last ? S.last.r : null, p = S.last ? 'PC-' + S.last.pc : '';
+  const M = {
+    open:[`没开 Port Security（或者命令被拒绝了），${p} 随便用。`, `Port Security isn\'t active (or was rejected), so ${p} gets through freely.`, 'info'],
+    learn:[`${p} 的 MAC 进了名单（${S.secure.length}/${max}）${$('sticky').checked ? '，sticky：已写进 running-config' : ''}。`, `${p}\'s MAC joins the list (${S.secure.length}/${max})${$('sticky').checked ? '; sticky: written into the running-config' : ''}.`, 'ok'],
+    ok:[`${p} 已在名单里，正常转发。`, `${p} is already listed; forwarded normally.`, 'ok'],
+    protect:[`违规！名单已满（${max}），${p} 的帧被<b>悄悄丢掉</b>：没有日志，<b>计数不变</b>，口照样 up。`, `Violation! The list is full (${max}); ${p}\'s frame is <b>silently dropped</b>: no log, <b>no count</b>, the port stays up.`, 'amber'],
+    restrict:[`违规！${p} 的帧被丢掉，<b>记一条日志、计数 +1</b>（现在 ${S.cnt}），但 <b>Port Status 还是 Secure-up</b>，A 和 B 照常上网。`, `Violation! ${p}\'s frame is dropped, <b>one log message, count +1</b> (now ${S.cnt}), but <b>Port Status remains Secure-up</b> and A and B carry on.`, 'amber'],
+    shutdown:[`违规！${p} 一发帧，整个 Fa0/5 就被 <b>err-disable</b>：A 和 B 也一起断网。先拔掉违规设备，再 shutdown / no shutdown。`, `Violation! The moment ${p} transmits, all of Fa0/5 is <b>err-disabled</b>: A and B lose connectivity too. Remove the offender, then shutdown / no shutdown.`, 'warn'],
+    down:[`Fa0/5 是 err-disabled，谁的帧都进不来。`, `Fa0/5 is err-disabled; nobody\'s frames get in.`, 'warn'],
+  };
+  if (S.err){ el.className = 'narr warn'; el.innerHTML = L('IOS 拒绝了：端口还是默认的 dynamic 模式，Port Security 只能配在 access 或 trunk 口上。先 <code>switchport mode access</code>。', 'IOS refused: the port is still in the default dynamic mode, and Port Security needs access or trunk. Run <code>switchport mode access</code> first.'); }
+  else if (!r){ el.className = 'narr info'; el.innerHTML = L('点上面的 PC，让它们依次在 Fa0/5 上发帧。', 'Click the PCs above to have them transmit on Fa0/5 in turn.'); }
+  else { el.className = 'narr ' + M[r][2]; el.innerHTML = L(M[r][0], M[r][1]); }
+}
+document.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => tx(b.dataset.pc));
+['acc', 'en', 'max', 'sticky', 'mode'].forEach(id => $(id).onchange = () => { apply(); if (id === 'max' || id === 'mode') S.secure = S.secure.slice(0, +$('max').value); render(); });
+$('rec').onclick = () => { if (S.status === 'err'){ S.status = 'up'; S.cnt = 0; S.log.unshift(['', '%LINK-3-UPDOWN: Interface FastEthernet0/5, changed state to up']); S.last = null; } render(); };
+$('save').onclick = () => { S.secure = S.secure.filter(s => s.t === 'sticky'); S.status = 'up'; S.cnt = 0; S.log.unshift(['', L('—— 重启 —— 动态学到的 MAC 没了，sticky 的从 startup-config 回来了', '—— reload —— dynamic MACs are gone; sticky ones return from the startup-config')]); S.last = null; render(); };
+$('rst').onclick = reset;
+window.addEventListener('resize', draw1);
+
+// ---------- ② ----------
+const M3 = [['', 'protect', 'restrict', 'shutdown'], [['丢弃违规帧', 'Drops the violating frame'], '✓', '✓', '✓'], [['发日志 / SNMP Trap', 'Log / SNMP trap'], '✕', '✓', '✓'], [['违规计数 +1', 'Violation count +1'], '✕', '✓', ['✓（变 1）', '✓ (becomes 1)']], [['关掉端口', 'Disables the port'], '✕', '✕', ['✓ err-disabled', '✓ err-disabled']], [['Port Status', 'Port Status'], 'Secure-up', 'Secure-up', 'Secure-shutdown'], [['合法设备还能用吗', 'Legit devices still work?'], '✓', '✓', '✕'], [['默认？', 'Default?'], '', '', '✓']];
+const SC = [
+  { q:['maximum 1、restrict。合法 PC 已学到，又插进一台陌生电脑发了 5 个帧。Port Status 和计数？', 'maximum 1, restrict. The legit PC is learned; a stranger then sends 5 frames. Port Status and count?'], o:['Secure-up, 5', 'Secure-shutdown, 1', 'Secure-up, 0', 'Secure-shutdown, 5'], a:0 },
+  { q:['maximum 1、protect。同样陌生电脑发了 5 个帧。', 'maximum 1, protect. The same stranger sends 5 frames.'], o:['Secure-up, 0', 'Secure-up, 5', 'Secure-shutdown, 1', 'Secure-shutdown, 0'], a:0 },
+  { q:['默认配置（只敲了 switchport port-security）。第二个 MAC 出现。', 'Defaults (just switchport port-security). A second MAC appears.'], o:['Secure-shutdown, 1', 'Secure-up, 1', 'Secure-up, 0', ['命令被拒绝', 'Command rejected']], a:0 },
+  { q:['PC-A 的 MAC 在 Fa0/1 上是 sticky。restrict 模式的 Fa0/5 收到一个源 MAC 为陌生 MAC 的帧，违规算在哪？', 'PC-A\'s MAC is sticky on Fa0/1. Fa0/5 (restrict) receives a frame from an unknown MAC. Which port records the violation?'], o:['Fa0/5', 'Fa0/1', [ '两个口都算', 'Both'], ['都不算', 'Neither']], a:0 },
+  { q:['想看 restrict 模式下有没有人违规，该看哪一行？', 'Under restrict, which line shows whether anyone violated?'], o:['Security Violation Count', 'Port Status', 'Last Source Address', 'Maximum MAC Addresses'], a:0 },
+  { q:['sticky 学到了 2 个 MAC，没 copy run start 就重启了。重启后名单里有几个？', 'sticky learned 2 MACs; the switch reloads without copy run start. How many are listed after?'], o:['0', '2', '1', ['看 maximum', 'Depends on maximum']], a:0 },
+];
+let q2, d2, s2 = { r:0, n:0 }, ord;
+function render2(){
+  $('m3').innerHTML = M3.map((r, i) => `<tr>${r.map((c, j) => i === 0 ? `<th>${c}</th>` : `<td style="${j ? 'font-family:var(--mono)' : 'color:var(--muted)'}">${esc(TX(c))}</td>`).join('')}</tr>`).join('');
+  if (!q2) return;
+  $('q2').textContent = TX(q2.q);
+  $('o2').innerHTML = ord.map(i => `<button class="opt b" data-i="${i}">${esc(TX(q2.o[i]))}</button>`).join('');
+  $('o2').querySelectorAll('.opt').forEach(b => b.onclick = () => { if (d2) return; d2 = true; const ok = +b.dataset.i === q2.a; s2.n++; if (ok) s2.r++; b.classList.add(ok ? 'right' : 'wrong'); if (!ok) $('o2').querySelector(`[data-i="${q2.a}"]`).classList.add('right'); $('sc2').textContent = `${s2.r} / ${s2.n}`; });
+}
+function newQ2(){ q2 = pick(SC); d2 = false; ord = shuffle(q2.o.map((_, i) => i)); render2(); }
+$('nx2').onclick = newQ2;
+
+Lab.quiz([
+  { q:['Port Security 默认的违规模式？', 'Port Security\'s default violation mode?'], o:['shutdown', 'restrict', 'protect', ['没有默认', 'There is none']], a:0, w:['', ''] },
+  { q:['默认最多允许几个 MAC？', 'How many MACs are allowed by default?'], o:['1', '2', '3', '132'], a:0, w:['', ''] },
+  { q:['哪种模式丢帧但<b>不</b>记日志、不加计数？', 'Which mode drops frames <b>without</b> logging or counting?'], o:['protect', 'restrict', 'shutdown', ['三个都会记', 'All three log']], a:0, w:['', ''] },
+  { q:['在 dynamic auto 的口上敲 <code>switchport port-security</code>？', 'Entering <code>switchport port-security</code> on a dynamic auto port?'], o:[['被拒绝，要先改成 access 或 trunk', 'Rejected: make it access or trunk first'], ['正常生效', 'Works normally'], ['自动改成 access', 'Auto-converts to access'], ['口被 err-disable', 'The port err-disables']], a:0, w:['', ''] },
+  { q:['sticky 学到的 MAC 存在哪？', 'Where do sticky-learned MACs live?'], o:['running-config', 'startup-config', ['只在 MAC 表里', 'Only in the MAC table'], 'NVRAM vlan.dat'], a:0, w:['要 copy run start 才进 startup-config。', 'copy run start puts them in the startup-config.'] },
+  { q:['Fa0/5 因 psecure-violation 被 err-disable。手动恢复的正确步骤？', 'Fa0/5 is err-disabled by psecure-violation. The correct manual recovery?'], o:[['移除违规设备，然后 shutdown + no shutdown', 'Remove the offender, then shutdown + no shutdown'], ['只敲 no shutdown', 'Just no shutdown'], ['重启交换机', 'Reload the switch'], ['clear mac address-table', 'clear mac address-table']], a:0, w:['不先移除，一 no shut 又会立刻违规。', 'Without removing it, the port violates again right after no shut.'] },
+  { q:['自动恢复 psecure 违规的全局命令？', 'The global command to auto-recover psecure violations?'], o:['errdisable recovery cause psecure-violation', 'errdisable detect cause psecure', 'port-security recovery auto', 'no errdisable'], a:0, w:['默认间隔 300 秒。', 'Default interval 300 s.'] },
+  { q:['restrict 模式下的违规，交换机会怎么做？', 'Under restrict, what does the switch do on a violation?'], o:[['丢帧、记日志、计数 +1，口保持 up', 'Drop, log, count +1, port stays up'], ['丢帧，口关闭', 'Drop and shut the port'], ['放行但记日志', 'Allow but log'], ['什么都不做', 'Nothing']], a:0, w:['', ''] },
+  { q:['能挡住攻击者用<b>自己真实 MAC</b>发伪造 ARP 吗？', 'Does it stop an attacker sending forged ARP with <b>their own real MAC</b>?'], o:[['不能，那要靠 DAI', 'No: that\'s DAI\'s job'], ['能', 'Yes'], ['只有 shutdown 模式能', 'Only in shutdown mode'], ['只有 sticky 能', 'Only with sticky']], a:0, w:['他的 MAC 是合法学到的，Port Security 不看 ARP 内容。', 'His MAC was learned legitimately; Port Security doesn\'t inspect ARP contents.'] },
+  { q:['私接小交换机，口上开了 BPDU Guard 和 Port Security（max 2）。通常谁先触发？', 'A rogue mini-switch on a port with BPDU Guard and Port Security (max 2). Which usually fires first?'], o:['BPDU Guard', 'Port Security', ['同时', 'Both together'], ['都不会', 'Neither']], a:0, w:['交换机一上线就发 BPDU，早于第 3 个 MAC 出现（你 11-01 答对过）。不发 BPDU 的傻瓜交换机就只能靠 Port Security。', 'A managed switch sends BPDUs immediately, before a third MAC appears (you got this right on 11-01). An unmanaged switch sends none, so Port Security is the backstop.'] },
+]);
+Lab.onLang(() => { render(); render2(); });
+reset(); newQ2();
+Lab.init({ title:['Port Security · CCNA 互动实验室', 'Port Security · CCNA Interactive Lab'], onTab:() => draw1() });
+})();
+</script>
+</body>
+</html>
