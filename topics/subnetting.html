@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>子网划分 · Subnetting</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>
+  .oct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+  .oct div{border:1px solid var(--line);padding:8px 6px;text-align:center}
+  .oct div.int{border:2px solid var(--red)}
+  .oct b{display:block;font:800 22px var(--mono)}
+  .oct small{display:block;font:500 11.5px var(--mono);color:var(--muted);letter-spacing:1px;word-break:break-all}
+  .oct small .h{color:var(--red)}
+  .steps{padding-left:22px} .steps li{margin:6px 0;font-size:15px}
+  .ans{display:grid;grid-template-columns:auto minmax(0,220px);gap:8px 12px;align-items:center;margin:10px 0}
+  .ans input{font:600 15px var(--mono);padding:7px 9px;border:1px solid var(--ink);border-radius:0;width:100%}
+  .ans input.okk{border-color:var(--good);background:#E3F4EA} .ans input.bad{border-color:var(--bad);background:#FBE4E1}
+  .vbar{display:flex;height:34px;border:1px solid var(--ink);margin:10px 0;overflow:hidden}
+  .vbar div{border-right:1px solid #fff;font:600 11px var(--sans);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}
+  textarea.t{font:14px var(--mono);padding:8px;border:1px solid var(--ink);border-radius:0;width:100%;min-height:110px}
+  table.v td{font-family:var(--mono);font-size:13.5px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">子网划分只看一个字节：找到"有意思的那个八位组"，用块大小一跳一跳数</span><span class="en">Subnetting comes down to one octet: find the "interesting" one and count in block-size jumps</span></h1>
+  <p class="sub"><span class="zh">掩码把地址切成"街道"（网络）和"门牌"（主机）。前缀长度落在哪个八位组，那个八位组就是<b>有意思的八位组</b>；它前面的照抄，后面的网络地址全是 0、广播全是 255。<b>块大小 = 256 − 掩码在这个八位组的值</b>，子网就是 0、块、2×块……一路数下去。你之前错过的点：同一题里所有地址都用<b>同一个块大小</b>；/17–/23 的有意思八位组是第三个。</span><span class="en">A mask splits an address into "street" (network) and "house number" (host). The octet where the prefix ends is the <b>interesting octet</b>: octets before it are copied, those after it are all 0 for the network and all 255 for the broadcast. <b>Block size = 256 − the mask value in that octet</b>, and subnets start at 0, block, 2×block, and so on. Your past slip: use <b>one block size</b> for every address in a question; for /17–/23 the interesting octet is the third.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 计算器（带步骤）</span><span class="en">① Calculator (with steps)</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 无限练习</span><span class="en">② Endless practice</span></button>
+    <button class="tab" data-p="p3"><span class="zh">③ VLSM 规划</span><span class="en">③ VLSM planner</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label><span class="zh">IP / 前缀（或空格加掩码）</span><span class="en">IP / prefix (or space + mask)</span></label><input class="t" id="in1" value="172.16.37.200/21" spellcheck="false" autocomplete="off" style="width:260px"></div>
+      <div class="row" style="margin:0"><button class="b" id="r1">🎲 <span class="zh">随机</span><span class="en">Random</span></button></div>
+    </div>
+    <div class="narr" id="narr1"></div>
+    <div class="oct" id="oct1"></div>
+    <div class="two" style="margin-top:6px">
+      <div class="card"><h3><span class="zh">结果</span><span class="en">Result</span></h3><div class="kv" id="kv1"></div></div>
+      <div class="card"><h3><span class="zh">块大小法，一步一步</span><span class="en">Block-size method, step by step</span></h3><ol class="steps" id="st1"></ol></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="row"><span class="zh">题型：</span><span class="en">Type:</span> <span id="types2"></span></div>
+    <div class="row"><span class="zh">前缀范围：</span><span class="en">Prefix range:</span> <span id="rng2"></span> <span class="score" id="sc2"></span></div>
+    <div class="card"><div class="q" id="q2" style="font-size:19px"></div><div class="ans" id="a2"></div>
+      <div class="row"><button class="b go" id="chk2"><span class="zh">检查</span><span class="en">Check</span></button><button class="b" id="nx2"><span class="zh">下一题</span><span class="en">Next</span></button></div><div id="fb2"></div></div>
+  </section>
+
+  <section class="pane" id="p3">
+    <div class="card controls">
+      <div class="ctl"><label><span class="zh">要切的大网段</span><span class="en">Block to divide</span></label><input class="t" id="base3" value="192.168.10.0/24" spellcheck="false" style="width:220px"></div>
+      <div class="ctl" style="flex:1 1 300px"><label><span class="zh">每行：名字 主机数</span><span class="en">One per line: name hosts</span></label><textarea class="t" id="req3" spellcheck="false">Sales 60
+Eng 28
+Guests 25
+Mgmt 12
+WAN-R1-R2 2
+WAN-R1-R3 2</textarea></div>
+    </div>
+    <div class="narr" id="narr3"></div>
+    <div class="vbar" id="bar3"></div>
+    <div class="card scroll"><table class="v" id="tab3"></table></div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <p class="zh">掩码值只有 <b>128 192 224 240 248 252 254 255</b> 这几种，对应块大小 <b>128 64 32 16 8 4 2 1</b>。背熟这一行，90% 的题十秒内做完。</p>
+      <p class="en">Mask octets come only in <b>128 192 224 240 248 252 254 255</b>, with block sizes <b>128 64 32 16 8 4 2 1</b>. Know that row and 90% of questions take ten seconds.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3>
+      <p class="zh"><b>可用主机 = 2ⁿ − 2</b>（/31 点对点例外，/32 是单个主机）。</p><p class="zh"><b>/22 的块在第三个八位组</b>：10.1.6.9/22 的网络是 10.1.4.0，不是 10.1.6.0。</p><p class="zh"><b>网络地址和广播地址不能给主机用</b>：题目里给你一个 .200/29 当主机地址要警惕。</p>
+      <p class="en"><b>Usable hosts = 2ⁿ − 2</b> (except /31 point-to-point; /32 is one host).</p><p class="en"><b>A /22 block lives in the third octet</b>: 10.1.6.9/22 is in 10.1.4.0, not 10.1.6.0.</p><p class="en"><b>Network and broadcast addresses aren\'t host addresses</b>: be suspicious of a .200/29 "host".</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3>
+      <ol class="zh"><li>① 里输入 10.0.0.50/28 和 10.0.0.66/28，看是不是同一个子网。</li><li>② 里把范围设成"/17–/23"，连做 5 题。</li><li>③ 里加一行 "Lab 120"，放得下吗？</li></ol>
+      <ol class="en"><li>In ①, try 10.0.0.50/28 and 10.0.0.66/28: same subnet?</li><li>In ②, set the range to "/17–/23" and do 5 in a row.</li><li>In ③, add a line "Lab 120": does it still fit?</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 1.6、1.7）</span><span class="en">📘 Teacher notes: CCNA exam points (objectives 1.6, 1.7)</span></summary>
+    <table>
+      <tr><th><span class="zh">考纲</span><span class="en">Objective</span></th><th><span class="zh">要记住的</span><span class="en">What to remember</span></th></tr>
+      <tr><td>1.6</td><td><span class="zh">配置和验证 IPv4 地址与子网：给出 IP / 掩码，算网络、广播、可用范围、主机数；给出主机需求选掩码；VLSM 按需求从大到小分配。</span><span class="en">Configure and verify IPv4 addressing and subnetting: from IP / mask find the network, broadcast, usable range and host count; choose a mask for a host requirement; VLSM allocates largest first.</span></td></tr>
+      <tr><td>1.7</td><td><span class="zh">私网地址（RFC 1918）：10.0.0.0/8、172.16.0.0/12（172.16–172.31）、192.168.0.0/16。</span><span class="en">Private addressing (RFC 1918): 10.0.0.0/8, 172.16.0.0/12 (172.16–172.31), 192.168.0.0/16.</span></td></tr>
+      <tr><td><span class="zh">特例</span><span class="en">Special cases</span></td><td><span class="zh">/31 用于点对点链路（RFC 3021），两个地址都可用；/32 是主机路由 / 环回。IOS 默认允许子网 0（ip subnet-zero），所以第一个子网可以用。</span><span class="en">/31 for point-to-point links (RFC 3021), both addresses usable; /32 is a host route / loopback. IOS allows subnet zero by default (ip subnet-zero), so the first subnet is usable.</span></td></tr>
+    </table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, rnd, pick } = Lab;
+const ip2n = s => { const p = String(s).trim().split('.'); if (p.length !== 4 || p.some(x => !/^\d{1,3}$/.test(x) || +x > 255)) return null; return p.reduce((a, x) => a * 256 + +x, 0); };
+const n2ip = n => [24, 16, 8, 0].map(s => Math.floor(n / 2 ** s) % 256).join('.');
+const maskN = len => len === 0 ? 0 : 2 ** 32 - 2 ** (32 - len);
+const netOf = (ip, len) => len === 0 ? 0 : Math.floor(ip / 2 ** (32 - len)) * 2 ** (32 - len);
+const bcOf = (ip, len) => netOf(ip, len) + 2 ** (32 - len) - 1;
+const hosts = len => len >= 31 ? (len === 31 ? 2 : 1) : 2 ** (32 - len) - 2;
+function parse(s){
+  s = String(s).trim(); let m = s.match(/^([\d.]+)\s*\/\s*(\d{1,2})$/), ip, len;
+  if (m){ ip = ip2n(m[1]); len = +m[2]; }
+  else if ((m = s.match(/^([\d.]+)\s+([\d.]+)$/))){ ip = ip2n(m[1]); const mk = ip2n(m[2]); if (mk == null) return null; const b = mk.toString(2).padStart(32, '0'); if (!/^1*0*$/.test(b)) return { err:L('掩码的 1 必须连续。', 'Mask bits must be contiguous ones.') }; len = b.indexOf('0') < 0 ? 32 : b.indexOf('0'); }
+  else return null;
+  if (ip == null || len > 32) return null;
+  return { ip, len };
+}
+function calc(ip, len){
+  const oi = len >= 32 ? 3 : Math.min(3, Math.floor(len / 8)), maskOct = Math.floor(maskN(len) / 2 ** (24 - 8 * oi)) % 256;
+  const block = len % 8 === 0 && len < 32 ? 256 : 256 - maskOct;
+  return { ip, len, oi:len % 8 === 0 ? Math.max(0, len / 8 - 1) : oi, block, net:netOf(ip, len), bc:bcOf(ip, len), mask:maskN(len) };
+}
+const octs = n => n2ip(n).split('.').map(Number);
+// ---------- ① ----------
+function render1(){
+  const P = parse($('in1').value);
+  if (!P || P.err){ $('narr1').className = 'narr warn'; $('narr1').textContent = P && P.err ? P.err : L('写成 172.16.37.200/21 或 172.16.37.200 255.255.248.0。', 'Write 172.16.37.200/21 or 172.16.37.200 255.255.248.0.'); $('oct1').innerHTML = $('kv1').innerHTML = $('st1').innerHTML = ''; return; }
+  const { ip, len } = P, C = calc(ip, len), io = len % 8 === 0 ? -1 : Math.floor(len / 8), O = octs(ip);
+  $('narr1').className = 'narr'; $('narr1').innerHTML = io < 0 ? L(`/${len} 正好切在八位组边界：前 ${len / 8} 个八位组是网络，后面全是主机，不用算块。`, `/${len} falls on an octet boundary: the first ${len / 8} octets are network, the rest host. No block maths needed.`) : L(`/${len}：前 ${io} 个八位组照抄，<b>第 ${io + 1} 个</b>是有意思的八位组，里面 ${len % 8} 位网络、${8 - len % 8} 位主机。`, `/${len}: copy the first ${io} octets; the <b>${['1st', '2nd', '3rd', '4th'][io]}</b> octet is interesting, with ${len % 8} network and ${8 - len % 8} host bits.`);
+  $('oct1').innerHTML = O.map((o, i) => { const b = o.toString(2).padStart(8, '0'), nb = Math.max(0, Math.min(8, len - 8 * i)); return `<div class="${i === io ? 'int' : ''}"><b>${o}</b><small>${b.slice(0, nb)}<span class="h">${b.slice(nb)}</span></small><small>${L('掩码', 'mask')} ${octs(C.mask)[i]}</small></div>`; }).join('');
+  $('kv1').innerHTML = [
+    [L('掩码', 'Mask'), n2ip(C.mask) + ' (/' + len + ')'], [L('通配符', 'Wildcard'), n2ip(2 ** 32 - 1 - C.mask)],
+    [L('块大小', 'Block size'), io < 0 ? '—' : C.block + L('（第 ' + (io + 1) + ' 个八位组）', ` (octet ${io + 1})`)],
+    [L('网络地址', 'Network'), n2ip(C.net)], [L('第一个可用', 'First usable'), len >= 31 ? n2ip(C.net) : n2ip(C.net + 1)],
+    [L('最后一个可用', 'Last usable'), len >= 31 ? n2ip(C.bc) : n2ip(C.bc - 1)], [L('广播地址', 'Broadcast'), len >= 31 ? '—' : n2ip(C.bc)],
+    [L('可用主机数', 'Usable hosts'), hosts(len).toLocaleString() + (len < 31 ? ` = 2^${32 - len} − 2` : '')],
+    [L('这个地址是', 'This address is'), ip === C.net && len < 31 ? L('⚠ 网络地址，不能给主机', '⚠ the network address, not usable by a host') : ip === C.bc && len < 31 ? L('⚠ 广播地址，不能给主机', '⚠ the broadcast address, not usable by a host') : L('可用的主机地址', 'a usable host address')],
+  ].map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+  const st = [];
+  if (io < 0){ st.push(L('边界前缀：网络 = 主机部分全 0，广播 = 主机部分全 255。', 'Boundary prefix: network = host part all 0, broadcast = host part all 255.')); }
+  else {
+    const mo = octs(C.mask)[io], v = O[io], start = Math.floor(v / C.block) * C.block;
+    st.push(L(`掩码第 ${io + 1} 个八位组是 <b>${mo}</b> → 块大小 = 256 − ${mo} = <b>${C.block}</b>。`, `Mask octet ${io + 1} is <b>${mo}</b> → block size = 256 − ${mo} = <b>${C.block}</b>.`));
+    const ms = []; for (let x = 0; x < 256 && ms.length < 6; x += C.block) ms.push(x);
+    st.push(L(`子网从 ${ms.join('、')}… 开始。${v} 落在 <b>${start}</b> 和 ${start + C.block} 之间。`, `Subnets start at ${ms.join(', ')}… ${v} falls between <b>${start}</b> and ${start + C.block}.`));
+    st.push(L(`网络地址：前面照抄，这个八位组写 ${start}，后面写 0 → <b>${n2ip(C.net)}</b>。`, `Network: copy the earlier octets, write ${start} here, 0 after → <b>${n2ip(C.net)}</b>.`));
+    st.push(L(`广播：下一个子网 ${start + C.block} 减 1 = ${start + C.block - 1}，后面写 255 → <b>${n2ip(C.bc)}</b>。`, `Broadcast: next subnet ${start + C.block} minus 1 = ${start + C.block - 1}, 255 after → <b>${n2ip(C.bc)}</b>.`));
+  }
+  st.push(L(`主机位 ${32 - len} 个 → 2^${32 - len} − 2 = ${hosts(len)} 个可用。`, `${32 - len} host bits → 2^${32 - len} − 2 = ${hosts(len)} usable.`));
+  $('st1').innerHTML = st.map(x => `<li>${x}</li>`).join('');
+}
+$('in1').oninput = render1;
+const randIp = (lo, hi) => { const len = lo + rnd(hi - lo + 1); const a = pick([10, 172, 192]); const ip = a === 10 ? [10, rnd(256), rnd(256), 1 + rnd(254)] : a === 172 ? [172, 16 + rnd(16), rnd(256), 1 + rnd(254)] : [192, 168, rnd(256), 1 + rnd(254)]; return { ip:ip2n(ip.join('.')), len:a === 192 ? Math.max(len, 16) : a === 172 ? Math.max(len, 12) : len }; };
+$('r1').onclick = () => { const r = randIp(17, 30); $('in1').value = n2ip(r.ip) + '/' + r.len; render1(); };
+
+// ---------- ② ----------
+const TYPES = { nb:['网络 + 广播', 'Network + broadcast'], same:['是否同一子网', 'Same subnet?'], range:['可用范围', 'Usable range'], mask:['按主机数选掩码', 'Mask for N hosts'] };
+const RNG = { a:['/24–/30', '/24–/30', 24, 30], b:['/17–/23', '/17–/23', 17, 23], c:['/9–/30', '/9–/30', 9, 30] };
+let on2 = new Set(['nb', 'same', 'range', 'mask']), rg = 'c', Q = null, s2 = { r:0, n:0 }, done2 = false;
+function renderTop2(){
+  $('types2').innerHTML = Object.entries(TYPES).map(([k, v]) => `<button class="b ${on2.has(k) ? 'sel' : ''}" data-k="${k}">${esc(TX(v))}</button>`).join(' ');
+  $('types2').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; if (on2.has(k) && on2.size > 1) on2.delete(k); else on2.add(k); renderTop2(); newQ2(); });
+  $('rng2').innerHTML = Object.entries(RNG).map(([k, v]) => `<button class="b ${k === rg ? 'sel' : ''}" data-k="${k}">${TX(v)}</button>`).join(' ');
+  $('rng2').querySelectorAll('button').forEach(b => b.onclick = () => { rg = b.dataset.k; renderTop2(); newQ2(); });
+  $('sc2').textContent = s2.n ? `${s2.r} / ${s2.n}` : '';
+}
+function newQ2(){
+  const t = pick([...on2]), [, , lo, hi] = RNG[rg]; const r = randIp(lo, hi); done2 = false; $('fb2').innerHTML = '';
+  if (t === 'same'){ const C = calc(r.ip, r.len); const near = Math.random() < .5; const size = 2 ** (32 - r.len); const other = near ? C.net + rnd(size) : C.net + size + rnd(Math.min(size, 2 ** 20)); Q = { t, ip:r.ip, len:r.len, ip2:other % 2 ** 32 }; }
+  else if (t === 'mask'){ const h = pick([5, 12, 25, 30, 50, 60, 100, 126, 200, 300, 500, 1000, 2000]); Q = { t, h }; }
+  else Q = { t, ip:r.ip, len:Math.min(r.len, 30) };
+  render2();
+}
+function render2(){
+  if (!Q) return;
+  const f = (id, lab) => `<label>${lab}</label><input id="${id}" spellcheck="false" autocomplete="off">`;
+  if (Q.t === 'nb'){ $('q2').innerHTML = L(`<code>${n2ip(Q.ip)}/${Q.len}</code> 的网络地址和广播地址？`, `Network and broadcast of <code>${n2ip(Q.ip)}/${Q.len}</code>?`); $('a2').innerHTML = f('x1', L('网络', 'Network')) + f('x2', L('广播', 'Broadcast')); }
+  if (Q.t === 'range'){ $('q2').innerHTML = L(`<code>${n2ip(Q.ip)}/${Q.len}</code> 的第一个和最后一个可用地址？`, `First and last usable addresses of <code>${n2ip(Q.ip)}/${Q.len}</code>?`); $('a2').innerHTML = f('x1', L('第一个', 'First')) + f('x2', L('最后一个', 'Last')); }
+  if (Q.t === 'same'){ $('q2').innerHTML = L(`<code>${n2ip(Q.ip)}</code> 和 <code>${n2ip(Q.ip2)}</code>，掩码都是 /${Q.len}，在同一个子网吗？`, `Are <code>${n2ip(Q.ip)}</code> and <code>${n2ip(Q.ip2)}</code>, both /${Q.len}, in the same subnet?`); $('a2').innerHTML = `<label></label><div class="row" style="margin:0"><button class="b" data-v="y">${L('是', 'Yes')}</button><button class="b" data-v="n">${L('不是', 'No')}</button></div>`; $('a2').querySelectorAll('button').forEach(b => b.onclick = () => { $('a2').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); Q.pick = b.dataset.v; }); }
+  if (Q.t === 'mask'){ $('q2').innerHTML = L(`一个子网要放 <b>${Q.h}</b> 台主机，最省地址的前缀是？`, `A subnet must hold <b>${Q.h}</b> hosts. The most economical prefix is?`); $('a2').innerHTML = f('x1', L('前缀（如 /26）', 'Prefix (e.g. /26)')); }
+}
+function check2(){
+  if (!Q || done2) return; let ok, ans, ex;
+  const v = id => ($(id) ? $(id).value.trim() : ''), mark = (id, good) => { if ($(id)) $(id).className = good ? 'okk' : 'bad'; };
+  if (Q.t === 'nb' || Q.t === 'range'){
+    const C = calc(Q.ip, Q.len), a1 = Q.t === 'nb' ? C.net : C.net + 1, a2 = Q.t === 'nb' ? C.bc : C.bc - 1;
+    const g1 = ip2n(v('x1')) === a1, g2 = ip2n(v('x2')) === a2; mark('x1', g1); mark('x2', g2); ok = g1 && g2; ans = `${n2ip(a1)} · ${n2ip(a2)}`;
+    $('in1').value = n2ip(Q.ip) + '/' + Q.len; render1(); ex = $('st1').innerHTML;
+  } else if (Q.t === 'same'){
+    if (!Q.pick) return; const same = netOf(Q.ip, Q.len) === netOf(Q.ip2, Q.len); ok = (Q.pick === 'y') === same; ans = same ? L('是', 'Yes') : L('不是', 'No');
+    ex = `<li>${L('块大小一样，各算各的网络地址：', 'Same block size; compute each network:')} ${n2ip(netOf(Q.ip, Q.len))} vs ${n2ip(netOf(Q.ip2, Q.len))}.</li>`;
+  } else {
+    const need = Q.h; let len = 30; while (len > 0 && hosts(len) < need) len--; const g = parseInt(v('x1').replace('/', ''), 10); ok = g === len; mark('x1', ok); ans = '/' + len;
+    ex = `<li>${L(`2^n − 2 ≥ ${need} → n = ${32 - len}（${hosts(len)} 个可用），前缀 = 32 − ${32 - len} = /${len}。`, `2^n − 2 ≥ ${need} → n = ${32 - len} (${hosts(len)} usable), prefix = 32 − ${32 - len} = /${len}.`)}${hosts(len + 1) + 2 === need + 2 ? '' : ''}</li>`;
+  }
+  done2 = true; s2.n++; if (ok) s2.r++; renderTop2();
+  $('fb2').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> ${L('答案', 'Answer')}: <b class="mono">${ans}</b><ol class="steps">${ex}</ol></div>`;
+}
+$('chk2').onclick = check2; $('nx2').onclick = newQ2;
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && $('p2').classList.contains('on')) { done2 ? newQ2() : check2(); } });
+
+// ---------- ③ ----------
+const COLS = ['#141414', '#1D4ED8', '#0B7A3E', '#B45309', '#7C3AED', '#C2410C', '#0E7490', '#9F1239'];
+function render3(){
+  const B = parse($('base3').value), lines = $('req3').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(.*?)[\s,:]+(\d+)$/); return m ? { n:m[1], h:+m[2] } : null; });
+  if (!B || B.err || lines.some(x => !x)){ $('narr3').className = 'narr warn'; $('narr3').textContent = L('格式：第一个框 192.168.10.0/24；第二个框每行"名字 主机数"。', 'Format: first box 192.168.10.0/24; second box one "name hosts" per line.'); $('tab3').innerHTML = $('bar3').innerHTML = ''; return; }
+  const base = netOf(B.ip, B.len), total = 2 ** (32 - B.len);
+  const reqs = lines.map((r, i) => { let len = 30; while (len > B.len && hosts(len) < r.h) len--; return { ...r, len, size:2 ** (32 - len), c:COLS[i % COLS.length] }; }).sort((a, b) => b.size - a.size);
+  let cur = base, ok = true; reqs.forEach(r => { r.net = cur; cur += r.size; if (cur > base + total || hosts(r.len) < r.h) ok = false; });
+  $('narr3').className = 'narr ' + (ok ? 'ok' : 'warn');
+  const used = reqs.reduce((a, r) => a + r.size, 0);
+  $('narr3').innerHTML = ok ? L(`从大到小分：每个需求取够用的最小块，一个接一个紧挨着放。用掉 ${used} / ${total} 个地址，还剩 ${total - used} 个可以留给以后。`, `Largest first: each need gets the smallest block that fits, packed back to back. ${used} / ${total} addresses used, ${total - used} left for later.`) : L(`放不下：一共需要 ${used} 个地址，但 /${B.len} 只有 ${total} 个。`, `Doesn\'t fit: ${used} addresses needed, but a /${B.len} has only ${total}.`);
+  $('bar3').innerHTML = reqs.map(r => `<div style="width:${Math.min(r.size, total) / total * 100}%;background:${r.c}" title="${esc(r.n)}">${esc(r.n)}</div>`).join('') + (used < total ? `<div style="flex:1;background:#E4E4E1;color:#5C5C5C">${L('空闲', 'free')}</div>` : '');
+  $('tab3').innerHTML = `<tr><th>${L('名字', 'Name')}</th><th>${L('需要', 'Need')}</th><th>${L('子网', 'Subnet')}</th><th>${L('可用范围', 'Usable range')}</th><th>${L('广播', 'Broadcast')}</th><th>${L('可用', 'Usable')}</th></tr>` + reqs.map(r => `<tr><td><span class="tag" style="background:${r.c}">${esc(r.n)}</span></td><td>${r.h}</td><td>${n2ip(r.net)}/${r.len}</td><td>${n2ip(r.net + 1)} – ${n2ip(r.net + r.size - 2)}</td><td>${n2ip(r.net + r.size - 1)}</td><td>${hosts(r.len)}</td></tr>`).join('');
+}
+$('base3').oninput = render3; $('req3').oninput = render3;
+
+Lab.quiz([
+  { q:['<code>10.0.0.50/28</code> 的广播地址？', 'Broadcast of <code>10.0.0.50/28</code>?'], o:['10.0.0.63', '10.0.0.47', '10.0.0.255', '10.0.0.79'], a:0, w:['/28 块 16：48–63，广播 .63。', '/28 block 16: 48–63, broadcast .63.'] },
+  { q:['<code>10.0.0.50/28</code> 和 <code>10.0.0.66/28</code> 在同一个子网吗？', 'Are <code>10.0.0.50/28</code> and <code>10.0.0.66/28</code> in the same subnet?'], o:[['不在，.66 属于 64–79', 'No: .66 belongs to 64–79'], ['在', 'Yes'], ['看网关', 'Depends on the gateway'], ['看 VLAN', 'Depends on the VLAN']], a:0, w:['同一个块大小 16：48–63 和 64–79 是两个子网。', 'Same block size 16: 48–63 and 64–79 are different subnets.'] },
+  { q:['<code>172.16.37.200/21</code> 的网络地址？', 'Network address of <code>172.16.37.200/21</code>?'], o:['172.16.32.0', '172.16.37.0', '172.16.36.0', '172.16.0.0'], a:0, w:['/21 → 第三个八位组掩码 248，块 8：32–39。', '/21 → third-octet mask 248, block 8: 32–39.'] },
+  { q:['要放 50 台主机，最省的掩码？', 'The most economical mask for 50 hosts?'], o:['255.255.255.192', '255.255.255.224', '255.255.255.128', '255.255.255.240'], a:0, w:['/26 = 62 个可用；/27 只有 30 个。', '/26 = 62 usable; /27 has only 30.'] },
+  { q:['/27 有多少可用主机？', 'How many usable hosts in a /27?'], o:['30', '32', '62', '14'], a:0, w:['2⁵ − 2 = 30。', '2⁵ − 2 = 30.'] },
+  { q:['<code>192.168.3.200/29</code> 能配给主机吗？', 'Can <code>192.168.3.200/29</code> be given to a host?'], o:[['不能，它是网络地址', 'No: it\'s the network address'], ['能', 'Yes'], ['不能，它是广播', 'No: it\'s the broadcast'], ['只能给路由器', 'Only to a router']], a:0, w:['块 8：200 正好是 200–207 的开头。', 'Block 8: 200 starts the 200–207 subnet.'] },
+  { q:['哪个是私网地址？', 'Which is a private address?'], o:['172.20.5.1', '172.32.1.1', '192.169.1.1', '11.0.0.1'], a:0, w:['172.16.0.0/12 = 172.16–172.31。', '172.16.0.0/12 = 172.16–172.31.'] },
+  { q:['/22 的掩码是？', 'The mask for /22 is?'], o:['255.255.252.0', '255.255.248.0', '255.255.254.0', '255.255.255.252'], a:0, w:['22 = 16 + 6，第三个八位组 6 个 1 = 252。', '22 = 16 + 6; six ones in the third octet = 252.'] },
+  { q:['点对点 WAN 链路最省地址的前缀（按 RFC 3021）？', 'The most economical prefix for a point-to-point WAN link (per RFC 3021)?'], o:['/31', '/30', '/32', '/29'], a:0, w:['/31 两个地址都可用。传统做法是 /30（2 个可用）。', '/31 makes both addresses usable. The traditional choice is /30 (2 usable).'] },
+  { q:['VLSM 分配时应该先给哪个子网分？', 'Which subnet should VLSM allocate first?'], o:[['需要主机最多的', 'The one needing the most hosts'], ['最少的', 'The one needing the fewest'], ['WAN 链路', 'The WAN links'], ['按字母顺序', 'Alphabetically']], a:0, w:['从大到小，块会自然对齐，不留碎片。', 'Largest first keeps blocks aligned with no fragmentation.'] },
+]);
+Lab.onLang(() => { render1(); renderTop2(); render2(); render3(); });
+newQ2();
+Lab.init({ title:['子网划分 · CCNA 互动实验室', 'Subnetting · CCNA Interactive Lab'] });
+})();
+</script>
+</body>
+</html>

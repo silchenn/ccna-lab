@@ -111,9 +111,9 @@ const MODULES = [
     { zh:'数据包穿越 WAN', en:'WAN packet flow', dzh:'慢镜头：MPLS 标签压入/交换/弹出、IPsec 封装、远程 VPN 穿越 NAT、Q-in-Q', den:'Slow-mo: MPLS push/swap/pop, IPsec encapsulation, remote VPN through NAT, Q-in-Q', href:'topics/wan-flow.html' },
     { zh:'IPv6 地址实验室', en:'IPv6 Addressing Lab', dzh:'缩写 / 展开 / 算前缀、EUI-64 一步步翻第 7 位、地址类型分拣、两台路由器上配 IPv6 + 静态路由（链路本地下一跳的坑、随机故障）、10 题测验', den:'Shorten / expand / find the prefix, EUI-64 step by step, sorting address types, IPv6 + static routes on two routers (the link-local next-hop trap, random faults), 10-question quiz', href:'topics/ipv6.html' },
     { zh:'NDP / SLAAC 慢镜头', en:'NDP / SLAAC slow-mo', dzh:'开机 DAD → RS → RA → 自己拼地址、NS/NA 代替 ARP、跨两台路由器 Hop Limit、M/O 标志与 DHCPv6、地址冲突', den:'Boot-up DAD → RS → RA → self-built address, NS/NA replacing ARP, Hop Limit across two routers, M/O flags & DHCPv6, a duplicate address', href:'topics/ipv6-flow.html' },
-    { zh:'子网划分', en:'Subnetting', dzh:'块大小法，一眼看出网络/广播/可用范围', den:'The block-size method: spot network, broadcast and host range fast' },
-    { zh:'TCP vs UDP', en:'TCP vs UDP', dzh:'三次握手、确认和重传 vs "发了就不管"', den:'Three-way handshake, ACKs and retransmits vs. fire-and-forget' },
-    { zh:'交换机 MAC 学习', en:'Switch MAC learning', dzh:'交换机怎么记住谁在哪个口', den:'How a switch learns which device is on which port' },
+    { zh:'子网划分', en:'Subnetting', dzh:'块大小法，一眼看出网络/广播/可用范围', den:'The block-size method: spot network, broadcast and host range fast' , href:'topics/subnetting.html' },
+    { zh:'TCP vs UDP', en:'TCP vs UDP', dzh:'三次握手、确认和重传 vs "发了就不管"', den:'Three-way handshake, ACKs and retransmits vs. fire-and-forget' , href:'topics/tcp-udp.html' },
+    { zh:'交换机 MAC 学习', en:'Switch MAC learning', dzh:'交换机怎么记住谁在哪个口', den:'How a switch learns which device is on which port' , href:'topics/mac-learning.html' },
   ]},
   { n:2, w:20, zh:'网络接入', en:'Network Access', topics:[
     { zh:'STP 生成树实验室', en:'STP Lab', dzh:'改 priority / 带宽看根桥和阻塞口怎么变、随机出题判断端口角色、802.1D vs RSTP 计时器、PortFast 和各种 Guard', den:'Move the root and blocked ports, random port-role quizzes, 802.1D vs RSTP timers, PortFast and the Guards', href:'topics/stp.html' },

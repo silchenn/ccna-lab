@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交换机 MAC 学习 · MAC Learning</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>
+  .log{font:12.5px/1.6 var(--mono);background:var(--paper);padding:8px 10px;max-height:200px;overflow:auto}
+  table.mt td{font-family:var(--mono);font-size:13px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="port-security.html"><span class="zh">Port Security</span><span class="en">Port Security</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">交换机看源 MAC 记住"谁在哪个口"，看目的 MAC 决定发给谁；不认识就全发</span><span class="en">A switch learns "who is on which port" from source MACs and forwards by destination MAC; if it doesn\'t know, it floods</span></h1>
+  <p class="sub"><span class="zh">刚开机的交换机什么都不知道。每进来一个帧，它先看<b>源 MAC</b>，在 MAC 表里记下"这个 MAC 在这个口"（学习）；再看<b>目的 MAC</b>：表里有，就只从那个口发出去（转发）；没有，或者是广播，就从除了进来那个口以外的所有口发出去（泛洪）。300 秒没再听到某个 MAC，就把它忘掉（老化）。</span><span class="en">A freshly booted switch knows nothing. For each incoming frame it first reads the <b>source MAC</b> and records "this MAC is on this port" (learning); then it reads the <b>destination MAC</b>: if it\'s in the table, send out that one port (forwarding); if not, or if it\'s a broadcast, send out every port except the one it came in on (flooding). A MAC not heard from for 300 seconds is forgotten (aging).</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 发帧，看表怎么长出来</span><span class="en">① Send frames, watch the table grow</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 判断题：交换机会怎么做</span><span class="en">② Predict what the switch does</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label><span class="zh">谁发</span><span class="en">From</span></label><select id="from"></select></div>
+      <div class="ctl"><label><span class="zh">发给谁</span><span class="en">To</span></label><select id="to"></select></div>
+      <div class="row" style="margin:0"><button class="b go" id="send">▶ <span class="zh">发一个帧</span><span class="en">Send a frame</span></button>
+        <button class="b" id="move"></button><button class="b" id="age">⏩ +120 s</button><button class="b" id="clr">clear mac address-table dynamic</button></div>
+    </div>
+    <div class="narr" id="narr1"></div>
+    <div class="card" style="padding:8px 0 0"><canvas id="cv" class="wide"></canvas></div>
+    <div class="two">
+      <div class="card"><h3>SW1# show mac address-table dynamic</h3><pre class="term" id="term"></pre></div>
+      <div class="card"><h3><span class="zh">日志</span><span class="en">Log</span></h3><div class="log" id="log"></div></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="two" style="margin-top:6px">
+      <div class="card"><h3><span class="zh">现在的 MAC 表</span><span class="en">Current MAC table</span></h3><table class="mt" id="qt"></table></div>
+      <div class="card"><h3>🎲 <span class="zh">一个帧从这里进来</span><span class="en">A frame arrives</span> <span class="score" id="sc2"></span></h3>
+        <div class="kv" id="qf"></div>
+        <div class="q"><span class="zh">交换机会怎么做？</span><span class="en">What does the switch do?</span></div>
+        <div class="opts" id="qo"></div><div id="qw"></div>
+        <div class="row"><button class="b" id="nx2"><span class="zh">下一题</span><span class="en">Next</span></button></div></div>
+    </div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <p class="zh"><b>源 MAC 用来学，目的 MAC 用来查</b>。已知单播 → 转发；未知单播、广播、组播 → 泛洪；目的就在进来的那个口 → 过滤（丢）。</p><p class="en"><b>Learn from the source, look up the destination</b>. Known unicast → forward; unknown unicast, broadcast, multicast → flood; destination on the ingress port → filter (drop).</p></div>
+    <div class="card"><h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3>
+      <p class="zh"><b>MAC 换了口：同一个 VLAN 里一个 MAC 只有一条</b>，新口直接覆盖旧口（你 11-01 测验错过这题）。</p><p class="zh"><b>泛洪不发回进来的口</b>。</p><p class="zh"><b>交换机从不从目的 MAC 学习</b>，目的 MAC 不在表里也不会因此加进去。</p>
+      <p class="en"><b>A MAC that moves: one entry per MAC per VLAN</b>; the new port overwrites the old (you missed this in the 11-01 quiz).</p><p class="en"><b>Flooding never goes back out the ingress port</b>.</p><p class="en"><b>Switches never learn from the destination MAC</b>.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3>
+      <ol class="zh"><li>开机后 A 发给 C：几个口收到？表里几条？</li><li>C 回给 A：这次几个口收到？</li><li>点"B 搬到 SW2"，先让 A 发给 B，再让 B 发给 A，看 B 那一行。</li><li>⏩ 三次（360 秒），表里还剩什么？</li></ol>
+      <ol class="en"><li>After boot, A sends to C: how many ports receive it? How many entries?</li><li>C replies to A: how many ports this time?</li><li>Click "B moves to SW2", have A send to B, then B to A, and watch B\'s line.</li><li>⏩ three times (360 s): what\'s left in the table?</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 1.13）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 1.13)</span></summary>
+    <table>
+      <tr><th><span class="zh">考纲</span><span class="en">Objective</span></th><th><span class="zh">要记住的</span><span class="en">What to remember</span></th></tr>
+      <tr><td>1.13</td><td><span class="zh">描述交换的概念：MAC 学习和老化、帧交换、帧泛洪、MAC 地址表。默认老化时间 300 秒（<code>mac address-table aging-time</code>）。</span><span class="en">Describe switching concepts: MAC learning and aging, frame switching, frame flooding, the MAC address table. Default aging 300 s (<code>mac address-table aging-time</code>).</span></td></tr>
+      <tr><td><span class="zh">链路断开</span><span class="en">Link down</span></td><td><span class="zh">端口 down 时，从那个口学到的条目立刻删除。所以这里的"搬家"用 B 接在 IP 电话后面：B 拔走了，Fa0/2 还是 up（电话还在），旧条目要等 B 在新位置发帧时才被覆盖，或者 300 秒后老化。</span><span class="en">When a port goes down, entries learned on it are removed immediately. That\'s why B sits behind an IP phone here: when B leaves, Fa0/2 stays up (the phone remains), so the old entry lingers until B transmits from its new spot or ages out after 300 s.</span></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">IP 电话自己的 MAC 和语音 VLAN 没有画；所有设备都在 VLAN 1；SW2 的 MAC 表没显示。</span><span class="en">The IP phone\'s own MAC and the voice VLAN are omitted; everything is in VLAN 1; SW2\'s table isn\'t shown.</span></td></tr>
+    </table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick, rnd, shuffle, draw } = Lab;
+const DEV = { A:{ mac:'0050.7966.680a', port:'Fa0/1' }, B:{ mac:'0050.7966.680b', port:'Fa0/2' }, C:{ mac:'0050.7966.680c', port:'Fa0/3' }, D:{ mac:'0050.7966.680d', port:'Fa0/4' }, E:{ mac:'0050.7966.680e', port:'Fa0/5' } };
+const PORTS = ['Fa0/1', 'Fa0/2', 'Fa0/3', 'Fa0/4', 'Fa0/5'];
+const BC = 'ffff.ffff.ffff';
+let T, now, moved, logs, last;
+function reset(){ T = {}; now = 0; moved = false; logs = []; last = null; }
+reset();
+const portOf = d => d === 'B' && moved ? 'Fa0/5' : DEV[d].port;
+const behind = p => Object.keys(DEV).filter(d => portOf(d) === p);
+function send(from, to){
+  const src = DEV[from].mac, dst = to === 'BC' ? BC : DEV[to].mac, inP = portOf(from);
+  const old = T[src], note = [];
+  if (old && old.port !== inP) note.push([`MAC 移动：${src} 原来在 ${old.port}，现在从 ${inP} 进来 → <b>覆盖</b>成 ${inP}（一个 MAC 只有一条）`, `MAC move: ${src} was on ${old.port}, now arrives on ${inP} → <b>overwritten</b> to ${inP} (one entry per MAC)`]);
+  else if (old) note.push([`${src} 已经在表里（${inP}），老化计时清零`, `${src} already known on ${inP}; its age resets to 0`]);
+  else note.push([`学习：${src} 在 ${inP}`, `Learn: ${src} is on ${inP}`]);
+  T[src] = { port:inP, t:now };
+  let act, outs;
+  if (dst === BC){ act = 'flood'; outs = PORTS.filter(p => p !== inP); note.push(['目的是广播 → 泛洪到除 ' + inP + ' 以外的所有口', 'Destination is broadcast → flood out every port except ' + inP]); }
+  else if (T[dst]){ if (T[dst].port === inP){ act = 'filter'; outs = []; note.push([`目的 ${dst} 就在进来的口 ${inP} → 过滤（不转发）`, `Destination ${dst} is on the ingress port ${inP} → filter (not forwarded)`]); } else { act = 'fwd'; outs = [T[dst].port]; note.push([`查表：${dst} 在 ${T[dst].port} → 只从这个口转发`, `Lookup: ${dst} is on ${T[dst].port} → forward out that port only`]); } }
+  else { act = 'flood'; outs = PORTS.filter(p => p !== inP); note.push([`表里没有 ${dst}（未知单播）→ 泛洪`, `${dst} isn\'t in the table (unknown unicast) → flood`]); }
+  const got = outs.flatMap(p => behind(p).map(d => ({ d, p, take:dst === BC || DEV[d].mac === dst })));
+  const delivered = got.some(g => g.take);
+  if (to !== 'BC' && !delivered) note.push([`⚠ ${to} 没收到！表里写着 ${outs[0] || '—'}，可 ${to} 已经不在那里了。等 ${to} 自己发一个帧，表才会更新。`, `⚠ ${to} never got it! The table says ${outs[0] || '—'}, but ${to} isn\'t there any more. The table updates only once ${to} transmits.`]);
+  last = { from, to, inP, outs, act, got, t:0 }; logs.unshift(...note.slice().reverse().map(n => [now, n]));
+  render();
+}
+function agePass(sec){ now += sec; Object.entries(T).forEach(([m, e]) => { if (now - e.t >= 300){ delete T[m]; logs.unshift([now, [`老化：${m} 已经 ${now - e.t} 秒没出现 → 删除`, `Aged out: ${m} silent for ${now - e.t} s → removed`]]); } }); render(); }
+const cv = $('cv');
+function draw1(){
+  const W = 1100, H = 330, c = Lab.fit(cv, W, H), sw = { x:470, y:70 }, px = i => 170 + i * 150;
+  draw.box(c, sw.x, sw.y, 700, 56, '#141414'); draw.text(c, 'SW1 (2960) · VLAN 1', sw.x, sw.y - 6, 15, '#fff', 'center', 800); draw.text(c, `t = ${now} s`, sw.x, sw.y + 14, 11.5, '#BDBDBD', 'center', 500, true);
+  PORTS.forEach((p, i) => {
+    const x = px(i), out = last && last.outs.includes(p), inn = last && last.inP === p;
+    const col = inn ? '#1D4ED8' : out ? (last.act === 'fwd' ? '#0B7A3E' : '#B45309') : '#9A9A9A';
+    draw.line(c, x, sw.y + 28, x, 215, col, inn || out ? 4 : 2);
+    draw.text(c, p, x + 6, 118, 12, '#141414', 'left', 700, true);
+    if (inn) draw.text(c, L('进', 'in'), x - 8, 165, 12, '#1D4ED8', 'right', 800); else if (out) draw.text(c, last.act === 'fwd' ? L('转发', 'fwd') : L('泛洪', 'flood'), x - 8, 165, 12, col, 'right', 800);
+  });
+  const slot = { 'Fa0/1':[0], 'Fa0/2':[1], 'Fa0/3':[2], 'Fa0/4':[3], 'Fa0/5':[4] };
+  // devices
+  const devAt = (d, x, y, extra) => { const g = last && last.got.find(z => z.d === d); const fill = last && last.from === d ? '#DCE6FB' : g ? (g.take ? '#E3F4EA' : '#F0F0EE') : '#fff'; draw.box(c, x, y, 120, 46, fill); draw.text(c, extra || ('PC ' + d), x, y - 8, 13.5, '#141414', 'center', 800); draw.text(c, DEV[d].mac, x, y + 11, 10.5, '#5C5C5C', 'center', 500, true); if (g && !g.take) draw.text(c, L('网卡丢弃', 'NIC drops'), x, y + 36, 11, '#9A9A9A', 'center', 600); if (g && g.take) draw.text(c, L('收下 ✓', 'accepts ✓'), x, y + 36, 11, '#0B7A3E', 'center', 700); };
+  devAt('A', px(0), 240); devAt('C', px(2), 240); devAt('D', px(3), 240);
+  draw.box(c, px(1), 232, 110, 30, '#EDEDEA', '#9A9A9A', 1); draw.text(c, L('IP 电话', 'IP phone'), px(1), 232, 12, '#5C5C5C', 'center', 600);
+  if (!moved) devAt('B', px(1), 290);
+  draw.box(c, px(4), 240, 110, 40, '#141414'); draw.text(c, 'SW2', px(4), 240, 14, '#fff', 'center', 800);
+  devAt('E', px(4) - 70, 300, 'PC E'); if (moved) devAt('B', px(4) + 70, 300);
+}
+function render(){
+  $('move').textContent = moved ? L('B 搬回 Fa0/2（电话后面）', 'B moves back behind the phone (Fa0/2)') : L('B 搬到 SW2（Fa0/5 后面）', 'B moves to SW2 (behind Fa0/5)');
+  const opts = Object.keys(DEV).map(d => `<option value="${d}">PC ${d} · ${DEV[d].mac}</option>`).join('');
+  const f = $('from').value || 'A', t = $('to').value || 'C';
+  $('from').innerHTML = opts; $('to').innerHTML = opts + `<option value="BC">${L('广播', 'Broadcast')} ffff.ffff.ffff</option>`; $('from').value = f; $('to').value = t;
+  draw1();
+  const rows = Object.entries(T).sort((a, b) => a[1].port.localeCompare(b[1].port));
+  $('term').textContent = `          Mac Address Table\n-------------------------------------------\n\nVlan    Mac Address       Type        Ports\n----    -----------       --------    -----\n${rows.map(([m, e]) => `   1    ${m}    DYNAMIC     ${e.port}`).join('\n')}${rows.length ? '\n' : ''}Total Mac Addresses for this criterion: ${rows.length}`;
+  $('log').innerHTML = logs.map(([t, n]) => `<div><span class="note">[${String(t).padStart(3)}s]</span> ${TX(n)}</div>`).join('') || `<div class="note">${L('（空）', '(empty)')}</div>`;
+  const el = $('narr1');
+  if (!last){ el.className = 'narr info'; el.innerHTML = L('交换机刚开机，MAC 表是空的。选一个发送者和接收者，点"发一个帧"。', 'The switch just booted with an empty MAC table. Pick a sender and receiver and click "Send a frame".'); return; }
+  const n = last.act === 'fwd' ? L(`<b>转发</b>：只有 ${last.outs[0]} 收到。`, `<b>Forwarded</b>: only ${last.outs[0]} receives it.`) : last.act === 'filter' ? L('<b>过滤</b>：目的就在进来的口，不发。', '<b>Filtered</b>: the destination is on the ingress port.') : L(`<b>泛洪</b>：${last.outs.length} 个口都发了一份（不包括进来的 ${last.inP}）。不是收件人的电脑，网卡看目的 MAC 不是自己就丢掉。`, `<b>Flooded</b>: ${last.outs.length} ports each get a copy (not the ingress ${last.inP}). Hosts that aren\'t the recipient drop it at the NIC.`);
+  const miss = last.to !== 'BC' && !last.got.some(g => g.take);
+  el.className = 'narr ' + (miss ? 'warn' : last.act === 'fwd' ? 'ok' : 'amber'); el.innerHTML = n + (miss ? ' ' + TX(logs[0][1]) : '');
+}
+$('send').onclick = () => send($('from').value, $('to').value);
+$('move').onclick = () => { moved = !moved; logs.unshift([now, moved ? ['B 拔掉，接到 SW2 上。Fa0/2 还 up（电话还在），交换机不知道 B 走了。', 'B unplugs and moves to SW2. Fa0/2 stays up (the phone remains), so the switch doesn\'t know B left.'] : ['B 回到电话后面。', 'B goes back behind the phone.']]); last = null; render(); };
+$('age').onclick = () => agePass(120);
+$('clr').onclick = () => { T = {}; logs.unshift([now, ['动态条目全部清空。', 'All dynamic entries cleared.']]); last = null; render(); };
+['from', 'to'].forEach(id => $(id).onchange = () => {});
+window.addEventListener('resize', draw1);
+
+// ---------- ② ----------
+let Q, d2, s2 = { r:0, n:0 }, ord;
+function newQ(){
+  const keys = Object.keys(DEV), tbl = {};
+  shuffle(keys).slice(0, 1 + rnd(4)).forEach(k => tbl[DEV[k].mac] = DEV[k].port);
+  const src = pick(keys); let inP = DEV[src].port; const moveQ = Math.random() < .2 && tbl[DEV[src].mac]; if (moveQ){ inP = pick(PORTS.filter(p => p !== DEV[src].port)); }
+  const dstK = Math.random() < .15 ? 'BC' : pick(keys.filter(k => k !== src)); const dst = dstK === 'BC' ? BC : DEV[dstK].mac;
+  if (Math.random() < .15 && dstK !== 'BC'){ tbl[dst] = inP; }
+  let ans; if (dst === BC || !tbl[dst]) ans = 'flood'; else if (tbl[dst] === inP) ans = 'filter'; else ans = 'fwd:' + tbl[dst];
+  Q = { tbl, src:DEV[src].mac, dst, inP, ans, moveQ, old:tbl[DEV[src].mac] }; d2 = false;
+  const pool = ['flood', 'filter', ...PORTS.filter(p => p !== inP).map(p => 'fwd:' + p)];
+  ord = shuffle([ans, ...shuffle(pool.filter(x => x !== ans)).slice(0, 3)]);
+  render2();
+}
+const optTxt = o => o === 'flood' ? L('泛洪到除进口外的所有口', 'Flood out all ports except the ingress') : o === 'filter' ? L('过滤：不转发', 'Filter: don\'t forward') : L(`只从 ${o.slice(4)} 转发`, `Forward out ${o.slice(4)} only`);
+function render2(){
+  if (!Q) return;
+  $('qt').innerHTML = `<tr><th>Mac Address</th><th>Ports</th></tr>` + (Object.entries(Q.tbl).map(([m, p]) => `<tr><td>${m}</td><td>${p}</td></tr>`).join('') || `<tr><td colspan="2">${L('（空）', '(empty)')}</td></tr>`);
+  $('qf').innerHTML = `<span>${L('进来的口', 'Ingress port')}</span><span>${Q.inP}</span><span>${L('源 MAC', 'Source MAC')}</span><span>${Q.src}</span><span>${L('目的 MAC', 'Destination MAC')}</span><span>${Q.dst}</span>`;
+  $('qo').innerHTML = ord.map(o => `<button class="opt b" data-v="${o}">${esc(optTxt(o))}</button>`).join('');
+  $('qo').querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (d2) return; d2 = true; const ok = b.dataset.v === Q.ans; s2.n++; if (ok) s2.r++;
+    b.classList.add(ok ? 'right' : 'wrong'); if (!ok) $('qo').querySelector(`[data-v="${Q.ans}"]`).classList.add('right');
+    const learn = Q.old && Q.old !== Q.inP ? L(`另外：源 ${Q.src} 原来记在 ${Q.old}，现在<b>覆盖</b>成 ${Q.inP}。`, `Also: source ${Q.src} was on ${Q.old} and is now <b>overwritten</b> to ${Q.inP}.`) : Q.old ? L(`源 ${Q.src} 已在表里，老化时间清零。`, `Source ${Q.src} is already known; its age resets.`) : L(`另外：表里新增 ${Q.src} → ${Q.inP}。`, `Also: ${Q.src} → ${Q.inP} is added to the table.`);
+    $('qw').innerHTML = `<div class="why"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span> ${optTxt(Q.ans)}. ${Q.dst === BC ? L('广播永远泛洪。', 'Broadcasts always flood.') : !Q.tbl[Q.dst] ? L('目的不在表里：未知单播，泛洪。', 'Destination not in the table: unknown unicast, flood.') : Q.tbl[Q.dst] === Q.inP ? L('目的就在进来的口：过滤。', 'Destination is on the ingress port: filter.') : L('目的在表里：已知单播，转发。', 'Destination known: forward.')} ${learn}</div>`;
+    $('sc2').textContent = `${s2.r} / ${s2.n}`;
+  });
+}
+$('nx2').onclick = () => { $('qw').innerHTML = ''; newQ(); };
+
+Lab.quiz([
+  { q:['交换机从帧的哪个字段学习？', 'Which field does a switch learn from?'], o:[['源 MAC', 'Source MAC'], ['目的 MAC', 'Destination MAC'], ['源 IP', 'Source IP'], ['VLAN 标签', 'The VLAN tag']], a:0, w:['', ''] },
+  { q:['目的 MAC 不在 MAC 表里，交换机怎么做？', 'The destination MAC isn\'t in the table. What does the switch do?'], o:[['从除进口外的所有口泛洪', 'Flood out all ports except the ingress'], ['丢弃', 'Drop it'], ['发 ARP 去问', 'Send an ARP to ask'], ['发回进口', 'Send it back out the ingress']], a:0, w:['未知单播泛洪。ARP 是三层的事，交换机不做。', 'Unknown unicast floods. ARP is a Layer 3 matter; the switch doesn\'t do it.'] },
+  { q:['PC B 的 MAC 原来在 Fa0/2，现在从 Fa0/5 发来一个帧（同 VLAN）。MAC 表里 B 有几条？', 'PC B\'s MAC was on Fa0/2 and now sends from Fa0/5 (same VLAN). How many entries does B have?'], o:[['1 条，在 Fa0/5', 'One, on Fa0/5'], ['2 条，Fa0/2 和 Fa0/5', 'Two, Fa0/2 and Fa0/5'], ['1 条，还在 Fa0/2', 'One, still Fa0/2'], ['0 条', 'None']], a:0, w:['同一 VLAN 里一个 MAC 只有一条，新口覆盖旧口。', 'One entry per MAC per VLAN; the new port overwrites the old.'] },
+  { q:['默认 MAC 老化时间？', 'Default MAC aging time?'], o:[['300 秒', '300 s'], ['60 秒', '60 s'], ['4 小时', '4 hours'], ['永不老化', 'Never']], a:0, w:['4 小时是 Cisco 路由器 ARP 缓存的默认时间，别混。', '4 hours is the Cisco router ARP cache default; don\'t mix them up.'] },
+  { q:['广播帧 ffff.ffff.ffff 会怎样？', 'What happens to a broadcast frame ffff.ffff.ffff?'], o:[['在本 VLAN 里泛洪', 'Flooded within its VLAN'], ['发给所有 VLAN', 'Sent to every VLAN'], ['只发给路由器', 'Sent only to the router'], ['被丢弃', 'Dropped']], a:0, w:['广播只在一个 VLAN（广播域）里泛洪。', 'A broadcast floods within one VLAN (broadcast domain).'] },
+  { q:['看 MAC 表的命令？', 'Which command shows the MAC table?'], o:['show mac address-table', 'show arp', 'show ip route', 'show cdp neighbors'], a:0, w:['', ''] },
+  { q:['帧从 Fa0/1 进来，目的 MAC 在表里也是 Fa0/1。交换机？', 'A frame enters Fa0/1 and the destination MAC is also on Fa0/1. The switch?'], o:[['过滤，不转发', 'Filters it, no forwarding'], ['从 Fa0/1 发回去', 'Sends it back out Fa0/1'], ['泛洪', 'Floods'], ['报错', 'Logs an error']], a:0, w:['常见于两台设备在同一个集线器 / 下游交换机后面。', 'Typical when both devices sit behind the same hub or downstream switch.'] },
+  { q:['端口 down 了，从这个口学到的 MAC 条目？', 'A port goes down. Entries learned on it?'], o:[['立刻删除', 'Removed immediately'], ['等 300 秒老化', 'Age out after 300 s'], ['保留到重启', 'Kept until reboot'], ['变成静态', 'Become static']], a:0, w:['', ''] },
+  { q:['交换机是第几层设备，按什么转发？', 'At which layer does a switch work, forwarding by what?'], o:[['第 2 层，按 MAC', 'Layer 2, by MAC'], ['第 3 层，按 IP', 'Layer 3, by IP'], ['第 1 层，按信号', 'Layer 1, by signal'], ['第 4 层，按端口号', 'Layer 4, by port number']], a:0, w:['三层交换机另说，这里指普通二层交换。', 'Multilayer switches aside, this is plain Layer 2 switching.'] },
+  { q:['开机后 A（Fa0/1）先发给 C（Fa0/3）。哪些口会收到这一帧？（5 个口都有设备）', 'After boot, A (Fa0/1) sends first to C (Fa0/3). Which ports receive it? (all 5 ports in use)'], o:[['Fa0/2–Fa0/5', 'Fa0/2–Fa0/5'], ['只有 Fa0/3', 'Only Fa0/3'], ['Fa0/1–Fa0/5', 'Fa0/1–Fa0/5'], ['没有', 'None']], a:0, w:['表还空，C 是未知单播 → 泛洪（不含进口 Fa0/1）。', 'The table is empty, so C is unknown unicast → flood (not the ingress Fa0/1).'] },
+]);
+Lab.onLang(() => { render(); render2(); });
+newQ();
+Lab.init({ title:['交换机 MAC 学习 · CCNA 互动实验室', 'Switch MAC Learning · CCNA Interactive Lab'], onTab:() => draw1() });
+})();
+</script>
+</body>
+</html>

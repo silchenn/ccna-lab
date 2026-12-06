@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCP vs UDP</title>
+<link rel="stylesheet" href="../css/lab.css">
+<style>
+  .lad{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;margin-top:12px}
+  @media (max-width:880px){.lad{grid-template-columns:minmax(0,1fr)}}
+  table.cmp td{font-size:14.5px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links"><a href="../index.html"><span class="zh">← 返回 CCNA 互动实验室</span><span class="en">← Back to CCNA Interactive Lab</span></a><a href="ftp-tftp.html"><span class="zh">FTP vs TFTP 比赛</span><span class="en">FTP vs TFTP race</span></a></div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="zh">TCP 是挂号信：先打招呼、每段编号、丢了重寄；UDP 是明信片：写完就扔进邮筒</span><span class="en">TCP is registered mail: say hello, number every piece, resend what\'s lost. UDP is a postcard: write it and drop it in the box</span></h1>
+  <p class="sub"><span class="zh">两者都在第 4 层，都用<b>端口号</b>区分应用。TCP 先做<b>三次握手</b>建立连接，每个字节都有<b>序号</b>，对方用<b>确认号</b>告诉你"下一个我要第几个字节"，没确认的就重传，还会按对方的<b>窗口</b>控制发多快。UDP 什么都不管，头部只有 8 字节，所以快、延迟低：语音、视频、DNS 查询、DHCP、TFTP、SNMP 都用它。</span><span class="en">Both sit at Layer 4 and use <b>port numbers</b> to tell applications apart. TCP opens with a <b>three-way handshake</b>, numbers every byte with a <b>sequence number</b>, and the receiver\'s <b>acknowledgement number</b> says "the next byte I want is this one"; anything unacknowledged is resent, and the sender paces itself to the receiver\'s <b>window</b>. UDP does none of that: an 8-byte header, fast and low-latency, used by voice, video, DNS queries, DHCP, TFTP and SNMP.</span></p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab sel" data-p="p1"><span class="zh">① 一次传输的梯子图</span><span class="en">① Ladder diagram of a transfer</span></button>
+    <button class="tab" data-p="p2"><span class="zh">② 对比表 + 端口号</span><span class="en">② Comparison + port numbers</span></button>
+  </div>
+
+  <section class="pane on" id="p1">
+    <div class="card controls">
+      <div class="ctl"><label><span class="zh">协议</span><span class="en">Protocol</span></label><div class="row" style="margin:0"><button class="b sel" id="tcp">TCP</button><button class="b" id="udp">UDP</button></div></div>
+      <div class="ctl"><label><span class="zh">窗口（一次最多发几段）</span><span class="en">Window (segments in flight)</span></label><select id="win"><option value="1">1</option><option value="3" selected>3</option></select></div>
+      <div class="ctl"><label class="ck"><input type="checkbox" id="loss" checked> <span class="zh">第 2 段在路上丢了</span><span class="en">Segment 2 is lost in transit</span></label></div>
+      <div class="row" style="margin:0"><button class="b" id="back">◀</button><button class="b go" id="fwd"><span class="zh">下一步 ▶</span><span class="en">Next ▶</span></button><button class="b" id="all"><span class="zh">全部显示</span><span class="en">Show all</span></button></div>
+    </div>
+    <div class="narr" id="narr1"></div>
+    <div class="lad">
+      <div class="card scroll" style="padding:8px 0 0"><canvas id="cv"></canvas></div>
+      <div class="card"><h3 id="hh"></h3><div class="kv" id="hdr"></div><p class="note" id="hn"></p></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p2">
+    <div class="card scroll"><table class="cmp" id="cmp"></table></div>
+    <div class="two">
+      <div class="card"><h3>🎲 <span class="zh">端口号：这个应用用哪个？</span><span class="en">Ports: which does this app use?</span> <span class="score" id="sc2"></span></h3>
+        <div class="q" id="q2" style="font-size:22px"></div><div class="opts" id="o2"></div><div id="fb2"></div>
+        <div class="row"><button class="b" id="nx2"><span class="zh">下一个</span><span class="en">Next</span></button></div></div>
+      <div class="card"><h3><span class="zh">端口号总表</span><span class="en">Port reference</span></h3><div class="scroll"><table id="ports"></table></div></div>
+    </div>
+  </section>
+
+  <div class="card blk" id="quizbox"></div>
+
+  <div class="learn">
+    <div class="card"><h3>💡 <span class="zh">一句话理解</span><span class="en">The one-sentence version</span></h3>
+      <p class="zh"><b>确认号 = 我下一个想要的字节号</b>。收到 seq 1001、长 100 字节，就回 ack 1101。</p><p class="en"><b>ACK number = the next byte I expect</b>. Receive seq 1001 with 100 bytes and you reply ack 1101.</p></div>
+    <div class="card"><h3>🤔 <span class="zh">三个最常考的坑</span><span class="en">The three classic traps</span></h3>
+      <p class="zh"><b>三次握手是 SYN → SYN-ACK → ACK</b>，关闭是四步（FIN、ACK、FIN、ACK）。</p><p class="zh"><b>UDP 不重传</b>，但应用自己可以重传（比如 TFTP 每块都要确认）。</p><p class="zh"><b>DNS 两个都用</b>：普通查询 UDP 53，区域传送和大回答走 TCP 53。</p>
+      <p class="en"><b>The handshake is SYN → SYN-ACK → ACK</b>; closing takes four (FIN, ACK, FIN, ACK).</p><p class="en"><b>UDP never retransmits</b>, though an application can (TFTP acknowledges every block).</p><p class="en"><b>DNS uses both</b>: normal queries UDP 53, zone transfers and large answers TCP 53.</p></div>
+    <div class="card"><h3>🧪 <span class="zh">动手试试</span><span class="en">Try these</span></h3>
+      <ol class="zh"><li>TCP、窗口 3、丢第 2 段：数一数 PC 收到几次 ack 1101。</li><li>换成窗口 1，同样丢包，总共用了几步？</li><li>换 UDP，服务器最后拿到几段？谁知道丢了？</li></ol>
+      <ol class="en"><li>TCP, window 3, segment 2 lost: how many times does ack 1101 arrive?</li><li>Window 1 with the same loss: how many steps in total?</li><li>Switch to UDP: how many segments reach the server? Who knows one was lost?</li></ol></div>
+  </div>
+
+  <details class="card">
+    <summary><span class="zh">📘 给老师的补充：CCNA 考点（考纲 1.5）</span><span class="en">📘 Teacher notes: CCNA exam points (objective 1.5)</span></summary>
+    <table>
+      <tr><th><span class="zh">考纲</span><span class="en">Objective</span></th><th><span class="zh">要记住的</span><span class="en">What to remember</span></th></tr>
+      <tr><td>1.5</td><td><span class="zh">比较 TCP 和 UDP：面向连接 vs 无连接；可靠（序号、确认、重传）vs 尽力而为；流量控制（窗口）；排序；头部 20 字节起 vs 8 字节；常见应用和端口。</span><span class="en">Compare TCP and UDP: connection-oriented vs connectionless; reliable (sequencing, acknowledgement, retransmission) vs best effort; flow control (windowing); ordering; header 20+ bytes vs 8; common applications and ports.</span></td></tr>
+      <tr><td><span class="zh">简化</span><span class="en">Simplified</span></td><td><span class="zh">初始序号用 1000 / 5000 好算（真实是随机的 32 位数，Wireshark 默认显示相对序号）；每段 100 字节；重传按超时触发（真实 TCP 收到 3 个重复 ACK 会快速重传）；没画延迟确认。</span><span class="en">Initial sequence numbers are 1000 / 5000 for easy maths (real ones are random 32-bit values; Wireshark shows relative numbers by default); 100-byte segments; retransmission on timeout (real TCP fast-retransmits after 3 duplicate ACKs); delayed ACKs not shown.</span></td></tr>
+    </table>
+  </details>
+</div>
+
+<script src="../js/lab-kit.js"></script>
+<script>
+(() => {
+const { $, esc, pick, shuffle, draw } = Lab;
+let proto = 'tcp', k = 0;
+function events(){
+  const loss = $('loss').checked, win = +$('win').value, E = [];
+  const ev = (from, lbl, h, note, lost, none) => E.push({ from, lbl, h, note, lost, none });
+  if (proto === 'udp'){
+    [1, 2, 3].forEach(i => ev('C', `UDP #${i} (100 B)`, { 'Src port':'50000', 'Dst port':'5004', Length:'108', Checksum:'0x3a1f' }, i === 2 && loss ? ['这一段丢了。没有序号、没有确认，发送方根本不知道。', 'This one is lost. No sequence number, no ACK: the sender never finds out.'] : ['直接发，不等任何回应。', 'Sent straight away, no reply expected.'], i === 2 && loss));
+    ev('S', L('（没有任何回复）', '(no reply at all)'), {}, [loss ? '服务器只收到 #1 和 #3。要补救只能靠应用自己（比如视频直接跳过这一帧）。' : '服务器收到三段，但没有回复，发送方也不知道它收到了。', loss ? 'The server got only #1 and #3. Recovery is up to the application (video simply skips that frame).' : 'The server got all three but replies nothing; the sender can\'t tell.'], false, true);
+    return E;
+  }
+  ev('C', 'SYN seq=1000', { Flags:'SYN', Seq:'1000', Ack:'—', Window:'65535', 'Src → Dst port':'50000 → 80' }, ['第 1 次握手：PC 选一个初始序号 1000，说"我想连"。', 'Handshake 1: the PC picks initial sequence 1000 and asks to connect.']);
+  ev('S', 'SYN, ACK seq=5000 ack=1001', { Flags:'SYN, ACK', Seq:'5000', Ack:'1001', Window:'65535' }, ['第 2 次：服务器选自己的初始序号 5000，并确认"你的 1000 收到了，下一个要 1001"。SYN 本身占一个序号。', 'Handshake 2: the server picks its own 5000 and acknowledges "got your 1000, next I want 1001". A SYN consumes one sequence number.']);
+  ev('C', 'ACK seq=1001 ack=5001', { Flags:'ACK', Seq:'1001', Ack:'5001' }, ['第 3 次：PC 确认服务器的 SYN。连接建立（ESTABLISHED）。', 'Handshake 3: the PC acknowledges the server\'s SYN. Connection ESTABLISHED.']);
+  const seg = i => ({ Flags:'ACK, PSH', Seq:String(1001 + 100 * i), Ack:'5001', Len:'100' });
+  if (win === 3){
+    [0, 1, 2].forEach(i => ev('C', `seq=${1001 + 100 * i} len=100`, seg(i), [i === 0 ? '窗口 3：不用等确认，连发三段。' : `第 ${i + 1} 段。`, i === 0 ? 'Window 3: three segments go out without waiting.' : `Segment ${i + 1}.`], loss && i === 1));
+    if (loss){
+      ev('S', 'ACK ack=1101', { Flags:'ACK', Ack:'1101' }, ['收到 1001–1100，确认"下一个要 1101"。', 'Got 1001–1100: "next I want 1101".']);
+      ev('S', 'ACK ack=1101 (dup)', { Flags:'ACK', Ack:'1101' }, ['1201 到了，但 1101 还没到：服务器先把 1201 存着，<b>再说一次</b>"我要 1101"（重复确认）。', '1201 arrives but 1101 hasn\'t: the server buffers 1201 and <b>repeats</b> "I want 1101" (duplicate ACK).']);
+      ev('C', 'seq=1101 len=100 (retransmit)', seg(1), ['PC 发现 1101 一直没被确认，<b>重传</b>。', 'The PC sees 1101 never acknowledged and <b>retransmits</b>.']);
+      ev('S', 'ACK ack=1301', { Flags:'ACK', Ack:'1301' }, ['1101 补上了，加上之前存着的 1201，一次确认到 1301（累积确认）。', '1101 fills the gap; with the buffered 1201, one ACK covers up to 1301 (cumulative ACK).']);
+    } else ev('S', 'ACK ack=1301', { Flags:'ACK', Ack:'1301' }, ['三段都到了，一个确认搞定：下一个要 1301。', 'All three arrived; one ACK covers them: next is 1301.']);
+  } else {
+    [0, 1, 2].forEach(i => {
+      ev('C', `seq=${1001 + 100 * i} len=100`, seg(i), [i === 0 ? '窗口 1：每发一段都要等确认。' : `第 ${i + 1} 段。`, i === 0 ? 'Window 1: wait for an ACK after every segment.' : `Segment ${i + 1}.`], loss && i === 1);
+      if (loss && i === 1) ev('C', 'seq=1101 len=100 (retransmit)', seg(1), ['等了一个超时也没等到确认，重传。', 'A timeout passes with no ACK: retransmit.']);
+      ev('S', `ACK ack=${1101 + 100 * i}`, { Flags:'ACK', Ack:String(1101 + 100 * i) }, ['确认，下一个要 ' + (1101 + 100 * i) + '。', 'ACK: next wanted is ' + (1101 + 100 * i) + '.']);
+    });
+  }
+  ev('C', 'FIN, ACK seq=1301', { Flags:'FIN, ACK', Seq:'1301', Ack:'5001' }, ['传完了，PC 说"我这边没话了"（FIN）。', 'Done: the PC says "nothing more from me" (FIN).']);
+  ev('S', 'ACK ack=1302', { Flags:'ACK', Ack:'1302' }, ['服务器确认 FIN（FIN 也占一个序号）。', 'The server acknowledges the FIN (which also uses one number).']);
+  ev('S', 'FIN, ACK seq=5001', { Flags:'FIN, ACK', Seq:'5001', Ack:'1302' }, ['服务器也说完了。', 'The server is done too.']);
+  ev('C', 'ACK ack=5002', { Flags:'ACK', Ack:'5002' }, ['最后一个确认，连接关闭。一共 4 步。', 'The final ACK; the connection closes. Four steps in all.']);
+  return E;
+}
+const cv = $('cv');
+function render(){
+  const E = events(); k = Math.max(0, Math.min(k, E.length));
+  $('tcp').classList.toggle('sel', proto === 'tcp'); $('udp').classList.toggle('sel', proto === 'udp');
+  $('win').disabled = proto === 'udp';
+  const W = 760, H = 70 + E.length * 44, c = Lab.fit(cv, W, H), xL = 120, xR = 640;
+  draw.text(c, 'PC (client)', xL, 22, 14, '#141414', 'center', 800); draw.text(c, 'Server', xR, 22, 14, '#141414', 'center', 800);
+  draw.line(c, xL, 40, xL, H - 10, '#141414', 3); draw.line(c, xR, 40, xR, H - 10, '#141414', 3);
+  E.slice(0, k).forEach((e, i) => {
+    const y1 = 58 + i * 44, y2 = y1 + 26, from = e.from === 'C' ? xL : xR, to = e.from === 'C' ? xR : xL, cur = i === k - 1;
+    const col = e.lost ? '#B42318' : cur ? '#C8321C' : '#141414';
+    if (e.none){ draw.text(c, e.lbl, (xL + xR) / 2, y1 + 12, 13, '#9A9A9A', 'center', 600); return; }
+    const end = e.lost ? from + (to - from) * .55 : to;
+    draw.line(c, from, y1, end, e.lost ? y1 + 26 * .55 : y2, col, cur ? 3 : 2, e.lost ? [6, 5] : null);
+    if (e.lost) draw.text(c, '✕', end + (to > from ? 10 : -10), y1 + 15, 20, '#B42318', 'center', 800);
+    else { const dx = to > from ? -1 : 1; c.fillStyle = col; c.beginPath(); c.moveTo(to, y2); c.lineTo(to + dx * 12, y2 - 7); c.lineTo(to + dx * 10, y2 + 4); c.fill(); }
+    const mx = (from + to) / 2; c.fillStyle = '#F6F6F4'; draw.font(c, 12.5, 700, true); const w = c.measureText(e.lbl).width + 10; c.fillRect(mx - w / 2, y1 + 4, w, 18);
+    draw.text(c, e.lbl, mx, y1 + 13, 12.5, col, 'center', 700, true);
+  });
+  const e = E[k - 1];
+  $('narr1').className = 'narr ' + (e && e.lost ? 'warn' : '');
+  $('narr1').innerHTML = !e ? L('点"下一步"开始。', 'Click "Next" to start.') : `<b>${k}/${E.length}</b> · ${TX(e.note)}`;
+  $('hh').textContent = e ? (proto === 'tcp' ? L('TCP 头（这一段）', 'TCP header (this segment)') : L('UDP 头（只有 4 个字段）', 'UDP header (just 4 fields)')) : '';
+  $('hdr').innerHTML = e ? Object.entries(e.h).map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('') : '';
+  $('hn').textContent = proto === 'tcp' ? L('TCP 头至少 20 字节：源/目的端口、序号、确认号、标志（SYN ACK FIN RST PSH URG）、窗口、校验和……', 'A TCP header is 20+ bytes: ports, sequence, acknowledgement, flags (SYN ACK FIN RST PSH URG), window, checksum…') : L('UDP 头固定 8 字节：源端口、目的端口、长度、校验和。没有序号、没有确认、没有窗口。', 'A UDP header is a fixed 8 bytes: source port, destination port, length, checksum. No sequence, no ACK, no window.');
+  $('fwd').disabled = k >= E.length; $('back').disabled = k <= 0;
+}
+$('tcp').onclick = () => { proto = 'tcp'; k = 0; render(); }; $('udp').onclick = () => { proto = 'udp'; k = 0; render(); };
+$('win').onchange = $('loss').onchange = () => { k = 0; render(); };
+$('fwd').onclick = () => { k++; render(); }; $('back').onclick = () => { k--; render(); }; $('all').onclick = () => { k = 99; render(); };
+window.addEventListener('resize', render);
+
+// ---------- ② ----------
+const PORTS = [['FTP', 'TCP', '20, 21'], ['SSH', 'TCP', '22'], ['Telnet', 'TCP', '23'], ['SMTP', 'TCP', '25'], ['TACACS+', 'TCP', '49'], ['DNS', 'UDP + TCP', '53'], ['DHCP', 'UDP', '67, 68'], ['TFTP', 'UDP', '69'], ['HTTP', 'TCP', '80'], ['POP3', 'TCP', '110'], ['NTP', 'UDP', '123'], ['IMAP', 'TCP', '143'], ['SNMP', 'UDP', '161, 162'], ['HTTPS', 'TCP', '443'], ['Syslog', 'UDP', '514'], ['RADIUS', 'UDP', '1812, 1813'], ['CAPWAP', 'UDP', '5246, 5247']];
+const CMP = [['', 'TCP', 'UDP'], [['连接', 'Connection'], ['先三次握手', 'Three-way handshake first'], ['无连接', 'Connectionless']], [['可靠性', 'Reliability'], ['序号 + 确认 + 重传', 'Sequence + ACK + retransmit'], ['尽力而为，丢了不管', 'Best effort, losses ignored']], [['顺序', 'Ordering'], ['按序号重新排好', 'Reordered by sequence'], ['不保证', 'Not guaranteed']], [['流量控制', 'Flow control'], ['窗口', 'Window'], ['没有', 'None']], [['头部', 'Header'], ['20 字节起', '20+ bytes'], ['8 字节', '8 bytes']], [['适合', 'Good for'], ['网页、文件、邮件、SSH', 'Web, files, mail, SSH'], ['语音、视频、DNS 查询、DHCP、TFTP、SNMP、Syslog', 'Voice, video, DNS queries, DHCP, TFTP, SNMP, Syslog']]];
+let q2, d2, s2 = { r:0, n:0 }, ord2;
+function render2(){
+  $('cmp').innerHTML = CMP.map((r, i) => `<tr>${r.map((c, j) => i === 0 ? `<th>${c}</th>` : `<td style="${j ? '' : 'color:var(--muted)'}">${esc(TX(c))}</td>`).join('')}</tr>`).join('');
+  $('ports').innerHTML = `<tr><th>${L('应用', 'App')}</th><th>${L('协议', 'Protocol')}</th><th>${L('端口', 'Port')}</th></tr>` + PORTS.map(p => `<tr><td>${p[0]}</td><td>${p[1]}</td><td class="mono">${p[2]}</td></tr>`).join('');
+  if (!q2) return;
+  $('q2').textContent = q2[0];
+  $('o2').innerHTML = ord2.map(o => `<button class="opt b" data-v="${esc(o)}">${esc(o)}</button>`).join('');
+  $('o2').querySelectorAll('.opt').forEach(b => b.onclick = () => { if (d2) return; d2 = true; const right = q2[1] + ' ' + q2[2]; const ok = b.dataset.v === right; s2.n++; if (ok) s2.r++; b.classList.add(ok ? 'right' : 'wrong'); if (!ok) $('o2').querySelector(`[data-v="${right}"]`).classList.add('right'); $('sc2').textContent = `${s2.r} / ${s2.n}`; });
+}
+function newQ2(){ q2 = pick(PORTS); d2 = false; const right = q2[1] + ' ' + q2[2]; const wrong = shuffle(PORTS.filter(p => p !== q2)).slice(0, 2).map(p => p[1] + ' ' + p[2]); const flip = (q2[1] === 'TCP' ? 'UDP' : 'TCP') + ' ' + q2[2]; ord2 = shuffle([...new Set([right, flip, ...wrong])]).slice(0, 4); if (!ord2.includes(right)) ord2[0] = right; ord2 = shuffle(ord2); render2(); }
+$('nx2').onclick = newQ2;
+
+Lab.quiz([
+  { q:['三次握手的顺序？', 'The order of the three-way handshake?'], o:['SYN → SYN-ACK → ACK', 'SYN → ACK → FIN', 'ACK → SYN → SYN-ACK', 'SYN → SYN → ACK'], a:0, w:['', ''] },
+  { q:['收到 seq=3001、长度 500 的数据，接收方回的 ack 是？', 'Receiving seq=3001 with 500 bytes, the receiver ACKs?'], o:['3501', '3001', '3500', '501'], a:0, w:['确认号 = 下一个想要的字节：3001 + 500 = 3501。', 'ACK = next byte wanted: 3001 + 500 = 3501.'] },
+  { q:['哪个功能是 TCP 有而 UDP 没有的？', 'Which feature does TCP have and UDP lack?'], o:[['窗口流量控制', 'Windowed flow control'], ['端口号', 'Port numbers'], ['校验和', 'A checksum'], ['第 4 层', 'Being Layer 4']], a:0, w:['两者都有端口和校验和。', 'Both have ports and a checksum.'] },
+  { q:['UDP 头多长？', 'How long is the UDP header?'], o:[['8 字节', '8 bytes'], ['20 字节', '20 bytes'], ['40 字节', '40 bytes'], ['4 字节', '4 bytes']], a:0, w:['源端口、目的端口、长度、校验和，各 2 字节。', 'Source port, destination port, length, checksum: 2 bytes each.'] },
+  { q:['VoIP 语音为什么用 UDP？', 'Why does VoIP use UDP?'], o:[['重传来的旧声音没用，低延迟更重要', 'A late retransmitted sound is useless; low delay matters more'], ['UDP 更可靠', 'UDP is more reliable'], ['UDP 有加密', 'UDP is encrypted'], ['TCP 不支持语音', 'TCP can\'t carry voice']], a:0, w:['', ''] },
+  { q:['SSH 用哪个端口？', 'Which port does SSH use?'], o:['TCP 22', 'TCP 23', 'UDP 22', 'TCP 443'], a:0, w:['23 是 Telnet（明文）。', '23 is Telnet (clear text).'] },
+  { q:['DHCP 用哪两个端口？', 'Which two ports does DHCP use?'], o:['UDP 67 / 68', 'TCP 67 / 68', 'UDP 546 / 547', 'UDP 161 / 162'], a:0, w:['服务器 67，客户端 68。546 / 547 是 DHCPv6，161 / 162 是 SNMP。', 'Server 67, client 68. 546 / 547 are DHCPv6; 161 / 162 are SNMP.'] },
+  { q:['TFTP 用 UDP，为什么还能可靠传文件？', 'TFTP uses UDP; how does it still transfer files reliably?'], o:[['TFTP 自己每块都等确认', 'TFTP acknowledges every block itself'], ['UDP 会自动重传', 'UDP retransmits automatically'], ['它其实偷偷用 TCP', 'It secretly uses TCP'], ['它不可靠', 'It isn\'t reliable']], a:0, w:['可靠性可以放在应用层做。', 'Reliability can live in the application layer.'] },
+  { q:['TCP 关闭连接通常要几步？', 'How many steps does TCP normally take to close?'], o:['4', '3', '2', '1'], a:0, w:['FIN、ACK、FIN、ACK：两个方向各自关。', 'FIN, ACK, FIN, ACK: each direction closes separately.'] },
+  { q:['DNS 普通查询用？', 'Ordinary DNS queries use?'], o:['UDP 53', 'TCP 53', 'UDP 69', 'TCP 80'], a:0, w:['区域传送和超大回答才用 TCP 53。', 'Zone transfers and oversized answers use TCP 53.'] },
+]);
+Lab.onLang(() => { render(); render2(); });
+newQ2();
+Lab.init({ title:['TCP vs UDP · CCNA 互动实验室', 'TCP vs UDP · CCNA Interactive Lab'], onTab:() => render() });
+})();
+</script>
+</body>
+</html>
