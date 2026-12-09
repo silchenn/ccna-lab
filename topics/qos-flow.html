@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html data-lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QoS // TRAFFIC MATRIX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#020604;--line:#123224;--ink:#d4ffe9;--muted:#6f9c86;--acc:#00ff9c;--cyan:#00f0ff;--mag:#ff2bd6;--yel:#ffe600;--lime:#39ff14;--orange:#ff8a00;--red:#ff3860;--violet:#a855f7;
+    --mono:"Share Tech Mono",ui-monospace,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;--disp:"Orbitron","Share Tech Mono","PingFang SC","Microsoft YaHei",sans-serif}
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en{display:none!important}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--mono);line-height:1.55;min-height:100vh;overflow-x:hidden}
+  #rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.2;pointer-events:none}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);z-index:20}
+  .vign{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 40%,transparent 40%,rgba(0,0,0,.75) 100%)}
+  .wrap{position:relative;z-index:2;max-width:1320px;margin:0 auto;padding:16px 16px 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+  .topbar a{color:var(--acc);text-decoration:none} .topbar a:hover{text-shadow:0 0 8px var(--acc)}
+  .links{display:flex;gap:16px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--acc);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+  .lang button{border:none;background:transparent;padding:5px 14px;cursor:pointer;font:13px var(--mono);color:var(--acc)}
+  .lang button.sel{background:var(--acc);color:#000}
+  h1{font-family:var(--disp);font-weight:900;font-size:clamp(26px,4.4vw,46px);margin:16px 0 2px;letter-spacing:3px;color:#fff;
+     text-shadow:0 0 6px var(--acc),0 0 22px var(--acc),2px 0 0 var(--cyan),-2px 0 0 var(--mag)}
+  h1 .glitch{display:inline-block;animation:glitch 3.2s infinite steps(1)}
+  h1 small{font-size:.42em;letter-spacing:4px;color:var(--acc);text-shadow:0 0 10px var(--acc);vertical-align:middle;margin-left:10px}
+  @keyframes glitch{0%,90%,100%{transform:none;clip-path:none}91%{transform:translateX(4px) skewX(10deg)}93%{transform:translateX(-4px);clip-path:inset(30% 0 40% 0)}95%{transform:translateX(2px) skewX(-8deg)}}
+  .sub{color:var(--muted);margin:0 0 14px;max-width:1000px;font-size:14.5px}
+  .sub b{color:var(--acc);font-weight:400}
+  .panel{background:linear-gradient(180deg,rgba(6,24,16,.93),rgba(2,10,7,.93));border:1px solid var(--line);position:relative;padding:12px 14px;
+    clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+  .panel::before{content:"";position:absolute;left:0;top:0;width:70px;height:2px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+  .ptitle{font-family:var(--disp);font-size:12px;letter-spacing:3px;color:var(--acc);margin-bottom:8px;text-transform:uppercase;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{font:600 13px var(--disp);letter-spacing:.5px;padding:8px 12px;border:1px solid var(--line);background:#03110b;color:var(--muted);cursor:pointer;
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+  .tab:hover{color:#fff}
+  .tab.sel{color:#000;background:var(--acc);border-color:var(--acc);box-shadow:0 0 18px rgba(0,255,156,.5)}
+  .btn{font:15px var(--mono);padding:7px 13px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+  .btn:hover{background:rgba(0,255,156,.12);box-shadow:0 0 12px rgba(0,255,156,.4)}
+  .btn.play{background:var(--acc);color:#000;font-weight:700;min-width:120px}
+  .btn.sel{background:var(--mag);border-color:var(--mag);color:#fff}
+  .stepno{font-family:var(--disp);font-size:14px;color:var(--yel);letter-spacing:2px;text-shadow:0 0 8px rgba(255,230,0,.6)}
+  .scrub{display:flex;gap:3px;flex:1 1 240px;min-width:180px}
+  .scrub i{flex:1;height:10px;background:#0b2a1d;cursor:pointer}
+  .scrub i.done{background:var(--acc);box-shadow:0 0 6px var(--acc)} .scrub i.cur{background:var(--yel);box-shadow:0 0 10px var(--yel)} .scrub i:hover{background:var(--mag)}
+  .narr{font-size:17px;min-height:70px;padding:12px 16px;margin-bottom:12px;border-left:3px solid var(--acc);background:linear-gradient(90deg,rgba(0,255,156,.12),transparent 75%);color:#fff}
+  .narr b{color:var(--yel);font-weight:400} .narr code{color:var(--cyan)}
+  .narr .cursor{display:inline-block;width:9px;height:18px;background:var(--acc);vertical-align:-3px;margin-left:3px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .stage{padding:6px;overflow-x:auto}
+  canvas#cv{width:100%;min-width:760px;display:block;background:#010403;cursor:crosshair}
+  .hint{font-size:12px;color:var(--muted);margin:6px 4px 0}
+  .grid3{display:grid;grid-template-columns:1.05fr 1.2fr 1fr;gap:12px;margin-top:12px}
+  @media (max-width:1050px){.grid3{grid-template-columns:1fr}}
+  .grid3>*{min-width:0}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+  .chip2{font:12px var(--mono);padding:3px 8px;border:1px solid var(--line);background:#03110b;color:var(--muted);cursor:pointer}
+  .chip2.sel{border-color:var(--acc);color:#000;background:var(--acc)}
+  .layer{display:grid;grid-template-columns:86px 1fr;gap:8px;padding:7px 8px;margin-bottom:6px;border:1px solid var(--line);background:rgba(0,0,0,.3);font-size:13px}
+  .layer .tag{font-family:var(--disp);font-size:10.5px;font-weight:700;letter-spacing:1px;display:flex;align-items:center}
+  .layer .f{display:flex;flex-wrap:wrap;gap:3px 14px;align-items:center}
+  .layer .f span{color:var(--muted)} .layer .f span b{color:#fff;font-weight:400}
+  .l2{border-left:3px solid var(--violet)} .l2 .tag{color:var(--violet)}
+  .l3{border-left:3px solid var(--cyan)} .l3 .tag{color:var(--cyan)}
+  .lq{border-left:3px solid var(--yel)} .lq .tag{color:var(--yel)}
+  .bits{display:flex;gap:3px;margin:4px 0}
+  .bits i{font-style:normal;width:24px;height:28px;display:flex;align-items:center;justify-content:center;font:16px var(--disp);border:1px solid #1d4a35;background:#02140c;color:#fff}
+  .bits i.d{border-color:var(--acc);box-shadow:inset 0 0 8px rgba(0,255,156,.35)}
+  .bits i.e{border-color:#555;color:#888}
+  .bits i.gap{margin-left:6px}
+  .fate{margin-top:6px;padding:6px 8px;font-size:13px;border:1px solid var(--line)}
+  .fate.ok{border-color:var(--acc);color:var(--acc)} .fate.bad{border-color:var(--red);color:var(--red);background:rgba(255,56,96,.08)} .fate.wait{border-color:var(--yel);color:var(--yel)}
+  pre.cfg{margin:0;font:12.5px/1.5 var(--mono);white-space:pre;overflow-x:auto;color:#9fd8bd}
+  pre.cfg .h{color:var(--violet)} pre.cfg .off{color:#2f5444;text-decoration:line-through;text-decoration-color:#2f5444} pre.cfg .hl{color:#000;background:var(--yel)} pre.cfg .on{color:#e8fff4}
+  pre.cfg .cm{color:var(--muted)}
+  table.tb{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+  table.tb th{color:var(--muted);text-align:left;font-weight:400;border-bottom:1px solid var(--line);padding:3px 4px}
+  table.tb td{padding:3px 4px;border-bottom:1px dashed #0f2a1d;white-space:nowrap}
+  .bar{height:8px;background:#06231a;position:relative;min-width:60px}
+  .bar b{position:absolute;left:0;top:0;bottom:0;background:var(--acc);box-shadow:0 0 6px var(--acc)}
+  .good{color:var(--acc)} .badc{color:var(--red)} .warnc{color:var(--yel)} .na{color:var(--muted)}
+  .sla td:first-child{font-weight:700}
+  .ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  @media (max-width:950px){.ideas{grid-template-columns:1fr}}
+  .ideas h3{font-family:var(--disp);font-size:14px;letter-spacing:1px;margin:0 0 8px}
+  .ideas p,.ideas li{font-size:14px;margin:5px 0;color:#bfe9d3}
+  .ideas ul{padding-left:18px;margin:4px 0}
+  .ideas code{color:var(--yel)}
+  .ideas table{width:100%;border-collapse:collapse;font-size:13px}
+  .ideas td,.ideas th{padding:3px 4px;border-bottom:1px dashed #0f2a1d;text-align:left;vertical-align:top}
+  .ideas th{color:var(--muted);font-weight:400}
+  details.teacher{margin-top:12px}
+  details.teacher summary{cursor:pointer;font-family:var(--disp);letter-spacing:2px;font-size:13px;color:var(--acc)}
+  details.teacher p,details.teacher li{font-size:14px;color:#bfe9d3}
+  #boot{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .6s;cursor:pointer}
+  #boot pre{font:15px/1.7 var(--mono);color:var(--acc);text-shadow:0 0 8px var(--acc);min-width:min(560px,90vw);margin:0}
+  #boot.gone{opacity:0;pointer-events:none}
+  @media (prefers-reduced-motion:reduce){h1 .glitch{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas><div class="vign"></div>
+<div id="boot"><pre id="bootTxt"></pre></div>
+<div class="wrap">
+  <div class="topbar">
+    <div class="links">
+      <a href="../index.html"><span class="zh">← CCNA 互动实验室</span><span class="en">← CCNA Interactive Lab</span></a>
+      <a href="qos.html"><span class="zh">🚦 回到 QoS 交通指挥官</span><span class="en">🚦 Back to the QoS Traffic Cop</span></a>
+    </div>
+    <div class="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  </div>
+  <h1><span class="glitch">QoS</span> // TRAFFIC MATRIX <small>PHB · DIFFSERV</small></h1>
+  <p class="sub"><span class="zh">一个分公司出口的<b>实时模拟</b>：6 种流量挤一条 WAN 链路。每一章打开 QoS 的一个零件：信任边界 → 分类 → 标记（DSCP）→ 排队（LLQ / CBWFQ）→ 调度 → 拥塞避免（WRED）→ 整形 / 监管。镜头会自动推到正在讲的位置；<b>点左边的流量源</b>可以跟踪它的包。</span><span class="en">A <b>live simulation</b> of a branch office uplink: six kinds of traffic squeezing through one WAN link. Each chapter switches on one part of QoS: trust boundary → classification → marking (DSCP) → queuing (LLQ / CBWFQ) → scheduling → congestion avoidance (WRED) → shaping / policing. The camera pushes in on whatever is being explained; <b>click a traffic source on the left</b> to track its packets.</span></p>
+
+  <div class="panel ctrl">
+    <div class="tabs" id="tabs"></div>
+    <div style="display:flex;gap:6px;align-items:center"><button class="btn" id="prev">⏮</button><button class="btn play" id="play"></button><button class="btn" id="next">⏭</button></div>
+    <div style="display:flex;gap:4px"><button class="btn sp" data-s="0.5">0.5×</button><button class="btn sp sel" data-s="1">1×</button><button class="btn sp" data-s="2">2×</button></div>
+    <span class="stepno" id="stepno"></span>
+    <div class="scrub" id="scrub"></div>
+  </div>
+
+  <div class="narr" id="narr"></div>
+  <div class="panel stage"><canvas id="cv"></canvas>
+    <div class="hint"><span class="zh">⌨ ← → 换步 · 空格 暂停 / 冻结画面 · 点流量源跟踪 · 数值是缩放过的模拟值</span><span class="en">⌨ ← → step · Space pause / freeze · click a source to track it · numbers are scaled simulation values</span></div>
+  </div>
+
+  <div class="grid3">
+    <div class="panel"><div class="ptitle"><span>// Packet Inspector</span></div><div class="chips" id="flowChips"></div><div id="insp"></div></div>
+    <div class="panel"><div class="ptitle"><span>// Device Brain · running-config</span></div><pre class="cfg" id="cfg"></pre><div id="qtab"></div></div>
+    <div class="panel"><div class="ptitle"><span>// SLA Monitor</span><span id="util" style="color:var(--yel)"></span></div><div id="sla"></div></div>
+  </div>
+
+  <div class="ideas">
+    <div class="panel"><h3 style="color:var(--acc)"><span class="zh">DSCP 速查（ToS 字节前 6 位）</span><span class="en">DSCP cheat sheet (top 6 bits of ToS)</span></h3>
+      <table>
+        <tr><th>PHB</th><th><span class="zh">格式 / 值</span><span class="en">bits / value</span></th><th><span class="zh">用途</span><span class="en">use</span></th></tr>
+        <tr><td style="color:#39ff14">EF</td><td>101110 = 46</td><td><span class="zh">语音（LLQ）</span><span class="en">voice (LLQ)</span></td></tr>
+        <tr><td style="color:#00f0ff">AFxy</td><td>xxx yy 0 = 8x+2y</td><td><span class="zh">x 类 1–4，y 丢弃 1–3（大 = 先丢）</span><span class="en">class x 1–4, drop y 1–3 (higher = dropped first)</span></td></tr>
+        <tr><td style="color:#ffe600">CSx</td><td>xxx 000 = 8x</td><td><span class="zh">兼容 IP Precedence</span><span class="en">IP Precedence compatible</span></td></tr>
+        <tr><td style="color:#a855f7">CS1</td><td>001000 = 8</td><td><span class="zh">Scavenger，比默认还低</span><span class="en">scavenger, below default</span></td></tr>
+        <tr><td>Default</td><td>000000 = 0</td><td><span class="zh">尽力而为</span><span class="en">best effort</span></td></tr>
+      </table>
+      <p class="zh">ToS 字节 = DSCP × 4（EF → 0xB8）。CoS = 802.1Q 里 3 位，只在 trunk 上有，过路由器就没了。</p>
+      <p class="en">ToS byte = DSCP × 4 (EF → 0xB8). CoS = 3 bits in the 802.1Q tag, trunks only, gone after a router.</p></div>
+    <div class="panel"><h3 style="color:var(--cyan)"><span class="zh">整形 vs 监管</span><span class="en">Shaping vs policing</span></h3>
+      <table>
+        <tr><th></th><th><span class="zh">整形 Shaping</span><span class="en">Shaping</span></th><th><span class="zh">监管 Policing</span><span class="en">Policing</span></th></tr>
+        <tr><td><span class="zh">超出部分</span><span class="en">Excess</span></td><td><span class="zh">缓存，晚点发</span><span class="en">buffered, sent later</span></td><td><span class="zh">丢弃或重标</span><span class="en">dropped or re-marked</span></td></tr>
+        <tr><td><span class="zh">方向</span><span class="en">Direction</span></td><td><span class="zh">只能出</span><span class="en">outbound only</span></td><td><span class="zh">入 / 出</span><span class="en">in or out</span></td></tr>
+        <tr><td><span class="zh">延迟</span><span class="en">Delay</span></td><td><span class="zh">增加</span><span class="en">adds delay</span></td><td><span class="zh">不增加</span><span class="en">none added</span></td></tr>
+        <tr><td><span class="zh">曲线</span><span class="en">Curve</span></td><td><span class="zh">平滑</span><span class="en">smooth</span></td><td><span class="zh">锯齿</span><span class="en">sawtooth</span></td></tr>
+        <tr><td><span class="zh">谁用</span><span class="en">Who</span></td><td><span class="zh">客户出口</span><span class="en">customer edge</span></td><td><span class="zh">运营商入口</span><span class="en">ISP ingress</span></td></tr>
+      </table>
+      <p class="zh">令牌桶：Bc = CIR × Tc。</p><p class="en">Token bucket: Bc = CIR × Tc.</p></div>
+    <div class="panel"><h3 style="color:var(--yel)"><span class="zh">必背 + 常考陷阱</span><span class="en">Must-know + exam traps</span></h3>
+      <ul class="zh"><li>语音：单向 ≤150 ms、抖动 ≤30 ms、丢包 ≤1%</li><li>QoS 只在<b>拥塞</b>时起作用，不增加带宽</li><li>LLQ = CBWFQ + 严格优先队列，优先队列<b>被限速</b>防饿死</li><li>Tail drop → TCP 全局同步；WRED 提前随机丢，只对 TCP 有用</li><li>信任边界尽量靠近终端（IP 电话）</li><li>IntServ = RSVP，扩展不了；DiffServ = 标记 + PHB</li></ul>
+      <ul class="en"><li>Voice: one-way ≤150 ms, jitter ≤30 ms, loss ≤1%</li><li>QoS only acts during <b>congestion</b>; it adds no bandwidth</li><li>LLQ = CBWFQ + a strict priority queue, <b>policed</b> to prevent starvation</li><li>Tail drop → TCP global sync; WRED drops early at random, TCP only</li><li>Trust boundary as close to the endpoint as possible (IP phone)</li><li>IntServ = RSVP, doesn't scale; DiffServ = marking + PHB</li></ul></div>
+  </div>
+
+  <details class="teacher panel"><summary><span class="zh">给老师的补充：考纲对照与动画简化</span><span class="en">Teacher notes: blueprint mapping and simplifications</span></summary>
+    <div class="zh">
+      <p>考纲 4.7：Explain the forwarding per-hop behavior (PHB) for QoS such as classification, marking, queuing, congestion, policing, shaping。六章依次对应。</p>
+      <ul>
+        <li>速率是缩放过的：第 ①–④ 章瓶颈是 100 Mbps WAN；第 ⑤⑥ 章端口 1 Gbps、CIR 100 Mbps。时延 / 抖动是模拟时间换算出的"模拟毫秒"，只用来比较好坏，不是真实测量。</li>
+        <li>TCP 用简化模型：丢包 → 速率减半，然后线性回升（AIMD）。FIFO 的 Tail Drop 被建模成"缓冲满的一小段时间内到达的包都丢"，用来展示全局同步。</li>
+        <li>LLQ 的优先队列始终按 25% 限速（真实 IOS 只在拥塞时执行这个隐式监管）。CBWFQ 用加权轮询（DRR）近似。</li>
+        <li>整形用令牌桶（Tc = 125 ms），实际整形速率比 CIR 略低一点（现网常见做法），监管是单速率双色（conform / exceed）；真实设备还有三色（violate）。</li>
+        <li>分类、标记画在接入交换机上；路由器入方向也可以做，原理一样。</li>
+      </ul>
+    </div>
+    <div class="en">
+      <p>Blueprint 4.7: Explain the forwarding per-hop behavior (PHB) for QoS such as classification, marking, queuing, congestion, policing, shaping. The six chapters follow that list.</p>
+      <ul>
+        <li>Rates are scaled: chapters ①–④ bottleneck on a 100 Mbps WAN; chapters ⑤–⑥ use a 1 Gbps port with a 100 Mbps CIR. Delay and jitter are "simulated milliseconds" for comparison only, not real measurements.</li>
+        <li>TCP is simplified: a drop halves the rate, then it climbs back linearly (AIMD). FIFO tail drop is modeled as "everything arriving during a short buffer-full window is lost", to show global synchronization.</li>
+        <li>The LLQ priority queue is always policed at 25% (real IOS applies this implicit policer only during congestion). CBWFQ is approximated with weighted round robin (DRR).</li>
+        <li>Shaping uses a token bucket (Tc = 125 ms) set a hair under the CIR (common practice); policing is single-rate two-color (conform / exceed); real devices also offer three-color (violate).</li>
+        <li>Classification and marking are drawn on the access switch; doing them inbound on the router works the same way.</li>
+      </ul>
+    </div>
+  </details>
+</div>
+
+<script>
+let LANG = 'zh';
+const L = (zh, en) => LANG === 'en' ? en : zh;
+const TX = v => Array.isArray(v) ? L(v[0], v[1]) : (v ?? '');
+function initLang(onChange){
+  let saved = null; try { saved = localStorage.getItem('ccna-lang'); } catch(e){}
+  LANG = saved || ((navigator.language||'').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const apply = () => {
+    document.documentElement.dataset.lang = LANG; document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('sel', b.dataset.l === LANG));
+    onChange && onChange();
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('ccna-lang', LANG); } catch(e){} apply(); });
+  apply();
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ================= background matrix rain =================
+const rc = $('rain'), rx = rc.getContext('2d');
+const GLYPH = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789101100EFAFCS';
+let drops = [];
+function rainSize(){ rc.width = innerWidth; rc.height = innerHeight; drops = Array.from({length: Math.ceil(innerWidth/18)}, () => Math.random()*-60); }
+rainSize(); addEventListener('resize', rainSize);
+let rainT = 0;
+function rain(dt){
+  rainT += dt; if (rainT < (REDUCED ? .25 : .055)) return; rainT = 0;
+  rx.fillStyle = 'rgba(2,6,4,.16)'; rx.fillRect(0,0,rc.width,rc.height);
+  rx.font = '16px "Share Tech Mono",monospace';
+  drops.forEach((d,i) => {
+    const ch = GLYPH[(Math.random()*GLYPH.length)|0];
+    rx.fillStyle = Math.random() < .04 ? '#d4ffe9' : '#00ff9c';
+    rx.fillText(ch, i*18, d*18);
+    drops[i] = d*18 > rc.height && Math.random() > .975 ? 0 : d + 1;
+  });
+}
+
+// ================= boot sequence =================
+const BOOT = ['> CONNECTING TO R1 G0/1 ...', '> LOADING DIFFSERV ENGINE ............ OK', '> PARSING ToS BYTE [DSCP:6 | ECN:2] ... OK', '> QUEUES: PQ · CBWFQ · WRED ........... ARMED', '> TOKEN BUCKETS: CIR 100M ............. ARMED', '> WAKE UP, NEO. THE LINK IS CONGESTED.'];
+(function boot(){
+  const el = $('bootTxt'), box = $('boot'); let i = 0, j = 0, done = false;
+  const end = () => { if (done) return; done = true; box.classList.add('gone'); setTimeout(() => box.remove(), 700); };
+  box.onclick = end; if (REDUCED) return end();
+  const tick = () => { if (done) return; if (i >= BOOT.length){ setTimeout(end, 500); return; }
+    j += 3; el.textContent = BOOT.slice(0,i).join('\n') + (i ? '\n' : '') + BOOT[i].slice(0,j) + '█';
+    if (j >= BOOT[i].length){ i++; j = 0; setTimeout(tick, 90); } else setTimeout(tick, 12); };
+  tick();
+})();
+
+// ================= model =================
+const COL = { acc:'#00ff9c', cyan:'#00f0ff', mag:'#ff2bd6', yel:'#ffe600', lime:'#39ff14', orange:'#ff8a00', red:'#ff3860', violet:'#a855f7', muted:'#6f9c86' };
+const DSCP = { EF:46, AF41:34, AF21:18, AF11:10, AF13:14, CS1:8, BE:0 };
+const DCOL = { EF:'#39ff14', AF41:'#00f0ff', AF21:'#ffe600', AF11:'#ff8a00', AF13:'#ff4d1a', CS1:'#a855f7', BE:'#c9d2f0' };
+const UNK = '#4e6a5c';
+const MS = 120, MBPS = 2.5;   // sim second → "ms" ; rate unit → Mbps
+const FLOWS = [
+  { id:'voice', icon:'☎', name:['IP 电话','IP phone'], app:'RTP / UDP', y:105, size:1, rate:8, tcp:0, mark:'EF', cos:5, self:'EF', trusted:true },
+  { id:'video', icon:'◉', name:['视频会议','Video call'], app:'Webex / UDP', y:168, size:3, rate:3, tcp:0, mark:'AF41', cos:4, burst:.7 },
+  { id:'web', icon:'⌘', name:['网页 ×4','Web ×4'], app:'HTTPS CRM / TCP', y:231, size:2, rate:1.3, tcp:4, mark:'AF21', cos:2 },
+  { id:'ftp', icon:'⇪', name:['备份 ×4','Backup ×4'], app:'FTP / TCP', y:294, size:6, rate:.6, tcp:4, mark:'AF11', cos:1 },
+  { id:'p2p', icon:'⚇', name:['P2P 下载','P2P'], app:'BitTorrent / UDP', y:357, size:4, rate:.8, tcp:0, mark:'CS1', cos:1 },
+  { id:'cheat', icon:'⚠', name:['PC 冒充 EF','PC fake EF'], app:'Game DL / UDP', y:420, size:4, rate:1.5, tcp:0, mark:'BE', cos:0, self:'EF' },
+];
+const FL = Object.fromEntries(FLOWS.map(f => [f.id, f]));
+const QDEF = {
+  fifo:{ y:283, cap:70, w:0, name:'FIFO', h:44 },
+  pq:  { y:165, cap:14, w:0, name:'PQ · EF', h:30, pr:1 },
+  q41: { y:210, cap:30, w:30, name:'AF41 30%', h:30 },
+  q21: { y:255, cap:22, w:20, name:'AF21 20%', h:30 },
+  q11: { y:300, cap:30, w:15, name:'AF11/13 15%', h:30 },
+  qbe: { y:345, cap:22, w:20, name:'DEFAULT 20%', h:30 },
+  qsc: { y:390, cap:10, w:5, name:'CS1 5%', h:30 },
+};
+const LLQ = ['pq','q41','q21','q11','qbe','qsc'], DRR = ['q41','q21','q11','qbe','qsc'];
+const X = { src:130, gate:230, scan:360, stamp:470, join:568, laneL:604, head:800, sched:852, shaper:955, wanL:990, police:1095, cloud:1215, mid:283 };
+const V_PRE = 150, V_OUT = 280, QB = 30, TUNE = { inc:.12, cd:1, half:.5, redp:.03, burst:.2 };
+
+let cfg = {}, sim;
+function newSim(){
+  const s = { t:0, pk:[], deb:[], fl:[], Q:{}, busy:0, rr:0, pqTok:4, shTok:5, polTok:10, served:null, chart:[], acc:{sent:0, del:0, drop:0}, sampT:0, id:0, ema:{sent:0, del:0},
+    snd:[], M:{}, cnt:{} };
+  Object.keys(QDEF).forEach(k => s.Q[k] = { list:[], def:0, avg:0, sent:0, tail:0, wred:0, pol:0, a11:0, a13:0 });
+  FLOWS.forEach(f => {
+    const n = f.tcp || 1;
+    for (let k=0;k<n;k++) s.snd.push({ f, k, m:1, cd:0, acc:Math.random(), ph:Math.random()*6 });
+    s.M[f.id] = { d:null, j:0, last:null, sent:0, drop:0, del:0, lastP:null };
+  });
+  return s;
+}
+function queueOf(p){
+  if (cfg.queue === 'fifo') return 'fifo';
+  const d = p.dscp || 'BE';
+  return d === 'EF' ? 'pq' : d === 'AF41' ? 'q41' : d === 'AF21' ? 'q21' : (d === 'AF11' || d === 'AF13') ? 'q11' : d === 'CS1' ? 'qsc' : 'qbe';
+}
+const outRate = () => cfg.shape ? cfg.cir : cfg.phys;
+const pxU = q => (X.head - X.laneL) / QDEF[q].cap;
+const depth = q => sim.Q[q].list.reduce((a,p) => a + p.size, 0);
+
+function spawn(snd){
+  const f = snd.f, p = { id:++sim.id, f:f.id, snd, size:f.size, born:sim.t, x:X.src, y:f.y + (f.tcp ? (snd.k - 1.5)*5 : 0), st:'pre', wp:0,
+    dscp: f.self || null, cls:false, marked:false, rem:false, cos: f.trusted ? 5 : null, q:null, enq:0, did:{} };
+  p.pts = [[X.gate, p.y], [X.scan, p.y], [X.stamp, p.y], [X.join, null]];
+  sim.pk.push(p); sim.M[f.id].sent++; sim.M[f.id].lastP = p;
+}
+function floater(x, y, text, c, k){ if (k){ sim.flT = sim.flT || {}; if (sim.t - (sim.flT[k] || -9) < .7) return; sim.flT[k] = sim.t; } if (sim.fl.length < 30) sim.fl.push({ x, y, text, c, t:0 }); }
+function debris(x, y, c){ for (let i=0;i<7;i++) sim.deb.push({ x, y, vx:(Math.random()-.5)*140, vy:-Math.random()*120-20, t:0, c }); }
+function drop(p, why){
+  p.st = 'dead'; p.fate = why; sim.M[p.f].drop++; sim.acc.drop += p.size;
+  const q = p.q && sim.Q[p.q]; if (q){ if (why === 'tail') q.tail++; else if (why === 'wred'){ q.wred++; if (p.dscp === 'AF11') q.a11++; if (p.dscp === 'AF13') q.a13++; } else if (why === 'pq') q.pol++; }
+  if (why === 'police') sim.polDrops = (sim.polDrops||0) + 1;
+  debris(p.x, p.y, COL.red);
+  const s = p.snd; if (s.f.tcp && s.cd <= 0){ s.m = Math.max(.15, s.m*TUNE.half); s.cd = TUNE.cd; }
+}
+function station(p, key){
+  if (p.did[key]) return; p.did[key] = 1;
+  const f = FL[p.f], tracked = p.f === track, show = tracked || Math.random() < .25;
+  if (key === 'gate'){
+    if (cfg.boundary && p.dscp && !f.trusted){ p.dscp = null; p.rem = true; if (show) floater(p.x, p.y-14, 'DSCP 46 → 0', COL.mag, 'rem'); }
+    else if (cfg.boundary && f.trusted && show && tracked) floater(p.x, p.y-14, 'TRUST ✔', COL.acc, 'trust');
+  }
+  if (key === 'scan' && cfg.classify){ p.cls = true; if (tracked) floater(p.x, p.y-14, f.app.split(' / ')[0], COL.cyan, 'scan'); }
+  if (key === 'stamp' && cfg.mark){
+    if (!p.dscp) p.dscp = f.id === 'ftp' ? (Math.random() < .5 ? 'AF11' : 'AF13') : f.mark;
+    p.marked = true; p.cos = p.dscp === 'EF' ? 5 : f.cos;
+    if (tracked) floater(p.x, p.y-14, `${p.dscp} ${DSCP[p.dscp]}`, DCOL[p.dscp], 'stamp');
+  }
+}
+function enqueue(p){
+  const qn = queueOf(p), q = sim.Q[qn], D = QDEF[qn], dep = depth(qn); p.q = qn;
+  q.avg += (dep - q.avg) * .25;
+  if (cfg.wred && qn !== 'pq'){
+    const mn = D.cap*.3, mx = D.cap*.85, pr = qn === 'fifo' ? TUNE.redp : ({ AF13:.5, AF11:.08, AF21:.1, AF41:.06, CS1:.4 }[p.dscp] ?? .25);
+    if (q.avg >= mx) return drop(p, 'wred');
+    if (q.avg > mn && Math.random() < pr*(q.avg-mn)/(mx-mn)) return drop(p, 'wred');
+  }
+  if (qn !== 'pq' && sim.t < (q.fullUntil || 0)) return drop(p, 'tail');
+  if (dep + p.size > D.cap){ if (qn === 'fifo') q.fullUntil = sim.t + TUNE.burst; return drop(p, 'tail'); }
+  p.st = 'q'; p.enq = sim.t; q.list.push(p);
+}
+function dequeue(){
+  if (cfg.queue === 'fifo'){ const q = sim.Q.fifo; return q.list.length ? (sim.served = 'fifo', q.list.shift()) : null; }
+  const pq = sim.Q.pq;
+  while (pq.list.length){
+    const h = pq.list[0];
+    if (sim.pqTok >= h.size){ sim.pqTok -= h.size; sim.served = 'pq'; return pq.list.shift(); }
+    pq.list.shift(); drop(h, 'pq');
+  }
+  if (!DRR.some(n => sim.Q[n].list.length)) return null;
+  for (let g=0; g<300; g++){
+    const qn = DRR[sim.rr], q = sim.Q[qn];
+    if (q.list.length && q.def >= q.list[0].size){ q.def -= q.list[0].size; sim.served = qn; const p = q.list.shift(); if (!q.list.length) q.def = 0; return p; }
+    if (!q.list.length) q.def = 0;
+    sim.rr = (sim.rr+1) % DRR.length;
+    const n = sim.Q[DRR[sim.rr]]; if (n.list.length) n.def += QDEF[DRR[sim.rr]].w/100*QB;
+  }
+  return null;
+}
+function release(p){
+  const q = sim.Q[p.q]; q.sent++;
+  const d = sim.t - p.enq + p.size/outRate(), m = sim.M[p.f];
+  m.d = m.d == null ? d : m.d + (d - m.d)*.15;
+  if (m.last != null) m.j += (Math.abs(d - m.last) - m.j)*.15;
+  m.last = d;
+  p.st = 'out'; p.wp = 0; p.pts = [[X.sched, X.mid], [X.shaper, X.mid], [X.police, X.mid], [X.cloud, X.mid]];
+  sim.acc.sent += p.size;
+}
+function requeue(){
+  const all = Object.values(sim.Q).flatMap(q => q.list.splice(0)).sort((a,b) => a.enq - b.enq);
+  all.forEach(p => { const qn = queueOf(p); p.q = qn; if (depth(qn) + p.size > QDEF[qn].cap) drop(p, 'tail'); else sim.Q[qn].list.push(p); });
+}
+function moveAlong(p, v, dt){
+  let left = v*dt;
+  while (left > 0 && p.wp < p.pts.length){
+    const t = p.pts[p.wp], tx = t[0], ty = t[1] == null ? QDEF[queueOf(p)].y : t[1];
+    const dx = tx - p.x, dy = ty - p.y, dist = Math.hypot(dx, dy);
+    if (dist <= left){ p.x = tx; p.y = ty; left -= dist; p.wp++;
+      if (p.st === 'pre'){ if (p.wp === 1) station(p,'gate'); if (p.wp === 2) station(p,'scan'); if (p.wp === 3) station(p,'stamp'); }
+      if (p.st === 'out' && p.wp === 3) policer(p);
+      if (p.st === 'dead') return;
+    } else { p.x += dx/dist*left; p.y += dy/dist*left; left = 0; }
+  }
+}
+function policer(p){
+  if (!cfg.police) return;
+  if (sim.polTok >= p.size){ sim.polTok -= p.size; return; }
+  if (cfg.policeAct === 'remark'){ if (p.dscp !== 'BE'){ p.dscp = 'BE'; p.rem = true; if (Math.random() < .4) floater(p.x, p.y-16, 'EXCEED → DSCP 0', COL.orange, 'pol'); } return; }
+  drop(p, 'police');
+}
+function step(dt){
+  const s = sim; s.t += dt;
+  // generators
+  s.snd.forEach(n => {
+    const f = n.f; if (cfg.only === 'tcp' && !f.tcp) return;
+    n.cd -= dt; if (f.tcp) n.m = Math.min(2.4, n.m + TUNE.inc*dt);
+    let r = f.rate * cfg.load * (f.tcp ? n.m : 1);
+    if (f.burst) r *= 1 + f.burst*Math.sin(s.t*2.3 + n.ph);
+    n.acc += r*dt; while (n.acc >= 1){ n.acc -= 1; spawn(n); }
+  });
+  // packets before / after queue
+  s.pk.forEach(p => {
+    if (p.st === 'pre'){ moveAlong(p, V_PRE, dt); if (p.st === 'pre' && p.wp >= p.pts.length){ p.st = 'join'; } }
+    if (p.st === 'join'){
+      const qn = queueOf(p), tx = X.head - depth(qn)*pxU(qn) - p.size*pxU(qn)*.5, ty = QDEF[qn].y;
+      const dx = tx - p.x, dy = ty - p.y, dist = Math.hypot(dx,dy), mv = 520*dt;
+      if (dist <= mv + 1){ p.x = tx; p.y = ty; enqueue(p); } else { p.x += dx/dist*mv; p.y += dy/dist*mv; }
+    }
+    if (p.st === 'out'){ moveAlong(p, V_OUT, dt); if (p.st === 'out' && p.wp >= p.pts.length){ p.st = 'done'; sim.M[p.f].del++; s.acc.del += p.size; } }
+  });
+  // in-queue positions
+  Object.entries(s.Q).forEach(([qn, q]) => { let off = 0; const u = pxU(qn), y = QDEF[qn].y;
+    q.list.forEach(p => { const tx = X.head - off - p.size*u*.5; off += p.size*u; p.x += (tx - p.x)*Math.min(1, dt*8); p.y += (y - p.y)*Math.min(1, dt*8); }); });
+  // tokens
+  s.pqTok = Math.min(4, s.pqTok + outRate()*.25*dt);
+  s.shTok = Math.min(cfg.cir*.125, s.shTok + cfg.cir*.97*dt);   // shape a hair under CIR, as engineers do
+  s.polTok = Math.min(cfg.cir*.5, s.polTok + cfg.cir*dt);
+  // scheduler
+  s.busy -= dt;
+  while (s.busy <= 0){
+    if (cfg.shape && s.shTok <= 0) break;
+    const p = dequeue(); if (!p){ s.busy = 0; break; }
+    s.busy += p.size / cfg.phys; if (cfg.shape) s.shTok -= p.size;
+    release(p);
+  }
+  s.pk = s.pk.filter(p => p.st !== 'dead' && p.st !== 'done');
+  s.deb.forEach(d => { d.t += dt; d.x += d.vx*dt; d.y += d.vy*dt; d.vy += 320*dt; }); s.deb = s.deb.filter(d => d.t < .9);
+  s.fl.forEach(f => { f.t += dt; f.y -= 22*dt; }); s.fl = s.fl.filter(f => f.t < 1.6);
+  // decay loss counters
+  const k = Math.exp(-dt/3); Object.values(s.M).forEach(m => { m.sent *= k; m.drop *= k; m.del *= k; });
+  // chart
+  s.sampT += dt;
+  if (s.sampT >= .1){
+    const a = 1 - Math.exp(-s.sampT/.7);
+    s.ema.sent += (s.acc.sent/s.sampT - s.ema.sent)*a; s.ema.del += (s.acc.del/s.sampT - s.ema.del)*a;
+    s.chart.push({ sent:s.ema.sent, del:s.ema.del, drop:s.acc.drop, tcp:s.snd.filter(n => n.f.tcp).map(n => n.f.rate*n.f.size*n.m*cfg.load) }); if (s.chart.length > 240) s.chart.shift();
+    s.acc = { sent:0, del:0, drop:0 }; s.sampT = 0;
+  }
+}
+
+// ================= story =================
+const CAMS = {
+  all:{x:0,y:30,w:1280,h:470}, edge:{x:10,y:55,w:600,h:420}, cos:{x:120,y:60,w:820,h:420},
+  queues:{x:540,y:110,w:460,h:330}, wan:{x:760,y:150,w:520,h:280}, router:{x:520,y:90,w:760,h:390},
+};
+const BASE = { fifoCap:0, boundary:false, classify:false, mark:false, queue:'fifo', wred:false, shape:false, police:false, policeAct:'drop', load:1, phys:40, cir:40, only:null };
+function scenes(){ return {
+  none:{ label:['① 没有 QoS','① No QoS'], base:{}, steps:[
+    { cfg:{ load:.35 }, cam:'all', track:'voice',
+      say:['这是一个分公司的出口。左边 6 种流量：IP 电话、视频会议、网页、备份、P2P，还有一台<b>自己给自己标 EF</b> 的 PC。它们都要挤过右边那条 <b>100 Mbps 的 WAN 链路</b>。现在流量不大，链路够用 → 没有排队，<b>QoS 根本不用出手</b>。',
+           'A branch office uplink. Six kinds of traffic on the left: an IP phone, a video call, web, backups, P2P, and a PC that <b>marks its own traffic EF</b>. All of it has to squeeze through the <b>100 Mbps WAN link</b> on the right. Load is light, the link has room → no queue, and <b>QoS has nothing to do</b>.'] },
+    { cfg:{}, cam:'queues', hi:'queue', track:'voice',
+      say:['流量一上来，总需求超过 100M → 出接口发不过来，包开始<b>排队</b>。没有 QoS = 只有一条 <b>FIFO</b> 队列：先来先走，不分贵贱。看：小小的语音包被卡在大块的备份包后面。',
+           'Load ramps up and total demand exceeds 100M → the outbound interface can\'t keep up and packets start to <b>queue</b>. No QoS = one <b>FIFO</b> queue: first come, first served, no favorites. Watch tiny voice packets stuck behind big backup packets.'] },
+    { cfg:{}, cam:'queues', hi:'sla', track:'voice',
+      say:['看下面的 SLA 面板：语音的<b>延迟</b>和<b>抖动</b>都远超标准（单向 ≤150 ms、抖动 ≤30 ms）。抖动来自队列忽长忽短：这一包等 20 ms，下一包等 400 ms，通话就会断断续续。',
+           'Check the SLA panel below: voice <b>delay</b> and <b>jitter</b> are way over target (one-way ≤150 ms, jitter ≤30 ms). Jitter comes from a queue that keeps growing and shrinking: one packet waits 20 ms, the next 400 ms, and the call breaks up.'] },
+    { cfg:{}, cam:'queues', hi:'drop', track:'voice',
+      say:['队列满了 → <b>Tail Drop</b>：新来的包不管是谁，一律丢掉（红色碎片）。语音丢包超过 1% 就能听出来，而且 UDP <b>不会重传</b>。',
+           'The queue is full → <b>tail drop</b>: every new arrival is thrown away no matter who it is (red debris). Voice loss above 1% is audible, and UDP <b>never retransmits</b>.'] },
+    { cfg:{}, cam:'all', track:'voice',
+      say:['注意：IP 电话其实已经给语音标好了 <b>EF</b>（绿色），可是 FIFO 根本不看标记。<b>QoS 不会增加带宽</b>，它只做一件事：拥塞时决定<b>谁先走、谁等、谁被丢</b>。下一章开始一件一件打开。',
+           'Note: the IP phone already marks its voice <b>EF</b> (green), but FIFO ignores markings. <b>QoS adds no bandwidth</b>. It does one thing: during congestion it decides <b>who goes first, who waits, and who gets dropped</b>. Next chapter we switch it on piece by piece.'] },
+  ]},
+  mark:{ label:['② 分类 · 标记 · 信任','② Classify · Mark · Trust'], base:{}, steps:[
+    { cfg:{ classify:true }, cam:'edge', hi:'scan', track:'video',
+      say:['第一步 <b>分类（Classification）</b>：扫描器认出每个包是谁。可以用 <b>ACL</b>（看 IP、端口），也可以用 <b>NBAR</b>（深度包检测，按应用识别，比端口更准）。认出来的包会亮起颜色。',
+           'Step one, <b>classification</b>: the scanner works out what each packet is. It can use an <b>ACL</b> (IPs, ports) or <b>NBAR</b> (deep packet inspection, recognizes the application, more accurate than ports). Recognized packets light up.'] },
+    { cfg:{ classify:true, mark:true }, cam:'edge', hi:'stamp', track:'voice', tos:'EF',
+      say:['第二步 <b>标记（Marking）</b>：把分类结果写进 IP 头 ToS 字节的前 6 位：<b>DSCP</b>。后面每台设备只看标记，不用再分类一遍。语音 = <b>EF 46</b> = 101110，整个 ToS 字节 = 1011 1000 = <b>0xB8</b>。',
+           'Step two, <b>marking</b>: write the result into the top 6 bits of the IP header\'s ToS byte, the <b>DSCP</b>. Every later device just reads the mark instead of classifying again. Voice = <b>EF 46</b> = 101110, so the whole ToS byte = 1011 1000 = <b>0xB8</b>.'] },
+    { cfg:{ classify:true, mark:true }, cam:'edge', hi:'stamp', track:'video', tos:'AF41',
+      say:['视频会议标 <b>AF41</b>：前 3 位是类别 x = 4（100），中间 2 位是丢弃优先级 y = 1（01），最后 1 位固定 0 → 100 01 0 = <b>34</b>。公式 AFxy = 8x + 2y = 32 + 2。',
+           'The video call gets <b>AF41</b>: the top 3 bits are class x = 4 (100), the middle 2 bits are drop precedence y = 1 (01), the last bit is always 0 → 100 01 0 = <b>34</b>. Formula AFxy = 8x + 2y = 32 + 2.'] },
+    { cfg:{ classify:true, mark:true }, cam:'edge', hi:'stamp', track:'ftp', tos:'AF13',
+      say:['备份流量：合同内的部分标 <b>AF11</b>（10），超出的部分标 <b>AF13</b>（14）。同一类（x = 1）里，y 越大越<b>先被丢</b>。P2P 标 <b>CS1</b>（8）= Scavenger：数值比 0 大，优先级却<b>比默认还低</b>。',
+           'Backups: the in-contract part is <b>AF11</b> (10), the excess <b>AF13</b> (14). Within one class (x = 1) a higher y is <b>dropped first</b>. P2P gets <b>CS1</b> (8) = scavenger: a bigger number than 0 but a <b>lower priority than default</b>.'] },
+    { cfg:{ classify:true, mark:true }, cam:'cos', hi:'cos', track:'voice', showCos:true,
+      say:['二层也有标记：802.1Q 标签里的 3 位 <b>CoS / PCP</b>（包上方的小方块，语音 = 5）。但它只存在于 trunk 上带标签的帧里，<b>一进路由器就没了</b>（二层头被换掉）。DSCP 在 IP 头里，<b>端到端</b>跟着包走。',
+           'Layer 2 has a marking too: the 3-bit <b>CoS / PCP</b> in the 802.1Q tag (the small square above each packet, voice = 5). It only exists in tagged frames on trunks and <b>disappears at the router</b> (the L2 header is rebuilt). DSCP lives in the IP header and travels <b>end to end</b>.'] },
+    { cfg:{ classify:true, mark:true, boundary:true }, cam:'edge', hi:'gate', track:'cheat', tos:'REM',
+      say:['<b>信任边界</b>：那台 PC 把自己的游戏下载标成 EF 想插队。交换机端口<b>不信任</b> PC → <b>重标为 0</b>（紫红色闪光）。IP 电话是可信设备（<code>mls qos trust device cisco-phone</code>），它的 EF 保留。原则：信任边界<b>尽量靠近终端</b>。',
+           'The <b>trust boundary</b>: the PC marks its game download EF to jump the line. The switch port <b>doesn\'t trust</b> the PC → it\'s <b>re-marked to 0</b> (magenta flash). The IP phone is trusted (<code>mls qos trust device cisco-phone</code>), so its EF is kept. Rule: put the trust boundary <b>as close to the endpoint as possible</b>.'] },
+  ]},
+  queue:{ label:['③ 排队 · 调度','③ Queuing · Scheduling'], base:{ classify:true, mark:true, boundary:true }, steps:[
+    { cfg:{}, cam:'queues', hi:'queue', track:'voice',
+      say:['包都有标记了，可出口还是一条 FIFO，语音照样卡。<b>标记只是标签</b>，真正让语音先走的是<b>排队和调度</b>。',
+           'Every packet is marked now, but the exit is still one FIFO and voice is still stuck. <b>A marking is just a label</b>. What actually lets voice go first is <b>queuing and scheduling</b>.'] },
+    { cfg:{ queue:'llq' }, cam:'queues', hi:'lanes', track:'video',
+      say:['打开 <b>CBWFQ</b>：按类别分成多条队列，每类<b>保证最低带宽</b>：视频 30%、关键数据 20%、备份 15%、默认 20%、Scavenger 5%。排队只在<b>出方向、拥塞时</b>起作用。',
+           'Turn on <b>CBWFQ</b>: one queue per class, each with a <b>guaranteed minimum bandwidth</b>: video 30%, critical data 20%, backup 15%, default 20%, scavenger 5%. Queuing only matters <b>outbound, during congestion</b>.'] },
+    { cfg:{ queue:'llq' }, cam:'queues', hi:'sched', track:'voice',
+      say:['<b>调度器</b>按权重轮流取包（加权轮询）。可是轮询要等，对语音来说等待就是抖动。所以再加一条<b>严格优先队列</b>（最上面绿色那条）：只要里面有包就<b>永远先发</b>。CBWFQ + 优先队列 = <b>LLQ</b>。看语音延迟掉到几十毫秒。',
+           'The <b>scheduler</b> takes turns between queues by weight (weighted round robin). But taking turns means waiting, and for voice waiting is jitter. So add a <b>strict priority queue</b> (the green one on top): if it holds a packet, that packet <b>always goes first</b>. CBWFQ + priority queue = <b>LLQ</b>. Watch voice delay drop to a few tens of ms.'] },
+    { cfg:{ queue:'llq', boundary:false }, cam:'queues', hi:'pq', track:'voice',
+      say:['危险实验：<b>关掉信任边界</b>。PC 的假 EF 也挤进了优先队列……优先队列是<b>被限速的</b>（priority 25%），超出部分直接丢 → <b>真语音也跟着被丢</b>！所以 LLQ 一定要配合信任边界。',
+           'Risky experiment: <b>switch the trust boundary off</b>. The PC\'s fake EF now crowds into the priority queue… which is <b>policed</b> (priority 25%), and the excess is dropped → <b>real voice gets dropped too</b>! That\'s why LLQ needs a trust boundary.'] },
+    { cfg:{ queue:'llq' }, cam:'router', hi:'pq', track:'voice',
+      say:['恢复信任边界：假 EF 被重标为 0，进了默认队列。优先队列只剩真语音，延迟、抖动、丢包全部达标。限速是为了防止优先队列<b>饿死</b>其他队列（纯 PQ 的老问题）。',
+           'Trust boundary back on: the fake EF is re-marked to 0 and lands in the default queue. Only real voice is left in the priority queue, and delay, jitter and loss are all on target. The policer exists so the priority queue can\'t <b>starve</b> the others (the classic problem with plain PQ).'] },
+  ]},
+  wred:{ label:['④ Tail Drop vs WRED','④ Tail Drop vs WRED'], base:{ classify:true, mark:true, boundary:true, only:'tcp', load:1, fifoCap:34 }, steps:[
+    { cfg:{}, cam:'queues', hi:'chart', track:'web',
+      say:['只看 TCP，单条 FIFO。队列满 → Tail Drop → 很多 TCP 连接<b>同时</b>丢包、<b>同时</b>把速率减半、又<b>同时</b>慢慢加回来。看底部 8 条色带（每条是一个 TCP 连接）：<b>一起掉、一起涨</b>。这就是 <b>TCP 全局同步</b>，链路一会儿堵死、一会儿空闲。',
+           'TCP only, one FIFO. The queue fills → tail drop → many TCP sessions lose packets <b>at the same moment</b>, halve their rate <b>together</b>, and ramp back up <b>together</b>. Watch the 8 colored bands at the bottom (one per TCP session) <b>fall together and rise together</b>: <b>TCP global synchronization</b>, the link swinging between jammed and idle.'] },
+    { cfg:{ wred:true }, cam:'queues', hi:'wred', track:'web',
+      say:['打开 <b>RED</b>（随机早期检测）：队列<b>还没满</b>就开始<b>随机提前丢</b>少量包（看队列上的两条阈值线），越深丢得越多。每次只有一两个 TCP 减速，其他照常 → 色带<b>错开</b>了，不再一起掉。',
+           'Turn on <b>RED</b> (random early detection): <b>before the queue is full</b> it starts dropping a few packets <b>at random</b> (see the two threshold marks on the queue), more as it gets deeper. Only one or two TCP sessions slow down at a time → the bands <b>fall out of step</b> instead of collapsing together.'] },
+    { cfg:{ wred:true, queue:'llq' }, cam:'queues', hi:'wred', track:'ftp',
+      say:['<b>WRED</b> = 按 DSCP 加权的 RED。同一个备份队列里，<b>AF13 的丢弃概率远高于 AF11</b>：看 Device Brain 面板里两者的 WRED 丢包计数。拥塞时先牺牲"超额"的那部分。',
+           '<b>WRED</b> = RED weighted by DSCP. In the same backup queue, <b>AF13 is far more likely to be dropped than AF11</b>: compare their WRED drop counts in the Device Brain panel. Under congestion the "excess" traffic goes first.'] },
+    { cfg:{ wred:true, queue:'llq' }, cam:'router', hi:'wred', track:'ftp',
+      say:['两点注意：WRED 只对 <b>TCP</b> 有用（UDP 丢了也不会减速），所以<b>不要</b>用在语音队列上。另外还有 <b>ECN</b>（ToS 最后 2 位）：不丢包，只打一个"快堵了"的标记，让两端主动减速。',
+           'Two notes: WRED only helps <b>TCP</b> (UDP doesn\'t slow down when dropped), so <b>never</b> put it on the voice queue. There\'s also <b>ECN</b> (the last 2 ToS bits): instead of dropping, it marks "congestion ahead" so both ends slow down by themselves.'] },
+  ]},
+  shape:{ label:['⑤ 整形 vs 监管','⑤ Shaping vs Policing'], base:{ classify:true, mark:true, boundary:true, queue:'llq', wred:true, phys:120, cir:40, police:true }, steps:[
+    { cfg:{}, cam:'wan', hi:'police', track:'voice',
+      say:['新场景：路由器端口是 <b>1 Gbps</b>，但只向运营商买了 <b>100 Mbps</b>（CIR，承诺速率）。路由器照 1G 的速度往外发，运营商入口的<b>监管器（Policer）</b>把超出 CIR 的部分<b>直接丢</b>，它不看你的 DSCP，语音也照丢。',
+           'New setup: the router port is <b>1 Gbps</b>, but the contract with the ISP is only <b>100 Mbps</b> (CIR, committed rate). The router sends at 1G speed, and the ISP\'s ingress <b>policer</b> <b>drops</b> everything above the CIR. It ignores your DSCP, so voice gets dropped too.'] },
+    { cfg:{ policeAct:'remark' }, cam:'wan', hi:'police', track:'web',
+      say:['监管器也可以不丢，而是<b>重标记</b>（降级，比如改成 DSCP 0）再放行：conform → 发送；exceed → 重标或丢。监管<b>不缓存</b>，所以不增加延迟，曲线是锯齿形。',
+           'A policer can also <b>re-mark</b> instead of dropping (downgrade, e.g. to DSCP 0) and let the packet through: conform → transmit; exceed → re-mark or drop. Policing <b>never buffers</b>, so it adds no delay, and the rate curve is a sawtooth.'] },
+    { cfg:{ shape:true }, cam:'wan', hi:'shape', track:'voice',
+      say:['解决办法在客户这边：出口打开<b>整形（Shaping）</b>，按 100M 往外发。超出的包<b>先缓存在队列里</b>，晚点再发 → 曲线变平，运营商一个都不丢。代价是<b>多了排队延迟</b>。整形<b>只能用在出方向</b>。',
+           'The fix is on the customer side: turn on <b>shaping</b> outbound at 100M. Excess packets are <b>held in the queues</b> and sent a little later → the curve flattens and the ISP drops nothing. The price is <b>extra queuing delay</b>. Shaping <b>only works outbound</b>.'] },
+    { cfg:{ shape:true }, cam:'wan', hi:'bucket', track:'voice',
+      say:['两者都靠<b>令牌桶</b>：令牌按 CIR 的速度滴进桶里，发一个包要花掉和包一样大的令牌。每个时间间隔 Tc 能发的量 <b>Bc = CIR × Tc</b>；之前没用完攒下来的可以突发（Be）。看两个桶的水位。',
+           'Both use a <b>token bucket</b>: tokens drip in at the CIR, and sending a packet spends as many tokens as the packet is big. The amount allowed per interval Tc is <b>Bc = CIR × Tc</b>; unused tokens saved earlier allow a burst (Be). Watch the level in both buckets.'] },
+    { cfg:{ shape:true }, cam:'router', hi:'pq', track:'voice',
+      say:['整形会加延迟，那语音怎么办？在整形策略里再套一层 <b>LLQ</b>（父策略整形、子策略排队）：多出来的等待都让给低优先级流量，语音依然走优先队列，延迟照样达标。',
+           'Shaping adds delay, so what about voice? Nest <b>LLQ</b> inside the shaping policy (parent policy shapes, child policy queues): the extra waiting lands on low-priority traffic, voice still rides the priority queue, and its delay stays on target.'] },
+  ]},
+  full:{ label:['⑥ 全流程','⑥ Full pipeline'], base:{ classify:true, mark:true, boundary:true, queue:'llq', wred:true, phys:120, cir:40, police:true, shape:true }, steps:[
+    { cfg:{}, cam:'all', track:'voice',
+      say:['完整的 QoS 流水线。每台设备各自执行的行为叫 <b>PHB</b>（逐跳行为）：DiffServ 模型就是"标记 + 每一跳按标记办事"。跟着镜头走一遍。',
+           'The complete QoS pipeline. What each device does on its own is a <b>PHB</b> (per-hop behavior): the DiffServ model is simply "mark once, then every hop acts on the mark". Follow the camera.'] },
+    { cfg:{}, cam:'edge', hi:'gate', track:'cheat',
+      say:['① 接入交换机：<b>信任边界</b>（只信 IP 电话）→ <b>分类</b>（ACL / NBAR）→ <b>标记</b>（DSCP + CoS）。尽量靠近源头，只做一次。',
+           '① Access switch: <b>trust boundary</b> (trust only the IP phone) → <b>classify</b> (ACL / NBAR) → <b>mark</b> (DSCP + CoS). As close to the source as possible, done once.'] },
+    { cfg:{}, cam:'queues', hi:'lanes', track:'voice',
+      say:['② 路由器出口：按 DSCP 进队列。<b>LLQ</b> 给语音严格优先（带限速），<b>CBWFQ</b> 给其他类保证带宽，<b>WRED</b> 提前随机丢 TCP，先丢 AF13。',
+           '② Router egress: packets enter queues by DSCP. <b>LLQ</b> gives voice strict priority (policed), <b>CBWFQ</b> guarantees bandwidth to the other classes, <b>WRED</b> drops TCP early at random, AF13 first.'] },
+    { cfg:{}, cam:'wan', hi:'shape', track:'voice',
+      say:['③ <b>整形</b>到合同速率 100M，平滑地发出去；运营商的<b>监管器</b>检查没超 CIR → 全部 conform，一个不丢。',
+           '③ <b>Shaping</b> to the 100M contract rate, smooth output; the ISP\'s <b>policer</b> sees nothing above CIR → everything conforms, nothing dropped.'] },
+    { cfg:{}, cam:'all', hi:'sla', track:'voice',
+      say:['④ 结果：语音 ≤150 ms / ≤30 ms / ≤1% ✔，视频有保证带宽且不丢包；网页和备份是 TCP，会自己调速、用满分给它们的那一份；P2P 只拿 5%；冒充 EF 的 PC 也没占到便宜。<b>QoS 没有增加一点带宽，只是把它分对了。</b>',
+           '④ Result: voice ≤150 ms / ≤30 ms / ≤1% ✔, video has guaranteed bandwidth and no loss; web and backups are TCP and pace themselves to fill their own share; P2P gets just 5%; and the fake-EF PC gains nothing. <b>QoS added no bandwidth at all; it just shared it out correctly.</b>'] },
+  ]},
+}; }
+
+// ================= player =================
+let SC = scenes(), key = 'none', steps = [], cur = 0, stepT = 0, playing = true, speed = 1, typed = 0, track = 'voice', step0 = null;
+let cam = { ...CAMS.all }, tosT = 0;
+const HOLD = 7;
+function applyStep(){
+  const s = steps[cur], prevQ = cfg.queue;
+  cfg = { ...BASE, ...SC[key].base, ...s.cfg };
+  QDEF.fifo.cap = cfg.fifoCap || 70;
+  if (prevQ && prevQ !== cfg.queue) requeue();
+  if (s.track) track = s.track;
+  tosT = 0; renderChips(); renderCfg();
+}
+function buildTabs(){
+  $('tabs').innerHTML = Object.entries(SC).map(([k,v]) => `<button class="tab ${k===key?'sel':''}" data-k="${k}">${TX(v.label)}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { load(b.dataset.k); try { history.replaceState(null,'','#'+b.dataset.k); } catch(e){} });
+}
+function load(k){
+  if (!SC[k]) k = 'none';
+  key = k; steps = SC[k].steps; buildTabs();
+  $('scrub').innerHTML = steps.map((_,i) => `<i data-i="${i}"></i>`).join('');
+  $('scrub').querySelectorAll('i').forEach(el => el.onclick = () => go(+el.dataset.i));
+  sim = newSim(); cfg = {}; cur = 0; applyStep();
+  if (k !== 'none'){ for (let i=0;i<200;i++) step(.05); }   // warm up so congestion is already visible
+  go(0);
+}
+function go(i){ cur = Math.max(0, Math.min(steps.length-1, i)); stepT = 0; typed = 0; applyStep(); renderScrub(); refreshButtons(); }
+
+// ================= canvas =================
+const W = 1280, H = 700, VH = 520, cv = $('cv'), ctx = cv.getContext('2d');
+const t0 = performance.now();
+function glow(c,b){ ctx.shadowColor = c; ctx.shadowBlur = b; }
+function txt(s,x,y,size,color,align='center',font='mono',weight='400'){
+  ctx.font = `${weight} ${size}px ${font==='disp'?'"Orbitron","Share Tech Mono"':'"Share Tech Mono",ui-monospace,Menlo'},"PingFang SC","Microsoft YaHei",monospace`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s,x,y);
+}
+function chamfer(x,y,w,h,c){ ctx.beginPath(); ctx.moveTo(x+c,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+h-c); ctx.lineTo(x+w-c,y+h); ctx.lineTo(x,y+h); ctx.lineTo(x,y+c); ctx.closePath(); }
+let camS = 1, camTX = 0, camTY = 0;
+function camXform(){
+  camS = Math.min(W/cam.w, VH/cam.h); camTX = (W - cam.w*camS)/2 - cam.x*camS; camTY = (VH - cam.h*camS)/2 - cam.y*camS;
+}
+const hiOn = k => (steps[cur].hi === k) || (k === 'shape' && steps[cur].hi === 'bucket') || (k === 'police' && steps[cur].hi === 'bucket');
+function pulse(x,y,w,h,t){ ctx.save(); const a = .45 + .45*Math.sin(t*5); ctx.strokeStyle = `rgba(255,230,0,${a})`; ctx.lineWidth = 2.5/camS*1.4; glow(COL.yel, 18); ctx.setLineDash([10,6]); ctx.lineDashOffset = -t*30; chamfer(x,y,w,h,10); ctx.stroke(); ctx.restore(); }
+// in-canvas rain columns
+const RC = Array.from({length:46}, (_,i) => ({ x:i*28+8, y:Math.random()*VH, v:30+Math.random()*70, ch:[...Array(10)].map(() => GLYPH[(Math.random()*GLYPH.length)|0]) }));
+
+function drawWorld(t){
+  // stations: trust gate
+  const gOn = cfg.boundary;
+  ctx.save(); ctx.strokeStyle = gOn ? COL.mag : 'rgba(255,43,214,.22)'; ctx.lineWidth = gOn ? 3 : 1.5; if (gOn) glow(COL.mag, 16); else ctx.setLineDash([6,8]);
+  ctx.beginPath(); ctx.moveTo(X.gate, 72); ctx.lineTo(X.gate, 452); ctx.stroke(); ctx.restore();
+  if (gOn){ ctx.save(); ctx.globalAlpha = .08 + .05*Math.sin(t*3); ctx.fillStyle = COL.mag; ctx.fillRect(X.gate-8, 72, 16, 380); ctx.restore(); }
+  txt(L('信任边界','TRUST BOUNDARY'), X.gate, 58, 12, gOn ? COL.mag : '#4a3a50', 'center', 'disp', '700');
+  txt(gOn ? L('PC ✖ · 电话 ✔','PC ✖ · phone ✔') : 'OFF', X.gate, 466, 10.5, gOn ? COL.mag : '#4a3a50');
+  if (hiOn('gate')) pulse(X.gate-60, 44, 120, 432, t);
+  // classifier
+  const cOn = cfg.classify;
+  ctx.save(); ctx.strokeStyle = cOn ? COL.cyan : 'rgba(0,240,255,.18)'; ctx.lineWidth = 1.5; if (!cOn) ctx.setLineDash([6,8]); ctx.beginPath(); ctx.moveTo(X.scan, 72); ctx.lineTo(X.scan, 452); ctx.stroke(); ctx.restore();
+  if (cOn){ const by = 80 + (Math.sin(t*2.2)*.5+.5)*360; ctx.save(); const g = ctx.createLinearGradient(X.scan-40,0,X.scan+40,0); g.addColorStop(0,'rgba(0,240,255,0)'); g.addColorStop(.5,'rgba(0,240,255,.35)'); g.addColorStop(1,'rgba(0,240,255,0)'); ctx.fillStyle = g; ctx.fillRect(X.scan-40, by-22, 80, 44); glow(COL.cyan, 20); ctx.fillStyle = COL.cyan; ctx.fillRect(X.scan-30, by-1, 60, 2); ctx.restore(); }
+  txt(L('分类','CLASSIFY'), X.scan, 58, 12, cOn ? COL.cyan : '#21474a', 'center', 'disp', '700');
+  txt(cOn ? 'ACL · NBAR' : 'OFF', X.scan, 466, 10.5, cOn ? COL.cyan : '#21474a');
+  if (hiOn('scan')) pulse(X.scan-60, 44, 120, 432, t);
+  // marker
+  const mOn = cfg.mark;
+  ctx.save(); ctx.strokeStyle = mOn ? COL.yel : 'rgba(255,230,0,.16)'; ctx.lineWidth = 1.5; if (!mOn) ctx.setLineDash([6,8]); ctx.beginPath(); ctx.moveTo(X.stamp, 72); ctx.lineTo(X.stamp, 452); ctx.stroke(); ctx.restore();
+  if (mOn) FLOWS.forEach(f => { ctx.save(); glow(COL.yel, 10); chamfer(X.stamp-9, f.y-26, 18, 8, 2); ctx.fillStyle = COL.yel; ctx.fill(); ctx.restore(); });
+  txt(L('标记','MARK'), X.stamp, 58, 12, mOn ? COL.yel : '#4a4520', 'center', 'disp', '700');
+  txt(mOn ? 'DSCP · CoS' : 'OFF', X.stamp, 466, 10.5, mOn ? COL.yel : '#4a4520');
+  if (hiOn('stamp')) pulse(X.stamp-60, 44, 120, 432, t);
+  // switch label
+  ctx.save(); ctx.strokeStyle = 'rgba(0,255,156,.18)'; ctx.setLineDash([3,6]); chamfer(X.gate-52, 36, X.stamp-X.gate+104, 448, 12); ctx.stroke(); ctx.restore();
+  txt('ASW1 · ACCESS', (X.gate+X.stamp)/2, 26, 11, 'rgba(0,255,156,.5)', 'center', 'disp', '700');
+  if (steps[cur].showCos){ txt('◄ 802.1Q TRUNK: CoS ►', (X.stamp+X.join)/2, 470, 11, COL.violet, 'center', 'disp', '700'); txt(L('路由器剥掉二层头 → CoS 消失','router rebuilds L2 → CoS gone'), 690, 470, 11, COL.violet); }
+  // sources
+  FLOWS.forEach(f => {
+    const sel = f.id === track, c = f.id === 'cheat' ? COL.mag : COL.acc;
+    ctx.save(); glow(c, sel ? 22 : 6); chamfer(18, f.y-21, 112, 42, 8); ctx.fillStyle = sel ? 'rgba(0,60,38,.95)' : 'rgba(3,18,12,.92)'; ctx.fill(); ctx.lineWidth = sel ? 2.5 : 1.2; ctx.strokeStyle = sel ? '#fff' : c; ctx.stroke(); ctx.restore();
+    txt(f.icon, 34, f.y, 18, c); txt(TX(f.name), 50, f.y-7, 12, '#e8fff4', 'left'); txt(f.app.split(' / ')[1] || '', 50, f.y+9, 10, COL.muted, 'left');
+    if (cfg.only === 'tcp' && !f.tcp){ ctx.save(); ctx.globalAlpha = .7; ctx.fillStyle = '#010403'; chamfer(18, f.y-21, 112, 42, 8); ctx.fill(); ctx.restore(); txt('— ' + L('暂停','paused'), 74, f.y, 11, '#3d5a4c'); }
+  });
+  txt(L('流量源 · 点击跟踪','SOURCES · click to track'), 74, 58, 10.5, COL.muted, 'center', 'disp', '700');
+  // router box
+  ctx.save(); glow(COL.acc, 16); chamfer(575, 118, 330, 324, 16); ctx.fillStyle = 'rgba(2,16,10,.88)'; ctx.fill(); ctx.strokeStyle = 'rgba(0,255,156,.65)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+  txt('R1 · WAN EDGE · G0/1 OUT', 740, 132, 12, COL.acc, 'center', 'disp', '700');
+  const lanes = cfg.queue === 'fifo' ? ['fifo'] : LLQ;
+  lanes.forEach(qn => {
+    const D = QDEF[qn], q = sim.Q[qn], dep = depth(qn), r = dep / D.cap, c = qn === 'pq' ? COL.lime : r > .85 ? COL.red : r > .5 ? COL.orange : COL.acc;
+    ctx.save(); chamfer(X.laneL, D.y - D.h/2, X.head - X.laneL, D.h, 5); ctx.fillStyle = 'rgba(0,30,20,.7)'; ctx.fill(); ctx.strokeStyle = qn === 'pq' ? COL.lime : 'rgba(0,255,156,.35)'; ctx.lineWidth = qn === 'pq' ? 2 : 1; if (qn === 'pq') glow(COL.lime, 10); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = .22; ctx.fillStyle = c; ctx.fillRect(X.head - r*(X.head-X.laneL), D.y - D.h/2 + 2, r*(X.head-X.laneL), D.h - 4); ctx.restore();
+    txt(D.name + (qn === 'pq' ? ' ⚡' : ''), X.laneL + 4, D.y - D.h/2 - 6, 10, qn === 'pq' ? COL.lime : COL.muted, 'left');
+    txt(`${Math.round(r*100)}%`, X.head - 2, D.y - D.h/2 - 6, 10, c, 'right');
+    if (cfg.wred && qn !== 'pq'){ [.3,.85].forEach((th,i) => { const x = X.head - th*(X.head-X.laneL); ctx.save(); ctx.strokeStyle = i ? COL.red : COL.yel; ctx.lineWidth = 1.5; glow(ctx.strokeStyle, 6); ctx.beginPath(); ctx.moveTo(x, D.y - D.h/2 - 2); ctx.lineTo(x, D.y + D.h/2 + 2); ctx.stroke(); ctx.restore(); });
+      if (qn === lanes[lanes.length-1]){ txt('min', X.head - .3*(X.head-X.laneL), D.y + D.h/2 + 9, 9.5, COL.yel); txt('max', X.head - .85*(X.head-X.laneL), D.y + D.h/2 + 9, 9.5, COL.red); } }
+  });
+  if (hiOn('queue') || hiOn('lanes') || hiOn('drop')) pulse(X.laneL-14, 140, X.head-X.laneL+28, 285, t);
+  if (hiOn('wred')) pulse(X.laneL-14, 140, X.head-X.laneL+28, 285, t);
+  if (hiOn('pq') && cfg.queue !== 'fifo') pulse(X.laneL-10, QDEF.pq.y-24, X.head-X.laneL+20, 42, t);
+  // scheduler
+  const sy = X.mid, servedY = sim.served ? QDEF[sim.served].y : sy;
+  ctx.save(); glow(COL.acc, 14); ctx.strokeStyle = COL.acc; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X.sched, sy, 24, 0, Math.PI*2); ctx.stroke();
+  ctx.rotate(0); ctx.beginPath(); ctx.moveTo(X.sched, sy); const ang = Math.atan2(servedY - sy, X.head - X.sched); ctx.lineTo(X.sched + Math.cos(ang)*24, sy + Math.sin(ang)*24); ctx.stroke();
+  ctx.beginPath(); ctx.arc(X.sched, sy, 30, t*2, t*2 + 1.2); ctx.strokeStyle = COL.cyan; ctx.stroke(); ctx.restore();
+  txt(L('调度器','SCHED'), X.sched, sy+42, 10.5, COL.acc, 'center', 'disp', '700');
+  txt(cfg.queue === 'fifo' ? 'FIFO' : 'PQ › DRR', X.sched, sy+56, 10, COL.muted);
+  if (hiOn('sched')) pulse(X.sched-38, sy-40, 76, 108, t);
+  // shaper bucket
+  bucket(X.shaper, sy, cfg.shape, sim.shTok / (cfg.cir*.125), L('整形','SHAPER'), cfg.shape ? `CIR ${cfg.cir*MBPS}M` : L('关 · 直通','OFF · pass'), COL.cyan, t);
+  if (hiOn('shape')) pulse(X.shaper-36, sy-58, 72, 132, t);
+  // WAN
+  const wanTxt = cfg.phys > cfg.cir ? L(`端口 ${cfg.phys > 100 ? '1G' : ''} · 合同 CIR ${cfg.cir*MBPS}M`, `port 1G · contract CIR ${cfg.cir*MBPS}M`) : `WAN ${cfg.phys*MBPS} Mbps`;
+  ctx.save(); ctx.strokeStyle = 'rgba(0,240,255,.55)'; ctx.lineWidth = 3; glow(COL.cyan, 10); ctx.setLineDash([4,10]); ctx.lineDashOffset = -t*50; ctx.beginPath(); ctx.moveTo(905, sy); ctx.lineTo(1190, sy); ctx.stroke(); ctx.restore();
+  txt(wanTxt, 1060, sy-74, 11, COL.cyan, 'center', 'disp', '700');
+  bucket(X.police, sy, cfg.police, sim.polTok / (cfg.cir*.5), L('ISP 监管','ISP POLICER'), cfg.police ? (cfg.policeAct === 'remark' ? 'exceed → remark' : 'exceed → drop') : 'OFF', COL.red, t);
+  if (hiOn('police')) pulse(X.police-38, sy-58, 76, 132, t);
+  // cloud
+  ctx.save(); glow(COL.acc, 18); ctx.strokeStyle = COL.acc; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X.cloud, sy, 34, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+  txt('HQ', X.cloud, sy-6, 14, '#fff', 'center', 'disp', '900'); txt('INTERNET', X.cloud, sy+10, 9, COL.acc, 'center', 'disp', '700');
+  // packets
+  sim.pk.forEach(p => drawPkt(p, t));
+  sim.deb.forEach(d => { ctx.save(); ctx.globalAlpha = 1 - d.t/.9; ctx.fillStyle = d.c; glow(d.c, 8); ctx.fillRect(d.x, d.y, 3, 3); ctx.restore(); });
+  sim.fl.forEach(f => { ctx.save(); ctx.globalAlpha = Math.min(1, 2 - f.t*1.25); glow(f.c, 10); txt(f.text, f.x, f.y, 12, f.c, 'center', 'disp', '700'); ctx.restore(); });
+}
+function bucket(x, y, on, lvl, title, sub, c, t){
+  lvl = Math.max(0, Math.min(1, lvl));
+  ctx.save(); ctx.strokeStyle = on ? c : 'rgba(120,140,130,.3)'; ctx.lineWidth = 2; if (on) glow(c, 12);
+  ctx.beginPath(); ctx.moveTo(x-18, y-26); ctx.lineTo(x-14, y+26); ctx.lineTo(x+14, y+26); ctx.lineTo(x+18, y-26); ctx.stroke(); ctx.restore();
+  if (on){ ctx.save(); ctx.globalAlpha = .55; ctx.fillStyle = c; const h = 50*lvl; ctx.fillRect(x-14, y+26-h, 28, h); ctx.restore();
+    const dy = (t*60) % 30; ctx.save(); ctx.fillStyle = c; glow(c, 8); ctx.beginPath(); ctx.arc(x, y-52+dy, 3, 0, Math.PI*2); ctx.fill(); ctx.restore(); }
+  txt(title, x, y-66, 10.5, on ? c : '#3d5a4c', 'center', 'disp', '700');
+  txt(sub, x, y+40, 10, on ? '#cfe' : '#3d5a4c');
+}
+function drawPkt(p, t){
+  const w = 6 + p.size*3.4, h = 11, shown = p.dscp && (p.marked || p.f === 'voice' || p.f === 'cheat' || p.st !== 'pre'), c = p.dscp ? DCOL[p.dscp] : (p.cls ? DCOL[FL[p.f].mark] : UNK);
+  const col = shown || p.cls ? c : UNK, tr = p.f === track;
+  ctx.save(); glow(col, tr ? 14 : 7); chamfer(p.x - w/2, p.y - h/2, w, h, 3); ctx.globalAlpha = .9; ctx.fillStyle = col; ctx.fill();
+  if (p.f === 'cheat'){ ctx.lineWidth = 1.5; ctx.strokeStyle = COL.mag; ctx.stroke(); }
+  if (tr){ ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  ctx.restore();
+  if (steps[cur].showCos && p.cos != null && p.st === 'pre' && p.x > X.stamp){ ctx.save(); ctx.fillStyle = COL.violet; glow(COL.violet, 8); ctx.fillRect(p.x-5, p.y-19, 10, 9); ctx.restore(); txt(String(p.cos), p.x, p.y-14.5, 8, '#fff'); }
+  if (tr && camS > 1.5 && p.dscp && p.st === 'pre' && p.id % 2) txt(p.dscp, p.x, p.y-13, 8.5, col);
+}
+function drawHUD(t){
+  // status chips top-left
+  const chips = [['MODE', cfg.queue === 'fifo' ? 'FIFO' : 'LLQ+CBWFQ'], ['TRUST', cfg.boundary ? 'ON' : 'OFF'], ['WRED', cfg.wred ? 'ON' : 'OFF'], ['SHAPE', cfg.shape ? 'ON' : 'OFF'], ['POLICE', cfg.police ? 'ON' : 'OFF']];
+  let x = 12; chips.forEach(([k,v]) => { const s = `${k}:${v}`; ctx.font = '700 11px "Orbitron",monospace'; const w = ctx.measureText(s).width + 16; const on = v !== 'OFF';
+    ctx.save(); chamfer(x, 10, w, 20, 5); ctx.fillStyle = on ? '#043a25' : '#0b1511'; ctx.fill(); ctx.strokeStyle = on ? COL.acc : '#2b4136'; ctx.stroke(); ctx.restore();
+    txt(s, x + w/2, 20.5, 11, on ? COL.acc : '#4f6b5e', 'center', 'disp', '700'); x += w + 6; });
+  // tracking
+  txt(`◎ TRACK: ${TX(FL[track].name)}`, W - 14, VH - 14, 12, '#fff', 'right', 'disp', '700');
+  // ToS decoder
+  const tos = steps[cur].tos; if (tos) drawTos(tos, t);
+  // chart
+  const cx = 14, cy = VH + 12, cw = W - 28, ch = H - VH - 22;
+  ctx.save(); chamfer(cx, cy, cw, ch, 12); ctx.fillStyle = 'rgba(2,14,9,.92)'; ctx.fill(); ctx.strokeStyle = hiOn('chart') ? COL.yel : '#123224'; ctx.lineWidth = hiOn('chart') ? 2 : 1; ctx.stroke(); ctx.restore();
+  txt(L('出口速率（Mbps）· 最近 24 秒','EGRESS RATE (Mbps) · last 24 s'), cx + 14, cy + 14, 11, COL.acc, 'left', 'disp', '700');
+  const top = Math.max(cfg.phys, 60) * MBPS * (cfg.phys > cfg.cir ? .6 : 1.25), gx = cx + 60, gy = cy + 28, gw = cw - 280, gh = ch - 40;
+  const Y = v => gy + gh - Math.min(1, v*MBPS/top)*gh;
+  ctx.save(); ctx.strokeStyle = '#0f2a1d'; for (let i=0;i<=4;i++){ ctx.beginPath(); ctx.moveTo(gx, gy + gh*i/4); ctx.lineTo(gx+gw, gy + gh*i/4); ctx.stroke(); } ctx.restore();
+  for (let i=0;i<=4;i++) txt(String(Math.round(top*(4-i)/4)), gx-8, gy + gh*i/4, 10, COL.muted, 'right');
+  const capV = cfg.police || cfg.shape ? cfg.cir : cfg.phys;
+  ctx.save(); ctx.setLineDash([8,6]); ctx.strokeStyle = cfg.police ? COL.red : COL.yel; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(gx, Y(capV)); ctx.lineTo(gx+gw, Y(capV)); ctx.stroke(); ctx.restore();
+  txt((cfg.police ? 'CIR ' : L('链路 ','LINK ')) + capV*MBPS + 'M', gx + gw - 4, Y(capV) - 9, 10, cfg.police ? COL.red : COL.yel, 'right');
+  const pts = sim.chart, n = 240, dx = gw/(n-1), off = n - pts.length;
+  if (cfg.only === 'tcp' && pts.length){ const ncol = ['#ffe600','#ffd000','#ffbf00','#ffaa00','#ff8a00','#ff7300','#ff5c1f','#ff4433'];
+    for (let j=ncol.length-1;j>=0;j--){ ctx.save(); ctx.globalAlpha = .5; ctx.fillStyle = ncol[j]; ctx.beginPath(); ctx.moveTo(gx + off*dx, gy+gh);
+      pts.forEach((p,i) => { const sum = (p.tcp||[]).slice(0,j+1).reduce((a,b)=>a+b,0); ctx.lineTo(gx + (i+off)*dx, Y(sum)); }); ctx.lineTo(gx + (pts.length-1+off)*dx, gy+gh); ctx.closePath(); ctx.fill(); ctx.restore(); } }
+  [['sent', COL.cyan], ['del', COL.acc]].forEach(([k, c]) => { ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2; glow(c, 8); ctx.beginPath(); pts.forEach((p,i) => { const xx = gx + (i+off)*dx, yy = Y(p[k]); i ? ctx.lineTo(xx,yy) : ctx.moveTo(xx,yy); }); ctx.stroke(); ctx.restore(); });
+  pts.forEach((p,i) => { if (p.drop > 0){ ctx.fillStyle = COL.red; ctx.globalAlpha = Math.min(1, .25 + p.drop/12); ctx.fillRect(gx + (i+off)*dx - 1, gy+gh-6, 2, 6); ctx.globalAlpha = 1; } });
+  // legend
+  const lx = cx + cw - 205; if (cfg.only === 'tcp') txt(L('色带 = 8 条 TCP 连接各自的速率','bands = each of 8 TCP sessions'), lx - 12, cy + 14, 11, COL.orange, 'left');
+  [[COL.cyan, L('路由器发出','router sent')], [COL.acc, L('到达总部','delivered')], [COL.red, L('丢包','drops')], [cfg.police ? COL.red : COL.yel, cfg.police ? 'CIR' : L('链路带宽','link rate')]].forEach(([c, s], i) => {
+    ctx.fillStyle = c; ctx.fillRect(lx, cy + 30 + i*22, 16, 4); txt(s, lx + 24, cy + 32 + i*22, 12, '#cfe', 'left'); });
+}
+function drawTos(name, t){
+  const rem = name === 'REM', nm = rem ? 'BE' : name, v = DSCP[nm], byte = v << 2, bits = byte.toString(2).padStart(8,'0');
+  const bx = W - 470, by = 40, bw = 456, bh = 158; tosT += 1/60;
+  ctx.save(); glow(COL.acc, 20); chamfer(bx, by, bw, bh, 14); ctx.fillStyle = 'rgba(1,12,7,.95)'; ctx.fill(); ctx.strokeStyle = COL.acc; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+  txt(`IPv4 ToS BYTE · ${rem ? L('信任边界重标','RE-MARKED at trust boundary') : name}`, bx + 16, by + 18, 12, COL.acc, 'left', 'disp', '700');
+  const cw = 44, gap = 6, sx = bx + 22;
+  for (let i=0;i<8;i++){
+    const settle = tosT > .12*i + .25, b = settle ? bits[i] : (Math.random() < .5 ? '0' : '1'), x = sx + i*(cw+gap) + (i >= 6 ? 14 : 0), y = by + 36;
+    const dsc = i < 6, c = !dsc ? '#666' : i < 3 ? COL.cyan : (nm.startsWith('AF') && i < 5) ? COL.orange : COL.acc;
+    ctx.save(); if (settle && dsc) glow(c, 12); chamfer(x, y, cw, 46, 6); ctx.fillStyle = settle && b === '1' && dsc ? 'rgba(0,255,156,.18)' : 'rgba(0,0,0,.6)'; ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+    txt(b, x + cw/2, y + 24, 24, settle ? '#fff' : '#3d6b55', 'center', 'disp', '900');
+  }
+  const seg = (i0, i1, label, c) => { const x0 = sx + i0*(cw+gap) + (i0 >= 6 ? 14 : 0), x1 = sx + i1*(cw+gap) + cw + (i1 >= 6 ? 14 : 0), y = by + 90;
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0, y+5); ctx.lineTo(x1, y+5); ctx.lineTo(x1, y); ctx.stroke(); ctx.restore(); txt(label, (x0+x1)/2, y + 15, 10.5, c); };
+  if (nm.startsWith('AF')){ seg(0,2, L(`类别 x=${nm[2]}`,`class x=${nm[2]}`), COL.cyan); seg(3,4, L(`丢弃 y=${nm[3]}`,`drop y=${nm[3]}`), COL.orange); seg(5,5,'0', COL.acc); }
+  else if (nm === 'EF'){ seg(0,2, L('=IPP 5（语音）','=IPP 5 (voice)'), COL.cyan); seg(3,5, '110', COL.acc); }
+  else if (nm.startsWith('CS')){ seg(0,2, `x=${nm[2]}`, COL.cyan); seg(3,5, '000', COL.acc); }
+  else { seg(0,5, L('全 0 = Default','all 0 = default'), COL.acc); }
+  seg(6,7, 'ECN', '#888');
+  const f = nm.startsWith('AF') ? `8×${nm[2]} + 2×${nm[3]} = ${v}` : nm === 'EF' ? L('固定值，不按 AF 公式算','fixed value, not an AF formula') : nm.startsWith('CS') ? `8×${nm[2]} = ${v}` : '';
+  txt(rem ? L('PC 标的 EF 46  ──►  DSCP 0','PC\'s EF 46  ──►  DSCP 0') : `DSCP ${v} = ${nm}   ·   ToS 0x${byte.toString(16).toUpperCase().padStart(2,'0')} (${byte})`, bx + 16, by + 134, 13, COL.yel, 'left', 'disp', '700');
+  if (f) txt(f, bx + bw - 16, by + 134, 12, '#cfe', 'right');
+}
+function draw(t, dt){
+  const cw = cv.clientWidth, dpr = window.devicePixelRatio||1, sc = cw/W, need = Math.round(cw*dpr);
+  if (cv.width !== need){ cv.width = need; cv.height = Math.round(cw*H/W*dpr); cv.style.height = (cw*H/W)+'px'; }
+  const tgt = CAMS[steps[cur].cam] || CAMS.all, k = 1 - Math.exp(-dt*2.6);
+  ['x','y','w','h'].forEach(p => cam[p] += (tgt[p] - cam[p])*k);
+  ctx.setTransform(sc*dpr,0,0,sc*dpr,0,0);
+  ctx.fillStyle = '#010403'; ctx.fillRect(0,0,W,H);
+  // rain inside viewport
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,VH); ctx.clip();
+  ctx.font = '13px "Share Tech Mono",monospace'; ctx.textAlign = 'center';
+  RC.forEach(r => { if (playing) r.y = (r.y + r.v*dt) % (VH + 140); r.ch.forEach((c,i) => { ctx.fillStyle = i === 0 ? 'rgba(210,255,230,.16)' : `rgba(0,255,156,${.08 - i*.007})`; ctx.fillText(c, r.x, r.y - i*14); }); });
+  // grid
+  camXform();
+  ctx.save(); ctx.translate(camTX, camTY); ctx.scale(camS, camS);
+  ctx.strokeStyle = 'rgba(0,255,156,.05)'; ctx.lineWidth = 1/camS;
+  for (let x=0;x<=1280;x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,540); ctx.stroke(); } for (let y=0;y<=540;y+=40){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(1280,y); ctx.stroke(); }
+  drawWorld(t);
+  ctx.restore();
+  if (!playing){ ctx.fillStyle = 'rgba(0,10,6,.35)'; ctx.fillRect(0,0,W,VH); txt(L('❚❚ 子弹时间 · 已冻结','❚❚ BULLET TIME · FROZEN'), W/2, VH/2, 26, COL.acc, 'center', 'disp', '900'); }
+  ctx.restore();
+  drawHUD(t);
+}
+cv.addEventListener('click', e => {
+  const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) * W / r.width, sy = (e.clientY - r.top) * W / r.width;
+  const wx = (sx - camTX)/camS, wy = (sy - camTY)/camS;
+  const f = FLOWS.find(f => wx >= 18 && wx <= 130 && Math.abs(wy - f.y) <= 22); if (f){ track = f.id; renderChips(); }
+});
+
+// ================= panels =================
+function renderChips(){
+  $('flowChips').innerHTML = FLOWS.map(f => `<button class="chip2 ${f.id===track?'sel':''}" data-f="${f.id}">${f.icon} ${TX(f.name)}</button>`).join('');
+  $('flowChips').querySelectorAll('.chip2').forEach(b => b.onclick = () => { track = b.dataset.f; renderChips(); });
+}
+function latest(){ const m = sim.M[track]; return m.lastP; }
+function renderInspector(){
+  const f = FL[track], p = latest(), el = $('insp');
+  if (!p){ el.innerHTML = `<div class="na">${L('这个流量源现在没在发包。','This source isn\'t sending right now.')}</div>`; return; }
+  const d = p.dscp, v = d ? DSCP[d] : 0, byte = v << 2, bits = byte.toString(2).padStart(8,'0');
+  const cosTxt = p.st === 'pre' ? (p.cos != null ? `<b>${p.cos}</b>` : `<b>0</b> <span>${L('（未标记）','(unmarked)')}</span>`) : `<b>—</b> <span>${L('路由器已重建二层头','L2 header rebuilt by router')}</span>`;
+  const phb = d ? (d.startsWith('AF') ? `${d} · x=${d[2]} y=${d[3]}` : d === 'BE' ? 'Default' : d) : (p.cls ? L('已分类、未标记','classified, unmarked') : L('未标记 = 0','unmarked = 0'));
+  const qn = p.q ? QDEF[p.q].name : '—';
+  const where = { pre:L('在接入层传输','crossing the access layer'), join:L('正在进入队列','entering a queue'), q:L(`在队列 ${qn} 中等待`,`waiting in queue ${qn}`), out:L('已被调度，正在穿越 WAN','scheduled, crossing the WAN'), done:L('✔ 到达总部','✔ delivered'), dead:'' }[p.st];
+  const why = { tail:L('✖ 队列满 → Tail Drop','✖ queue full → tail drop'), wred:L('✖ WRED 提前随机丢弃','✖ dropped early by WRED'), pq:L('✖ 优先队列超出限速 → 丢弃','✖ priority queue over its policed rate → dropped'), police:L('✖ ISP 监管器：超出 CIR → 丢弃','✖ ISP policer: above CIR → dropped') }[p.fate];
+  el.innerHTML = `
+    <div class="layer lq"><div class="tag">FLOW</div><div class="f"><span>${f.icon} <b>${TX(f.name)}</b></span><span>APP <b>${f.app}</b></span><span>${L('包大小','size')} <b>${f.size}u</b></span></div></div>
+    <div class="layer l2"><div class="tag">802.1Q</div><div class="f"><span>PCP / CoS ${cosTxt}</span></div></div>
+    <div class="layer l3"><div class="tag">IP · ToS</div><div class="f" style="display:block">
+      <div class="bits">${[...bits].map((b,i) => `<i class="${i<6?'d':'e'} ${i===6?'gap':''}">${b}</i>`).join('')}</div>
+      <span>DSCP <b>${v}</b></span> · <span>PHB <b style="color:${d ? DCOL[d] : '#fff'}">${phb}</b></span> · <span>ToS <b>0x${byte.toString(16).toUpperCase().padStart(2,'0')}</b></span>${p.rem ? ` · <span style="color:var(--mag)">${L('已重标','re-marked')}</span>` : ''}
+    </div></div>
+    <div class="layer lq"><div class="tag">QUEUE</div><div class="f"><span>${L('队列','queue')} <b>${p.q ? qn : (cfg.queue === 'fifo' ? 'FIFO' : QDEF[queueOf(p)].name)}</b></span></div></div>
+    <div class="fate ${p.st === 'dead' ? 'bad' : p.st === 'done' ? 'ok' : 'wait'}">${p.st === 'dead' ? why : where}</div>`;
+}
+const DIS = (s, on, k) => `<span class="${!on ? 'off' : (k && hiOn(k)) ? 'hl' : 'on'}">${s}</span>`;
+function renderCfg(){
+  if (!sim) return;
+  const c = cfg, llq = c.queue === 'llq';
+  const ifl = llq || c.shape ? ` service-policy output ${c.shape ? 'SHAPE-100M' : 'WAN-EDGE'}` : c.wred ? ' random-detect' : L(' ! 没有 service-policy → 硬件 FIFO',' ! no service-policy → hardware FIFO');
+  const lines = [
+    `<span class="h">! ASW1 · access switch</span>`,
+    DIS('interface fa0/5', c.boundary, 'gate'),
+    DIS(' mls qos trust device cisco-phone', c.boundary, 'gate'),
+    DIS(' mls qos trust cos', c.boundary, 'gate'),
+    DIS(' service-policy input CLASSIFY-MARK', c.classify || c.mark, 'scan'),
+    DIS('class-map match-any VOICE', c.classify, 'scan'),
+    DIS(' match protocol rtp audio', c.classify, 'scan') + (c.classify ? '  <span class="cm">! NBAR</span>' : ''),
+    DIS(' class VOICE    set dscp ef', c.mark, 'stamp'),
+    DIS(' class VIDEO    set dscp af41', c.mark, 'stamp'),
+    DIS(' class WEB      set dscp af21', c.mark, 'stamp'),
+    DIS(' class BACKUP   set dscp af11  ', c.mark, 'stamp') + (c.mark ? `<span class="cm">${L('! 超额 af13','! excess af13')}</span>` : ''),
+    DIS(' class P2P      set dscp cs1', c.mark, 'stamp'),
+    `<span class="h">! R1 · WAN edge</span>`,
+    DIS('policy-map WAN-EDGE', llq, 'lanes'),
+    DIS(' class VOICE    priority percent 25', llq, 'pq'),
+    DIS(' class VIDEO    bandwidth percent 30', llq, 'lanes'),
+    DIS(' class WEB      bandwidth percent 20', llq, 'lanes'),
+    DIS(' class BACKUP   bandwidth percent 15', llq, 'lanes'),
+    DIS('  random-detect dscp-based', llq && c.wred, 'wred'),
+    DIS(' class P2P      bandwidth percent 5', llq, 'lanes'),
+    DIS(' class class-default', llq, 'lanes'),
+    DIS('  bandwidth percent 20', llq, 'lanes'),
+    DIS('  random-detect', llq && c.wred, 'wred'),
+    DIS('policy-map SHAPE-100M', c.shape, 'shape'),
+    DIS(' class class-default', c.shape, 'shape'),
+    DIS('  shape average 100000000', c.shape, 'shape'),
+    DIS('  service-policy WAN-EDGE', c.shape, 'shape'),
+    `<span class="on">interface g0/1</span>`,
+    `<span class="${(c.wred && !llq) || hiOn('queue') ? 'hl' : 'on'}">${ifl}</span>`,
+    `<span class="h">! ISP PE · ingress</span>`,
+    DIS(` police cir 100000000 conform-action transmit exceed-action ${c.policeAct === 'remark' ? 'set-dscp-transmit default' : 'drop'}`, c.police, 'police'),
+  ];
+  $('cfg').innerHTML = lines.join('\n');
+}
+function renderQ(){
+  const qs = cfg.queue === 'fifo' ? ['fifo'] : LLQ;
+  const rows = qs.map(qn => { const q = sim.Q[qn], D = QDEF[qn], r = Math.min(1, depth(qn)/D.cap);
+    return `<tr><td>${D.name}</td><td><div class="bar"><b style="width:${r*100}%;background:${r>.85?COL.red:r>.5?COL.orange:COL.acc}"></b></div></td><td>${q.sent}</td><td class="${q.tail?'badc':''}">${q.tail}</td><td class="${q.wred?'warnc':''}">${q.wred}${qn==='q11' && (q.a11||q.a13) ? ` <span class="na">(AF11 ${q.a11} · AF13 ${q.a13})</span>` : ''}</td><td class="${q.pol?'badc':''}">${qn==='pq'?q.pol:'—'}</td></tr>`; }).join('');
+  $('qtab').innerHTML = `<table class="tb"><tr><th>${L('队列','queue')}</th><th>${L('深度','depth')}</th><th>${L('发出','sent')}</th><th>tail</th><th>WRED</th><th>PQ ${L('限速','police')}</th></tr>${rows}</table>
+    ${cfg.police ? `<div class="na" style="margin-top:6px;font-size:12px">ISP police ${L('丢弃','drops')}: <span class="${sim.polDrops?'badc':'good'}">${sim.polDrops||0}</span></div>` : ''}`;
+}
+function renderSLA(){
+  const tgt = { voice:[150,30,1], video:[400,50,1] };
+  const rows = FLOWS.map(f => { const m = sim.M[f.id], T = tgt[f.id], loss = m.drop + m.del > .5 ? m.drop/(m.drop + m.del)*100 : 0;
+    if (cfg.only === 'tcp' && !f.tcp) return `<tr><td>${f.icon} ${TX(f.name)}</td><td colspan="3" class="na">${L('本章暂停','paused this chapter')}</td></tr>`;
+    const dv = m.d == null ? null : m.d*MS, jv = m.j*MS;
+    const cls = (v, lim) => !T ? 'na' : v <= lim ? 'good' : 'badc';
+    return `<tr><td style="color:${f.id==='cheat'?COL.mag:'#e8fff4'}">${f.icon} ${TX(f.name)}</td>
+      <td class="${dv==null?'na':cls(dv, T&&T[0])}">${dv==null?'—':Math.round(dv)+' ms'}</td><td class="${cls(jv, T&&T[1])}">${Math.round(jv)} ms</td><td class="${cls(loss, T&&T[2])}">${loss.toFixed(1)}%</td></tr>`; }).join('');
+  const v = sim.M.voice, ok = v.d != null && v.d*MS <= 150 && v.j*MS <= 30 && (v.drop + v.del < .5 || v.drop/(v.drop + v.del) <= .01);
+  $('sla').innerHTML = `<table class="tb sla"><tr><th></th><th>${L('延迟','delay')}</th><th>${L('抖动','jitter')}</th><th>${L('丢包','loss')}</th></tr>${rows}</table>
+    <div class="na" style="font-size:12px;margin-top:6px">${L('目标','targets')}: ${L('语音','voice')} ≤150 ms / ≤30 ms / ≤1% · ${L('视频','video')} ≤400 ms / ≤50 ms / ≤1%</div>
+    <div class="fate ${cfg.only==='tcp' ? 'wait' : ok ? 'ok' : 'bad'}" ${hiOn('sla') ? 'style="box-shadow:0 0 16px var(--yel)"' : ''}>${cfg.only==='tcp' ? L('本章只看 TCP（语音暂停）','TCP-only chapter (voice paused)') : ok ? L('✔ 语音通话清晰','✔ voice call is clear') : L('✖ 语音通话断断续续','✖ voice call is breaking up')}</div>`;
+  const last = sim.chart[sim.chart.length-1]; $('util').textContent = last ? `${Math.round(last.sent*MBPS)} Mbps OUT` : '';
+}
+function renderScrub(){
+  $('scrub').querySelectorAll('i').forEach((el,i) => el.className = i < cur ? 'done' : i === cur ? 'cur' : '');
+  $('stepno').textContent = `STEP ${String(cur+1).padStart(2,'0')} / ${String(steps.length).padStart(2,'0')}`;
+}
+function renderNarr(){
+  const full = TX(steps[cur].say), plain = full.replace(/<[^>]+>/g,''), n = Math.min(plain.length, Math.floor(typed));
+  $('narr').innerHTML = n >= plain.length ? full : plain.slice(0,n).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '<span class="cursor"></span>';
+}
+function refreshButtons(){
+  $('play').textContent = playing ? L('⏸ 冻结','⏸ FREEZE') : L('▶ 播放','▶ PLAY');
+  document.title = L('QoS 数据矩阵 · CCNA 互动实验室','QoS Traffic Matrix · CCNA Interactive Lab');
+}
+
+// ================= loop & controls =================
+let last = performance.now(), ui = 0;
+function loop(now){
+  const rdt = Math.min(.05, (now-last)/1000); last = now; const dt = rdt*speed, t = (now-t0)/1000;
+  rain(rdt);
+  if (playing){
+    let rem = dt; while (rem > 0){ const h = Math.min(.025, rem); step(h); rem -= h; }
+    typed += rdt*60*speed; stepT += dt;
+    const plain = TX(steps[cur].say).replace(/<[^>]+>/g,'');
+    if (typed >= plain.length && stepT > Math.max(HOLD, plain.length/60 + 5)){
+      if (cur < steps.length-1){ cur++; stepT = 0; typed = 0; applyStep(); renderScrub(); }
+      else { const ks = Object.keys(SC), nk = ks[(ks.indexOf(key)+1) % ks.length]; if (stepT > HOLD + 6){ load(nk); try { history.replaceState(null,'','#'+nk); } catch(e){} } }
+    }
+  }
+  draw(t, rdt); renderNarr();
+  ui += rdt; if (ui > .2){ ui = 0; renderInspector(); renderQ(); renderSLA(); }
+  requestAnimationFrame(loop);
+}
+$('play').onclick = () => { playing = !playing; refreshButtons(); };
+$('next').onclick = () => { if (typed < 1e8 && TX(steps[cur].say).replace(/<[^>]+>/g,'').length > typed){ typed = 1e9; return; } if (cur < steps.length-1) go(cur+1); };
+$('prev').onclick = () => go(stepT > 1.5 ? cur : cur-1);
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('sel', x === b)); });
+document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click(); else if (e.key === ' '){ e.preventDefault(); $('play').click(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (SC[h] && h !== key) load(h); });
+load((location.hash || '#none').slice(1));
+initLang(() => { SC = scenes(); steps = SC[key].steps; buildTabs(); typed = 1e9; renderChips(); renderCfg(); renderInspector(); renderQ(); renderSLA(); refreshButtons(); });
+requestAnimationFrame(loop);
+window.__qos = { sim:() => sim, cfg:() => cfg, go, load, cur:() => cur, step, TUNE, setPlaying:v => { playing = v; } };
+})();
+</script>
+</body>
+</html>
